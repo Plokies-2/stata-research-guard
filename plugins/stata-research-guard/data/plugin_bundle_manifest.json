@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.2.0+codex.20260827202346"
+    "version": "0.2.0+codex.20260827212812"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 17093,
-      "sha256": "5c7742a4e1fee90b44b671aca29bab6fba859200f1ec9475f4c35e88e8e2ddcc"
+      "sha256": "ae1f106196479fb60908a679449cc271912ae54716087fba4a9a6e52234107fd"
     },
     {
       "path": ".mcp.json",
@@ -272,8 +272,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 5993,
-      "sha256": "b8f86ee521f6068d16537a856e36839c341acb8bead74d6a82af5a50c6d83421"
+      "bytes": 6425,
+      "sha256": "277a9580211ac5598bde9e563e7ef590d6ba970f9079edb66026e28cfbb00159"
     },
     {
       "path": "data/guide_mechanics_cards.jsonl",
@@ -762,13 +762,13 @@
     },
     {
       "path": "mcp/server.cjs",
-      "bytes": 400060,
-      "sha256": "5260cd1686afc125a876969908c799f9913cce1b95cd6552ab206e5aef91a508"
+      "bytes": 402021,
+      "sha256": "1b1b59ea5b8c5f5cbfc761ea118f0eaf939f5dc6b4981ecfede9ee0a4b53f003"
     },
     {
       "path": "mcp/template_reuse.cjs",
-      "bytes": 111295,
-      "sha256": "3f49d8738a37b39bdb69aa1cbee695266510c3556b560252ecc8c503b098cbfd"
+      "bytes": 111331,
+      "sha256": "585b8df76ac8bcc0282fa20d3fc5190c33f718d0fe63d979e58536fc528d99b7"
     },
     {
       "path": "README.md",
@@ -1012,8 +1012,8 @@
     },
     {
       "path": "tests/event_reference_slot_runtime.test.cjs",
-      "bytes": 4460,
-      "sha256": "c1f7e172272c7f08efded4f9789dd429f6663377b91f5f2c1a8a178d3eac5a48"
+      "bytes": 4467,
+      "sha256": "bd7b555cdc8c829aab5fb4e73e31c8046f48a46f8fdbc97c416b91fe2b30f8fb"
     },
     {
       "path": "tests/event_reference_slot.test.cjs",
@@ -1102,8 +1102,8 @@
     },
     {
       "path": "tests/server.test.cjs",
-      "bytes": 229145,
-      "sha256": "56054a79b150c614eeba63639d9209fb495d4eeb93d510e7b04fd6e4457be66b"
+      "bytes": 239560,
+      "sha256": "166f33abb2528d3fcb3318cd1f675fc9be5ff0af08861747cca2801ec5a92c8b"
     },
     {
       "path": "tests/single_event_retrieval.test.cjs",
@@ -1112,13 +1112,13 @@
     },
     {
       "path": "tests/state_transition_runtime.test.cjs",
-      "bytes": 2709,
-      "sha256": "dc381f97b33283816617093651135c81262b04c1053a0dbb87aa11e6a96a906f"
+      "bytes": 2716,
+      "sha256": "8f536f7a17c570186a074d988caee346a7f0635c29ba2dc99b65a8725eee40cd"
     },
     {
       "path": "tests/structural_transitions_runtime.test.cjs",
-      "bytes": 3559,
-      "sha256": "047b9d5139933e8f853043c3f7dd552048addcd91a8683b2217f34d30d7faad1"
+      "bytes": 3566,
+      "sha256": "5cda1d2ef8016f058d7ee58c5ba784d43311e6703390851e04436050d5480339"
     },
     {
       "path": "tests/summary_template_retrieval.test.cjs",
@@ -1199,7 +1199,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.2.0+codex.20260827202346"
+      "value": "0.2.0+codex.20260827212812"
     },
     {
       "id": "readme.heading",
