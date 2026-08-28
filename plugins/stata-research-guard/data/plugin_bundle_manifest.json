@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.2.0+codex.20260828101650"
+    "version": "0.2.0+codex.20260828131350"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
-      "bytes": 17711,
-      "sha256": "b1ca063fce42b69746e62393bfceb0dca677c1f3e99d40422beda40924cceeee"
+      "bytes": 2473,
+      "sha256": "141e0b0ba20dc134129e5b602d651ed73f93d5a18e1e4891ddb36ba23e2c8fb7"
     },
     {
       "path": ".mcp.json",
@@ -272,8 +272,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 6425,
-      "sha256": "277a9580211ac5598bde9e563e7ef590d6ba970f9079edb66026e28cfbb00159"
+      "bytes": 7279,
+      "sha256": "582df63994f4d1e8319ce5ac6ddc0565a2b0e92be892b94b4b35af3c3a9f2900"
     },
     {
       "path": "data/guide_mechanics_cards.jsonl",
@@ -752,8 +752,8 @@
     },
     {
       "path": "INSTRUCTIONS.md",
-      "bytes": 27832,
-      "sha256": "cd006494c408752e0adb3d1f1c0dfab8b55f16c3f30374b3df8a1c2a9a201909"
+      "bytes": 5541,
+      "sha256": "f6bc2fb600b60beea5be6593a957716bd993b18e82948ac138e195a5fd824440"
     },
     {
       "path": "mcp/output_flow_contract.cjs",
@@ -762,8 +762,8 @@
     },
     {
       "path": "mcp/server.cjs",
-      "bytes": 441648,
-      "sha256": "76fd33a744077617d27ec9f2bcd1ff442ad84a796e5105b160b392a338e2d13e"
+      "bytes": 422149,
+      "sha256": "777429654e4d02de6515e8ffe527328aaa91438e9d9622264ca9a6f276d564ae"
     },
     {
       "path": "mcp/template_reuse.cjs",
@@ -932,8 +932,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/agents/openai.yaml",
-      "bytes": 3482,
-      "sha256": "659cc6a3341f852c722f9826d5394c4696ab58ac689c829e8f10e147956920d3"
+      "bytes": 562,
+      "sha256": "834f77446de0b545c6985e6dc71f677025503aa1482cb8a667eff2beb4a87c07"
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rule-authoring.md",
@@ -942,8 +942,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 14513,
-      "sha256": "31e4ca5f9f24ea6b9bafd39e596ef9a49ce448043395516656f536ad373976ee"
+      "bytes": 14692,
+      "sha256": "85cd0c9c720100cad800730f3f3fa1ea09083ac41aa80315f95bc953e669d6fe"
     },
     {
       "path": "skills/stata-replication-workflow/references/manual-first-policy.md",
@@ -972,8 +972,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 54904,
-      "sha256": "e251816cff9650f0c599d4741c1d21dda8c99d234c466b52888e57c147d5f44a"
+      "bytes": 11470,
+      "sha256": "2671e2e4fce2be7cb1da1d29776a4a4f696b47c7e727861b5f940a10042eac8c"
     },
     {
       "path": "tests/atomic_estimator_retrieval.test.cjs",
@@ -1107,13 +1107,13 @@
     },
     {
       "path": "tests/primitive_policy_contract.test.cjs",
-      "bytes": 23352,
-      "sha256": "75ab15d71bcc089777da4a56ab138b1ed3421aa706fb4a1c21eadb6db92d8154"
+      "bytes": 22826,
+      "sha256": "17ab6b377dfa5ab9ec4c265385553b7cbe2046399588a82e58900cc707225eef"
     },
     {
       "path": "tests/server.test.cjs",
-      "bytes": 263203,
-      "sha256": "87dba085287a533f83c5d1c24edd7b67bbc4c48bc294972469b20831e549ff36"
+      "bytes": 263421,
+      "sha256": "55701e97f1245dfb10463e449656c4c35d658463949143e90c59f8fa10706c61"
     },
     {
       "path": "tests/single_event_retrieval.test.cjs",
@@ -1192,8 +1192,8 @@
     },
     {
       "path": "tests/two_layer_retrieval.test.cjs",
-      "bytes": 25455,
-      "sha256": "39485b69ceaff6f233462e4d2b22bb74746d71bff60cb35fed9f78a459bce0e1"
+      "bytes": 25574,
+      "sha256": "54ec4203180994e2c848d6adccb3c28fe0f07a42ef694db387a3e70b5d02525a"
     }
   ],
   "semantic_anchors": [
@@ -1209,7 +1209,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.2.0+codex.20260828101650"
+      "value": "0.2.0+codex.20260828131350"
     },
     {
       "id": "readme.heading",
