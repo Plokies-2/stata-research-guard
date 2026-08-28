@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.3.0+codex.20260828220212"
+    "version": "0.3.0+codex.20260828221342"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
-      "bytes": 1749,
-      "sha256": "fe4308573015da917474f6d9ea5775431008d08fc84365c5e8aea35b5449a30d"
+      "bytes": 1775,
+      "sha256": "a147659c86d4fc80b89fd4b912d384f88b008821d7b63761d3699afdd47890c4"
     },
     {
       "path": ".mcp.json",
@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 3321,
-      "sha256": "1dc82a6c2be7ff7e4d8f7b75d7870a8288ae6e97ef7f6519075fb433bbe77157"
+      "bytes": 3587,
+      "sha256": "76c0da8686e226ddf62f5f6e9f74c9b46a95cb711651c20e1f0a2baf243b13a6"
     },
     {
       "path": "data/command_paper_index.json",
@@ -397,8 +397,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 3333,
-      "sha256": "d7ecb2843badf6893fc49a779e77d1c11e9e710398d8f57ecff1bd79a974a667"
+      "bytes": 3762,
+      "sha256": "af02bfd996656800e5decb38839d4f8e4dc784014825c27a9e1727c0a677fc1d"
     },
     {
       "path": "skills/stata-replication-workflow/references/readme-contract.md",
@@ -464,7 +464,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.3.0+codex.20260828220212"
+      "value": "0.3.0+codex.20260828221342"
     },
     {
       "id": "readme.heading",
