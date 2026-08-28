@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.2.0+codex.20260828091331"
+    "version": "0.2.0+codex.20260828101650"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
-      "bytes": 18065,
-      "sha256": "bc68162263f66cadad3603895f6ba9cee9e25a1d522a6572dd614a072525ff07"
+      "bytes": 17711,
+      "sha256": "b1ca063fce42b69746e62393bfceb0dca677c1f3e99d40422beda40924cceeee"
     },
     {
       "path": ".mcp.json",
@@ -283,7 +283,7 @@
     {
       "path": "data/labeled_checkpoint_summary.json",
       "bytes": 10627,
-      "sha256": "0128628e094db3753fba627b177fa619173d498105fa3a85924b2ed86f6fc4b5"
+      "sha256": "10ea22533d32e7cec5ddedba09ed959922b5312d9a0c8408dc9f7808fa73f1b9"
     },
     {
       "path": "data/manual_index.jsonl",
@@ -293,7 +293,7 @@
     {
       "path": "data/official_example_verification.json",
       "bytes": 7295,
-      "sha256": "0252686fabbe1064b071c955191109357b562a44f2d7121e14e07233fbf7cbaf"
+      "sha256": "d377b5d32f188c307a68482f14eeb17bf4bdbcac3deed2f87911726ced0c0cd5"
     },
     {
       "path": "data/official_examples.json",
@@ -332,8 +332,8 @@
     },
     {
       "path": "data/research_usage_examples.jsonl",
-      "bytes": 637310,
-      "sha256": "2a3e2f423ceee81a89c314bd6eebcc931abd8a21646ee7a94a06fd8e51b37841"
+      "bytes": 637327,
+      "sha256": "206e05d65532355942ff01b8363b0b45c8c194943d5bf6609422bd48435c50e4"
     },
     {
       "path": "data/runtime/outreg2_excel_runtime_20260824.json",
@@ -737,13 +737,13 @@
     },
     {
       "path": "data/top100_command_evidence_matrix.json",
-      "bytes": 1882495,
-      "sha256": "cb4b8c9ac7cd2d765ee706caebf2db457fcd17b9793a02324e7936a642606bd7"
+      "bytes": 1882565,
+      "sha256": "3312eafdf7b8260601c658948bcfc09cc083e7a194c4df54154d44e400752570"
     },
     {
       "path": "data/workflow_block_dictionary.json",
-      "bytes": 1661333,
-      "sha256": "872106afaabaff635bf454e7754db7e4adb41c9db27dff1c7ce37047f831d16a"
+      "bytes": 1661009,
+      "sha256": "44ff47d49ce89e0de69189245c3705ada672c209ed39e89e213aa718362ae993"
     },
     {
       "path": "data/workflow_examples.json",
@@ -752,8 +752,8 @@
     },
     {
       "path": "INSTRUCTIONS.md",
-      "bytes": 27939,
-      "sha256": "4008806efb83a8c840c63d2fc3e8ec3d818946d7508719a0a3b7d22b60711009"
+      "bytes": 27832,
+      "sha256": "cd006494c408752e0adb3d1f1c0dfab8b55f16c3f30374b3df8a1c2a9a201909"
     },
     {
       "path": "mcp/output_flow_contract.cjs",
@@ -762,18 +762,18 @@
     },
     {
       "path": "mcp/server.cjs",
-      "bytes": 475391,
-      "sha256": "b85c1dcc356ed90c69f85c59a7e26f7d189af134883a62f016af0796ae2f9391"
+      "bytes": 441648,
+      "sha256": "76fd33a744077617d27ec9f2bcd1ff442ad84a796e5105b160b392a338e2d13e"
     },
     {
       "path": "mcp/template_reuse.cjs",
-      "bytes": 117521,
-      "sha256": "da1d9248d2b3f2b6ddd512799ad0a4d013131da03b57a8fb642b515fed60f553"
+      "bytes": 111331,
+      "sha256": "585b8df76ac8bcc0282fa20d3fc5190c33f718d0fe63d979e58536fc528d99b7"
     },
     {
       "path": "README.md",
-      "bytes": 37298,
-      "sha256": "c2fb328df9f3898a1b92ccb71cae1639fb397a26532b1cb57f3f2e48c5936ecc"
+      "bytes": 36886,
+      "sha256": "d51d4e71516112b78a2d1f03bfce609a6b3927bec159f2766bbca5a96ed3fcf3"
     },
     {
       "path": "review/coding_assistant_plugin_structure_review.md",
@@ -793,7 +793,7 @@
     {
       "path": "review/dictionary_toc.md",
       "bytes": 20923,
-      "sha256": "610a90e664d1e2cceecfebca29f10998868373fe66f4787ae83cd3a92b3a26e9"
+      "sha256": "f330940d00e4c72a5f5d8f20d30614a5faf0e8d3b30bfc14dc6dee587d4d6da6"
     },
     {
       "path": "review/generality_rubric_sources.md",
@@ -802,8 +802,8 @@
     },
     {
       "path": "review/generality_selection_review.md",
-      "bytes": 306662,
-      "sha256": "30112e2e98089c460bc3ffd4446c6ed3f7b43ef2949df42a1ee6c455535baafa"
+      "bytes": 306682,
+      "sha256": "ee0301155b3e348306316f7e71147081f3bb18b889152f9a0e44c50d39d6dba8"
     },
     {
       "path": "review/labeling_progress.md",
@@ -827,8 +827,8 @@
     },
     {
       "path": "review/top100_command_evidence_matrix.md",
-      "bytes": 1200074,
-      "sha256": "da84a6eb3cb1e289fb12f53dc8e8c96af2e1c85b8b0ba06b0f54e9abd37b25bc"
+      "bytes": 1200090,
+      "sha256": "ba49a7d91bf0d9505ae7fe93c957206344c675266170bd5b1ce2282888cdbab4"
     },
     {
       "path": "review/top100_command_research_basis.md",
@@ -932,18 +932,18 @@
     },
     {
       "path": "skills/stata-replication-workflow/agents/openai.yaml",
-      "bytes": 3789,
-      "sha256": "b5d7c8dd159ed5ddec4ca694e5121158ce4adcd0e7c7f1ac51ac15d0aa940b46"
+      "bytes": 3482,
+      "sha256": "659cc6a3341f852c722f9826d5394c4696ab58ac689c829e8f10e147956920d3"
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rule-authoring.md",
-      "bytes": 30311,
-      "sha256": "0780ed6422d5b7b88afe817c3c714572e296c5fb653646112c9dcb947efeacb2"
+      "bytes": 30116,
+      "sha256": "6de5c56d0ee54c33da4b19a1828c9f4ad104fa26bc4e0db51c0cf9a9627aac3c"
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 14378,
-      "sha256": "516bd8bc0f6f8c812e9211fdff0c78b35f98a180cd906ac1bef97ffb956a4856"
+      "bytes": 14513,
+      "sha256": "31e4ca5f9f24ea6b9bafd39e596ef9a49ce448043395516656f536ad373976ee"
     },
     {
       "path": "skills/stata-replication-workflow/references/manual-first-policy.md",
@@ -952,8 +952,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/quality-policy.md",
-      "bytes": 11620,
-      "sha256": "97c66489cdb07eb2b2e4f83197ffe3ee938209dfaa4bfbcdc83b8d28c7022654"
+      "bytes": 11835,
+      "sha256": "8eb52f9925a3163362d0830ff30fd421947689bee18d7c8b66a4d4382b4b18de"
     },
     {
       "path": "skills/stata-replication-workflow/references/readme-contract.md",
@@ -972,8 +972,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 54727,
-      "sha256": "07175e9246263398c296baf2c22e2887d9726f4a660c97f867c4788191cabc36"
+      "bytes": 54904,
+      "sha256": "e251816cff9650f0c599d4741c1d21dda8c99d234c466b52888e57c147d5f44a"
     },
     {
       "path": "tests/atomic_estimator_retrieval.test.cjs",
@@ -992,8 +992,8 @@
     },
     {
       "path": "tests/clean_test_gap_retrieval.test.cjs",
-      "bytes": 4802,
-      "sha256": "49c982f17d7a737346c28abdc13e5b062e673c5b3094d6ae7d8b7e585a392fb2"
+      "bytes": 4846,
+      "sha256": "376b7e7f73ee2e7c9bf44e2294b88df51021ad0710ac557262c82d17b0c5b826"
     },
     {
       "path": "tests/direct_outreg2_xls_runtime.test.cjs",
@@ -1107,13 +1107,13 @@
     },
     {
       "path": "tests/primitive_policy_contract.test.cjs",
-      "bytes": 26681,
-      "sha256": "6c75aa1ca1ed6378de817f7a086a0386d387e93c6eb944b0377ec93a65451897"
+      "bytes": 23352,
+      "sha256": "75ab15d71bcc089777da4a56ab138b1ed3421aa706fb4a1c21eadb6db92d8154"
     },
     {
       "path": "tests/server.test.cjs",
-      "bytes": 299868,
-      "sha256": "ba0c685786cba9330fe76caef728ca7e55ea9cc5907cae6664cc3c3405f291c9"
+      "bytes": 263203,
+      "sha256": "87dba085287a533f83c5d1c24edd7b67bbc4c48bc294972469b20831e549ff36"
     },
     {
       "path": "tests/single_event_retrieval.test.cjs",
@@ -1132,8 +1132,8 @@
     },
     {
       "path": "tests/summary_template_retrieval.test.cjs",
-      "bytes": 5679,
-      "sha256": "c5f0a694b53b2519becdf83cca38fd8829331fcfbba67c3ca7d017a9c35ce12a"
+      "bytes": 5614,
+      "sha256": "48263fe3de0667d98e8c217aaff792a60fdb3d5e49b61eb3b6fdb49c7683f0c5"
     },
     {
       "path": "tests/summary_templates_runtime.test.cjs",
@@ -1142,8 +1142,8 @@
     },
     {
       "path": "tests/template_reuse.test.cjs",
-      "bytes": 99255,
-      "sha256": "3672034317fc80fc381f92c6318d5c7f69e4fe1b4c6a67f3879dc0acf2f450c0"
+      "bytes": 96979,
+      "sha256": "4fadedf2d75e017cbb1293e7bf59e8f2084d02af9c6cbe87947596850894db69"
     },
     {
       "path": "tests/test_atomic_template_audit_gate.py",
@@ -1172,8 +1172,8 @@
     },
     {
       "path": "tests/test_generality_metadata.py",
-      "bytes": 20010,
-      "sha256": "986e4003742799946cf16e6446a6d19ac15650c1974c03473da338c00d0489ae"
+      "bytes": 19658,
+      "sha256": "2ee4b06042ccdedd6bccc1536b4f05fce9b688091d06918228b6ba67da6c83ea"
     },
     {
       "path": "tests/test_package_coverage.py",
@@ -1209,7 +1209,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.2.0+codex.20260828091331"
+      "value": "0.2.0+codex.20260828101650"
     },
     {
       "id": "readme.heading",
