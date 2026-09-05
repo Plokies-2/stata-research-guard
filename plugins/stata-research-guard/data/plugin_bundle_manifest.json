@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.3.0+codex.20260905095015"
+    "version": "0.3.0+codex.20260905095315"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 1374,
-      "sha256": "fbd29eeff7dc0751d8513a0c323f5e3975e1fe5a91428a548d089c7ccfa7ee1c"
+      "sha256": "5a271b6e29045ff8ad0de3ead814c0b3b3264843331804f22d533a7c243c4884"
     },
     {
       "path": ".mcp.json",
@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 22263,
-      "sha256": "d1f22c9008cc3f79b62aa3f6b412cf6f235d8b6ac67205ff26f7ade681b5874c"
+      "bytes": 22563,
+      "sha256": "78dc2242cd5c3e9ec05f442eb65935c2774e6c42d56a478aee48905bacfde074"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1582,8 +1582,8 @@
     },
     {
       "path": "skills/stata-peer-audit/SKILL.md",
-      "bytes": 6315,
-      "sha256": "4903ce97f0c03c7f43c10c66c6417a3b26824e2d4a3efb8694bda98e0fb2d264"
+      "bytes": 6574,
+      "sha256": "1df1de7d766dd781a9867d105c5e8189c060147f83be2cdc4c2854e3c5618655"
     },
     {
       "path": "skills/stata-replication-workflow/agents/openai.yaml",
@@ -1597,8 +1597,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/command-evidence.md",
-      "bytes": 7974,
-      "sha256": "e12e0bf0d44eed7057a2d2a4d87796ddcd03fca365927367ecaeca0e99ae75f4"
+      "bytes": 10684,
+      "sha256": "fd9a6940b1f1b26d48bc48c36253c84ee55cbea5d5dbcee65dead442ef3f7a45"
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
@@ -1622,8 +1622,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 7282,
-      "sha256": "bcbbf204cb4a9a1b7bf6f060ca0755488ce45b364a62e26f05b21dcd32e5486d"
+      "bytes": 7531,
+      "sha256": "d422f95ec830bd953935ff3d773341a634d99edf325512d7a4996c2b9090966a"
     },
     {
       "path": "tests/fixtures/outreg2_excel_runtime.do",
@@ -1674,7 +1674,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.3.0+codex.20260905095015"
+      "value": "0.3.0+codex.20260905095315"
     },
     {
       "id": "readme.heading",
