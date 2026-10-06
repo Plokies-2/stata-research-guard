@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.0+codex.2026100301"
+    "version": "0.4.0+codex.2026100701"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
-      "bytes": 997,
-      "sha256": "fc0c1f18d7b39bda8a4c282141da6b456762ebe90f611b002e64e06fbd7d43a8"
+      "bytes": 973,
+      "sha256": "9ccaab0dccf06fce32111b1bd25fecf2ec31ed3c3a0025edd7ccb9567017adb2"
     },
     {
       "path": ".mcp.json",
@@ -17,8 +17,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 30084,
-      "sha256": "ac343fed41edf88b64d77fca1770c4f571e83d0353e3e163bc53e6b540c9ffe6"
+      "bytes": 31271,
+      "sha256": "bce5a00d512a5fe9233ff9ca0db4ffd972fa6dc28c8b4aa5cd7359746b30bca1"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1577,8 +1577,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 14733,
-      "sha256": "e17a8a14e5c4238558c93f617b721d50296e1d6c4a2ba458feeaefff16710349"
+      "bytes": 14851,
+      "sha256": "6f1c2ce2c695cd99a77a9eb384e7dd4911e28f82c1ece20d07c5e9ff9abf9979"
     },
     {
       "path": "scripts/build_clean_command_guide.py",
@@ -1627,8 +1627,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 19396,
-      "sha256": "e56a15b00b0fabbd6bfcb5d1d1d5f194364df8b4212052ec515bf3dcfeef4da6"
+      "bytes": 23939,
+      "sha256": "9150e802581740b09e2064caf6203ddd121b40bfc9f01e7903e5383f3e9afd05"
     },
     {
       "path": "skills/stata-replication-workflow/references/paper-workflow-reading.md",
@@ -1647,8 +1647,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 8474,
-      "sha256": "dc2ea07ea6e6c6a4407b1f7e070a77ad8fdc65f8c048692075b910f01acbb2f1"
+      "bytes": 9210,
+      "sha256": "39b1815f9288feb469ded4ada981daaa834206a5644555a149d13f55a9d1f4c5"
     },
     {
       "path": "tests/help-sections.test.cjs",
@@ -1694,7 +1694,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.0+codex.2026100301"
+      "value": "0.4.0+codex.2026100701"
     },
     {
       "id": "readme.heading",
