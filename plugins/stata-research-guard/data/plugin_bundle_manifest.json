@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.0+codex.2026102204"
+    "version": "0.4.0+codex.2026102701"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 980,
-      "sha256": "f5813d2bea930c8b66f434258813852f862e5f66b827446ad4e9cd92025e783e"
+      "sha256": "7d6605d4699c395f1125daa6116abafb97aebdfb4bf336bcc83fe5eeb530da59"
     },
     {
       "path": ".mcp.json",
@@ -1607,8 +1607,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 17576,
-      "sha256": "b8bcf693cb83c5752fc25136be62a219c549d50a24c806626cb84c27c6b642a3"
+      "bytes": 17782,
+      "sha256": "1a956eee13821b97e3b8614d499de5e0441b024c93a8a236381f53d72bc881ec"
     },
     {
       "path": "scripts/build_clean_command_guide.py",
@@ -1652,8 +1652,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/command-evidence.md",
-      "bytes": 22776,
-      "sha256": "b483ba92fe48994b5141db4da5f88d9017e7c22332961a76baeff20479b0ca04"
+      "bytes": 23044,
+      "sha256": "86e205064b9ebb0e733e83d7355589f06b40f6c5dc35fbaa0aac810be34e8a11"
     },
     {
       "path": "skills/stata-replication-workflow/references/execution-and-results.md",
@@ -1662,8 +1662,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 24314,
-      "sha256": "0a96ee3e05311a12767136764f2d24b6aafa588ffe935b169ed3bdea1038cde2"
+      "bytes": 24653,
+      "sha256": "a90004e1345a24ed884f0d882182088f093546ef2880fe5e1f5498f447583218"
     },
     {
       "path": "skills/stata-replication-workflow/references/paper-workflow-reading.md",
@@ -1682,8 +1682,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 9710,
-      "sha256": "cb00581dea0651e20337140fd67a83196b92ad42daf2215190fc9c3813441ddf"
+      "bytes": 10055,
+      "sha256": "7e19f2175c0de1e0ec9a5224cde9e777dca7bb40f42a075c93dd4d08512557b5"
     },
     {
       "path": "tests/help-sections.test.cjs",
@@ -1729,7 +1729,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.0+codex.2026102204"
+      "value": "0.4.0+codex.2026102701"
     },
     {
       "id": "readme.heading",
