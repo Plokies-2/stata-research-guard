@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.0+codex.2026101304"
+    "version": "0.4.0+codex.2026102201"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 980,
-      "sha256": "29bda0b759206f3f177b1cc39f80e31a8bf7b62208d4ded29eafb8b761a2d634"
+      "sha256": "64622099744bbfb7372d4d2aec41f799d9b9e935c6b856dd5d04fcb940ddc337"
     },
     {
       "path": ".mcp.json",
@@ -1657,8 +1657,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 24280,
-      "sha256": "d1cbcabc36cc5b81b68db79eb5ea93c3dece6bdd4adb69b1a7dcdf18f91352b0"
+      "bytes": 24314,
+      "sha256": "0a96ee3e05311a12767136764f2d24b6aafa588ffe935b169ed3bdea1038cde2"
     },
     {
       "path": "skills/stata-replication-workflow/references/paper-workflow-reading.md",
@@ -1724,7 +1724,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.0+codex.2026101304"
+      "value": "0.4.0+codex.2026102201"
     },
     {
       "id": "readme.heading",
