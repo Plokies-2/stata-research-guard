@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.0+codex.2026102202"
+    "version": "0.4.0+codex.2026102204"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 980,
-      "sha256": "acf9ce799a80d28317d0b348825fdde21c5516f920d3f48b4c0ede5aec82a54b"
+      "sha256": "f5813d2bea930c8b66f434258813852f862e5f66b827446ad4e9cd92025e783e"
     },
     {
       "path": ".mcp.json",
@@ -17,8 +17,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 33427,
-      "sha256": "22d987e77d2cf6d1771a0b6748a361bc9968df7a1506490899f6859e8e2a0415"
+      "bytes": 33710,
+      "sha256": "eddcce491f42920cc90dcb10e66f2ca3443e44201a5f3975964e3c8ccf550bb7"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -171,11 +171,6 @@
       "sha256": "d5ad7c9851616127ee6118d2e22e2b8bccea67cf387289825635a04dcbbd0be8"
     },
     {
-      "path": "data/command_help_guides/estimates.txt",
-      "bytes": 6355,
-      "sha256": "33c0f13bc155bdc0b2d89d649aa40f06dee2aa14cdd2a1bb3162cf9c6e6d36b7"
-    },
-    {
       "path": "data/command_help_guides/estimates_save.txt",
       "bytes": 6165,
       "sha256": "d544c8e7843692958dc86db9c99c9a900ed37c677bbc649bcdd421757ee51c96"
@@ -184,6 +179,11 @@
       "path": "data/command_help_guides/estimates_store.txt",
       "bytes": 2925,
       "sha256": "0ea301f1d614b7605aa873ac625275e31d759662eec154c79ef4f6806b166634"
+    },
+    {
+      "path": "data/command_help_guides/estimates.txt",
+      "bytes": 6355,
+      "sha256": "33c0f13bc155bdc0b2d89d649aa40f06dee2aa14cdd2a1bb3162cf9c6e6d36b7"
     },
     {
       "path": "data/command_help_guides/estout.txt",
@@ -1561,6 +1561,11 @@
       "sha256": "992e30600c18b4174e5ffe5d452084fe7def2b581d165b482fe4cbc59041c8dd"
     },
     {
+      "path": "LICENSE",
+      "bytes": 1086,
+      "sha256": "224be4ba48018f5d30ad1ed29e3044f26d990058e3b16eee52411bc4da1c3c05"
+    },
+    {
       "path": "LICENSES/BSD-120068.txt",
       "bytes": 15210,
       "sha256": "4baf439f3c8b1f88797973ad8e8b8b1ba00dbacf2b17e135040b07d19d138eac"
@@ -1707,8 +1712,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 12474,
-      "sha256": "e5d6cb665a2900305980f13893f0f73a4453c2754f4d64efce94a2664c86e197"
+      "bytes": 12575,
+      "sha256": "4dfa6cdca0b345aff73f5b987ec11ae587af251fee32c72fe2577ec038600db1"
     }
   ],
   "semantic_anchors": [
@@ -1724,7 +1729,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.0+codex.2026102202"
+      "value": "0.4.0+codex.2026102204"
     },
     {
       "id": "readme.heading",
