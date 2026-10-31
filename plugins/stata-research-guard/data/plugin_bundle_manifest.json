@@ -1602,8 +1602,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 16535,
-      "sha256": "474525cab053aebc094772e2c83a98494e099d79d047e78d9523deaa36384389"
+      "bytes": 17576,
+      "sha256": "b8bcf693cb83c5752fc25136be62a219c549d50a24c806626cb84c27c6b642a3"
     },
     {
       "path": "scripts/build_clean_command_guide.py",
