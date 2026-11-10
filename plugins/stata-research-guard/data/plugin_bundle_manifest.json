@@ -17,8 +17,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 35272,
-      "sha256": "376c40b24101dfe7f47f444572be0561c30f536f4d688d5459e4ebb1fb83b05b"
+      "bytes": 35696,
+      "sha256": "da8377266587597499d8627403ef4947a6e93f4f6b4860fd3645cad7e6e210b2"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1557,8 +1557,8 @@
     },
     {
       "path": "INSTRUCTIONS.md",
-      "bytes": 902,
-      "sha256": "992e30600c18b4174e5ffe5d452084fe7def2b581d165b482fe4cbc59041c8dd"
+      "bytes": 1298,
+      "sha256": "2e7ea1a8341b9e0e90f7d6822a3582bf3027a640e862d8676f6338408429612f"
     },
     {
       "path": "LICENSE",
@@ -1632,8 +1632,8 @@
     },
     {
       "path": "skills/stata-peer-audit/SKILL.md",
-      "bytes": 7465,
-      "sha256": "dced75a619e18f7ee47a9964ebb0b1e20004e424fe9c985e72133dc81199a5e6"
+      "bytes": 7770,
+      "sha256": "34a0ffd447cff150ee9f4cd07386fd25e6fc914ce40137abbca5a95c57abfd08"
     },
     {
       "path": "skills/stata-replication-workflow/agents/openai.yaml",
@@ -1642,13 +1642,18 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/code-examples.md",
-      "bytes": 8867,
-      "sha256": "0654d864b03094f2dbdfb81003285f4971cbe7d8af7fa488d01878bedfc07889"
+      "bytes": 8995,
+      "sha256": "b843db513d49a4a221092395c2c69048cad80b24e6156a29af1cc7ef05cce356"
+    },
+    {
+      "path": "skills/stata-replication-workflow/references/codebook.md",
+      "bytes": 5925,
+      "sha256": "aae61b92f2831d3a64c7f6b85a503debf04194b930a3db73408ca2b7b4b3698c"
     },
     {
       "path": "skills/stata-replication-workflow/references/command-evidence.md",
-      "bytes": 23044,
-      "sha256": "86e205064b9ebb0e733e83d7355589f06b40f6c5dc35fbaa0aac810be34e8a11"
+      "bytes": 23115,
+      "sha256": "43cfa4340dae8ff9377f8f8365c6665844ddb6082b9443d30dd6d13a8457c36a"
     },
     {
       "path": "skills/stata-replication-workflow/references/execution-and-results.md",
@@ -1657,8 +1662,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 26334,
-      "sha256": "213c98b9205eb4ad91c56238fd200bec01395f686466737116106eb9a92fc0ac"
+      "bytes": 26255,
+      "sha256": "059278b6e275054dc82b675a204db3d937ce6d65c87d15b1c56f969b8f44f71b"
     },
     {
       "path": "skills/stata-replication-workflow/references/paper-workflow-reading.md",
@@ -1677,8 +1682,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 10104,
-      "sha256": "6b4e37ff4dc17f27a89240fbf417f3283306af3c7fe8de0e91af85529afc9f26"
+      "bytes": 10605,
+      "sha256": "4f95627270300ee3efc4bcaf2d38e991cdff4475d7e8ddb15a99af70c7f66b15"
     },
     {
       "path": "tests/help-sections.test.cjs",
