@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.0+codex.2026110102"
+    "version": "0.4.0+codex.2026111701"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 980,
-      "sha256": "910a727bda7529bef407608624fdcb15a39693fbb6e5def72d55f5dc00c99646"
+      "sha256": "8c140658e58d62b495d48bbc708a12888b388708a956f808d4fda201187fd28e"
     },
     {
       "path": ".mcp.json",
@@ -17,8 +17,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 35696,
-      "sha256": "da8377266587597499d8627403ef4947a6e93f4f6b4860fd3645cad7e6e210b2"
+      "bytes": 36005,
+      "sha256": "73c5857a97ccbcb27ec6c9979c6e58fec86d87e9e9a2b1d44131b0b682127cbc"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1682,8 +1682,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 10605,
-      "sha256": "4f95627270300ee3efc4bcaf2d38e991cdff4475d7e8ddb15a99af70c7f66b15"
+      "bytes": 12125,
+      "sha256": "3ea89777dcb56f7442246624f32009a7c7099e27c9cc23a529ff7c3fc8515e72"
     },
     {
       "path": "tests/help-sections.test.cjs",
@@ -1729,7 +1729,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.0+codex.2026110102"
+      "value": "0.4.0+codex.2026111701"
     },
     {
       "id": "readme.heading",
