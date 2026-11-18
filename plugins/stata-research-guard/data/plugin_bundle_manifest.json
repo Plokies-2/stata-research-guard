@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.0+codex.2026111701"
+    "version": "0.4.1+codex.2026111901"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 1002,
-      "sha256": "036950284cf9126e22de9f7ff582b33eefce96913166b9358a4b8142a12ffab0"
+      "sha256": "5fc70626d73edb241d1d635f4ca3fc9cfa4ea31b20e2a169cd452358632605bb"
     },
     {
       "path": ".mcp.json",
@@ -17,8 +17,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 36654,
-      "sha256": "9c0cc0050aed83dc81a884564548f65be5ff4f1d3dd3640289b8ecbfb881aafe"
+      "bytes": 36681,
+      "sha256": "763e5ad8d948138cf4fbae4c63788a51d7dec65cfd1c8e00a595cddedb96c5e2"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1729,7 +1729,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.0+codex.2026111701"
+      "value": "0.4.1+codex.2026111901"
     },
     {
       "id": "readme.heading",
