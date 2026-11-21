@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.1+codex.2026112102"
+    "version": "0.4.1+codex.2026112103"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 1035,
-      "sha256": "f849cae87e37ad964e0d7fc52e002c5537c521bd484e01de3ebf397d8236566f"
+      "sha256": "7917dbc040ba44754d2db7e446b7a880e0d2c84a159e313bb6d414c25d1717e8"
     },
     {
       "path": ".mcp.json",
@@ -17,8 +17,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 37546,
-      "sha256": "4375abb363ea5d9ed368e15015f8a9e8a9071297a25c0cdbfc3e2b6dc4541b89"
+      "bytes": 37702,
+      "sha256": "77d4d5cf49e156ef7ec8d4f340d9d4ed1398245bc9fac8d0216d9c0f7dc70d11"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1557,13 +1557,13 @@
     },
     {
       "path": "hooks/hooks.json",
-      "bytes": 599,
-      "sha256": "cfbc9872b1b8e3071f500c74d85a8cc046a594d2069b40ba881129e2a3e49676"
+      "bytes": 626,
+      "sha256": "f33c122e996c8e5b2caf2cfda4c0cc5f145f6666fd1a010b1f56e91bb92014bc"
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 2754,
-      "sha256": "cbe2925ece05e0b35a6ae83f4ba4aef5697f789e8d99ab04709cae212433e5f4"
+      "bytes": 5026,
+      "sha256": "65264b9da9202fb4256fe7ad359409e753bdcdaeb3177b77d8bfadb14ccb5d2e"
     },
     {
       "path": "INSTRUCTIONS.md",
@@ -1617,8 +1617,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 18186,
-      "sha256": "357d79af4b58f8460065716bf2ece844aa6a2f0839ccd6163152a83f05d97711"
+      "bytes": 18212,
+      "sha256": "77552cf607c44260ae23715ae9200df831b05ae4073c349118b58d073f26bc07"
     },
     {
       "path": "scripts/build_command_help_guides.cjs",
@@ -1721,6 +1721,11 @@
       "sha256": "a68beba18556242818b79b8033e3f6b875b29e0f44f8edb74a76e81497e0a499"
     },
     {
+      "path": "tests/stata-diff.test.cjs",
+      "bytes": 3343,
+      "sha256": "592dce80ad847a6b62da7c16b090eca53cc777d244016abad341ed38ebc43d61"
+    },
+    {
       "path": "THIRD_PARTY_NOTICES.md",
       "bytes": 12575,
       "sha256": "4dfa6cdca0b345aff73f5b987ec11ae587af251fee32c72fe2577ec038600db1"
@@ -1739,7 +1744,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.1+codex.2026112102"
+      "value": "0.4.1+codex.2026112103"
     },
     {
       "id": "readme.heading",
