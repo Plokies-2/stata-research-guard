@@ -2,13 +2,13 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.4.1+codex.2026112401"
+    "version": "0.4.1+codex.2026112402"
   },
   "inventory": [
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 1035,
-      "sha256": "7cec949e7a7a471d5f68b8b1f0244db09a835d9629d0b848cbe8aa12ace22bc2"
+      "sha256": "3b1baada08d2aa9f8c298de6676603066f1449048ad7563626d3f25226a68724"
     },
     {
       "path": ".mcp.json",
@@ -17,8 +17,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 38386,
-      "sha256": "5f01072b61d50c588cbc7e8ac4573fc97b8946163344bfd3b37c98c87dcb4501"
+      "bytes": 38805,
+      "sha256": "c6110ca280d56cea9024366dac74013262f7b8f92dbc227abf2f5f2f4741a901"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1562,8 +1562,8 @@
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 5709,
-      "sha256": "51b00a5bab536473ea69a62a75aac94a379b7b79513a4cfa472fbdfb46ac5baf"
+      "bytes": 8040,
+      "sha256": "bf6ef84e281ca0894e723a868c7011af9d5094e6b36922eb658c3e8b45fcac04"
     },
     {
       "path": "INSTRUCTIONS.md",
@@ -1617,8 +1617,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 17879,
-      "sha256": "577cd30c67c5994d62ea03adcbe71c4c0a9a801206bbbf5b5826f26f4aaa4103"
+      "bytes": 18573,
+      "sha256": "6d22a9d0c96c030912f0b65672dcec652003244d67b64871b0fe228c57c315b8"
     },
     {
       "path": "scripts/build_command_help_guides.cjs",
@@ -1722,8 +1722,8 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 4474,
-      "sha256": "4719046c49330778b7dd019c0cef31df24b7f221144156aed082ab07e7a1e9c1"
+      "bytes": 6062,
+      "sha256": "8e2e35a189eecdda6410debe34e29e61671ec3b97de6d91869f5060a7ef22e58"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -1744,7 +1744,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.4.1+codex.2026112401"
+      "value": "0.4.1+codex.2026112402"
     },
     {
       "id": "readme.heading",
