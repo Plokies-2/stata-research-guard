@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 42101,
-      "sha256": "7ddb262762a487cbbb16bf01deced97b3bcfeff859b64ea144d3ad1a921a700e"
+      "bytes": 42296,
+      "sha256": "3e344027316b056ffd8e9f8d9add0e2a28ef464c92f945b57147193d47fc3f98"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1702,8 +1702,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 19116,
-      "sha256": "321ffad1e8ded4b908147b84ea2c7ee1fcd3f52e9759dcda88081772af3d7115"
+      "bytes": 19677,
+      "sha256": "af1901c1b471b9c4fb51bc7912788867ebe826423f07aec6c958287d74768139"
     },
     {
       "path": "tests/doc-links.test.cjs",
