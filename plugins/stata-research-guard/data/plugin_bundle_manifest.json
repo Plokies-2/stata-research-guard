@@ -1687,8 +1687,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/project-workflows.md",
-      "bytes": 4712,
-      "sha256": "c8fe002986ddf52c63128b81d34032fdbd0165d00c6a45d69607c31f64b79a22"
+      "bytes": 5278,
+      "sha256": "402f43a132358c5b135b873f1efce8f4513384b42a001ae7b6e17e9e40e6f2a9"
     },
     {
       "path": "skills/stata-replication-workflow/references/readme-contract.md",
@@ -1742,8 +1742,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 12575,
-      "sha256": "4dfa6cdca0b345aff73f5b987ec11ae587af251fee32c72fe2577ec038600db1"
+      "bytes": 13138,
+      "sha256": "348cede430d61274ae6a21d72826d565447140cd99e59a0c9413849b17419d48"
     }
   ],
   "semantic_anchors": [
