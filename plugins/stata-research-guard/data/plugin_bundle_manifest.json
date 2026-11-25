@@ -7,13 +7,13 @@
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
-      "bytes": 617,
-      "sha256": "fbdb31cdf6e8b6f9cbc1d24558cafd64653397886bf75743d305d091ae2f4669"
+      "bytes": 648,
+      "sha256": "0dc6e1336987642ea693dbe6d90e5887a45a29438196413d604c7d5aaa1af40c"
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "bytes": 1035,
-      "sha256": "5890e416ccf1bccec0245d63cb27eacc966d3239ec7229dbc7102ddfc4378f5c"
+      "bytes": 1066,
+      "sha256": "77ee9ef70b804d010a0f20ece0adaa5a323d6290a62882dc823ece3730d77c3d"
     },
     {
       "path": ".mcp.json",
