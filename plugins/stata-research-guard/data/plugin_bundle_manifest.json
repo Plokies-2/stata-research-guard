@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 51019,
-      "sha256": "e760efe7a8514118acc1e96d0dc021a1c5163836700bbd8c4760c9e8885f49dc"
+      "bytes": 51158,
+      "sha256": "242cd58efda644b5aa5a08962f9bdad158e10183ed5d4f8950af3a891410ba9c"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1577,8 +1577,8 @@
     },
     {
       "path": "hooks/stata-repeats.cjs",
-      "bytes": 12461,
-      "sha256": "42b58c44611d00d41b555767a580113ea00faa5166f8ccb2d7ad33f912768ef0"
+      "bytes": 13002,
+      "sha256": "7e78c0272d7452216ee2ee5fb45a568f9550832f616679086da34e9d9663c5e0"
     },
     {
       "path": "INSTRUCTIONS.md",
@@ -1767,8 +1767,8 @@
     },
     {
       "path": "tests/stata-repeats.test.cjs",
-      "bytes": 8090,
-      "sha256": "c29622de7e2f95c1d499e452bdbecc4a1c1f94a1238a772dbee74bca5d07564d"
+      "bytes": 9124,
+      "sha256": "fadba8eb5b9e613bd9ea059c7365307176251ecac468aee60d3d8615318a0273"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
