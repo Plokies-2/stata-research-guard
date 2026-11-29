@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.5.1+codex.2026112709"
+    "version": "0.6.0+codex.2026112902"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
       "bytes": 648,
-      "sha256": "e86a1b86060c9698c411cc2d7c51b66fac935a1acd5d753eed699eb981f7e5bc"
+      "sha256": "a25e296fc7c770611304c924ff75406484ba96437ae4950839250fb02ff2f378"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 1066,
-      "sha256": "a340f6ad992575a3de7609d73c5fd4ebcdf240f8f0a0afd55db378ce478ed37b"
+      "sha256": "cb8bd936ae57de9e986bc19f9abced729842ec5c5de443b3051eb6e4cb36c197"
     },
     {
       "path": ".mcp.json",
@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 51158,
-      "sha256": "242cd58efda644b5aa5a08962f9bdad158e10183ed5d4f8950af3a891410ba9c"
+      "bytes": 51690,
+      "sha256": "23e61a52aecbbd9ff5387e305d0c3861f5055f76cd1fdebe2240be9e5e32b400"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1643,7 +1643,7 @@
     {
       "path": "plugin.json",
       "bytes": 780,
-      "sha256": "9df96e7eaf7e740cdf4e69c7c3688a28ee71725a0e8cb329b99fb5f2228a8857"
+      "sha256": "39135cf6114088287321bda2be97b797a35d9cebb92a23dff7b0306c0efddb65"
     },
     {
       "path": "README.md",
@@ -1804,7 +1804,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.5.1+codex.2026112709"
+      "value": "0.6.0+codex.2026112902"
     },
     {
       "id": "readme.heading",

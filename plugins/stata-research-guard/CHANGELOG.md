@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-11-29)
+
+Builds are `0.6.0+codex.2026112902` for Codex, `0.6.0+claude.2026112902` for Claude Code, and `0.6.0+gemini.2026112902` for Google Antigravity.
+
+- Add Google Antigravity support to the shared bundle. The Antigravity build includes both Stata skills, the command-help MCP server, and hooks that track changes to maintained `.do` files and request a final review.
+- Report missing `estimates save` for each fitted model that feeds a maintained output. A file can save some models while leaving others unsaved.
+
 ## 0.5.1 — 2026-11-27
 
 Codex build `0.5.1+codex.2026112709`, Claude Code build `0.5.1+claude.2026112709`.

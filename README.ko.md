@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.5.1-245B78?style=flat-square" alt="Version 0.5.1"></a>
+  <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.6.0-245B78?style=flat-square" alt="Version 0.6.0"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Codex, Claude Code, Google Antigravity 지원">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2-2"><img src="https://hub.xerj.org/contributors/Plokies-2-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -509,6 +509,8 @@ cd plugins/stata-research-guard
 node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
+
+버전 0.6.0은 Node.js 테스트 107개와 플러그인 번들 파일 357개의 검증을 통과했습니다.
 
 도구 호출, 원자료 전달, 묶음 구조를 점검합니다. Stata를 실행하거나 연구 표를 채점하지 않으며, 가독성과 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 
