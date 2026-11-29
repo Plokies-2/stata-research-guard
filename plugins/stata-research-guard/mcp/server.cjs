@@ -73,8 +73,19 @@ function groupBy(rows, key) {
   return result;
 }
 
-// Claude Code starts the server with STATA_GUARD_HOST=claude so it reports its own build.
-const pluginMetadata = readJson(path.join(PLUGIN_ROOT, process.env.STATA_GUARD_HOST === "claude" ? ".claude-plugin" : ".codex-plugin", "plugin.json"));
+// Each host sets STATA_GUARD_HOST so the server reports its matching plugin build.
+function resolvePluginMetadataPath() {
+  const host = process.env.STATA_GUARD_HOST;
+  const candidates = host === "claude"
+    ? [".claude-plugin/plugin.json", "plugin.json"]
+    : host === "gemini" || host === "antigravity"
+      ? ["plugin.json", ".codex-plugin/plugin.json"]
+      : [".codex-plugin/plugin.json", "plugin.json"];
+  const found = candidates.find((relative) => fs.existsSync(path.join(PLUGIN_ROOT, relative)));
+  return path.join(PLUGIN_ROOT, found || candidates[0]);
+}
+
+const pluginMetadata = readJson(resolvePluginMetadataPath());
 const registry = readJson(REGISTRY_PATH);
 const commandsByName = new Map(registry.commands.map((row) => [row.command, row]));
 

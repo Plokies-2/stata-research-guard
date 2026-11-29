@@ -1,0 +1,17 @@
+{
+  "name": "stata-research-guard",
+  "displayName": "Stata Research Guard",
+  "version": "0.5.1+gemini.2026112901",
+  "description": "AI-written Stata that reads like a careful coauthor wrote it: visible specifications, real command help, reviewed edits.",
+  "author": {
+    "name": "Plokies-2-27"
+  },
+  "repository": "https://github.com/Plokies-2-2/stata-research-guard",
+  "license": "MIT",
+  "keywords": ["stata", "econometrics", "replication", "research"],
+  "suggestedPrompts": [
+    "Use stata-replication-workflow to review and edit my Stata .do file from actual project evidence",
+    "Use stata-peer-audit to audit my Stata empirical specification and replication pipeline",
+    "Check Stata command help and workflow rules before modifying my regression script"
+  ]
+}
