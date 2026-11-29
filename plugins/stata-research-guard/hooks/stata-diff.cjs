@@ -589,8 +589,201 @@ function claudeEditSize(event) {
     added: edits.flatMap((edit) => edit.new_string.split(/\r?\n/)), plus: total("plus"), minus: total("minus") };
 }
 
-// Codex events carry a turn id; Claude Code events do not.
+const antigravityEditTools = ["edit_file", "write_file", "mcp_agy-fast_fast_apply_edits"];
+const antigravityShellTools = ["run_command", "mcp_agy-fast_fast_run_checks"];
+
+function antigravityShellCommands(name, args, cwd) {
+  if (name === "run_command") return [{ command: String(args?.CommandLine ?? ""), cwd }];
+  if (name === "mcp_agy-fast_fast_run_checks") {
+    const baseCwd = typeof args?.cwd === "string" && args.cwd ? args.cwd : cwd;
+    return (Array.isArray(args?.commands) ? args.commands : []).map((item) => ({
+      command: String(item?.command ?? ""),
+      cwd: typeof item?.cwd === "string" && item.cwd ? item.cwd : baseCwd,
+    }));
+  }
+  return [];
+}
+
+function antigravityEditChanges(name, args, cwd) {
+  const lineCount = (text) => (typeof text === "string" && text.length ? text.split(/\r?\n/).length : 0);
+  if (name === "edit_file") {
+    if (typeof args?.Path !== "string") return [];
+    const file = path.resolve(cwd, args.Path);
+    if (typeof args.Target === "string" && typeof args.Replacement === "string") {
+      const counts = lineChanges(args.Target, args.Replacement);
+      return [{
+        file,
+        lines: lineCount(args.Target) + lineCount(args.Replacement),
+        created: false,
+        added: args.Replacement.split(/\r?\n/),
+        plus: counts.plus,
+        minus: counts.minus,
+      }];
+    }
+    return [{ file, lines: null, created: false, plus: null, minus: null }];
+  }
+  if (name === "write_file") {
+    if (typeof args?.Path !== "string") return [];
+    const file = path.resolve(cwd, args.Path);
+    const created = !args.Overwrite && !args.Append;
+    const content = typeof args.Content === "string" ? args.Content : null;
+    const count = content === null ? null : lineCount(content);
+    return [{
+      file,
+      lines: created ? count : null,
+      created,
+      added: content === null ? null : content.split(/\r?\n/),
+      plus: created ? count : null,
+      minus: created ? 0 : null,
+    }];
+  }
+  if (name === "mcp_agy-fast_fast_apply_edits") {
+    if (args?.dryRun === true) return [];
+    const baseCwd = typeof args?.cwd === "string" && args.cwd ? args.cwd : cwd;
+    const changes = [];
+    for (const edit of Array.isArray(args?.edits) ? args.edits : []) {
+      if (typeof edit?.path !== "string") continue;
+      const file = path.resolve(baseCwd, edit.path);
+      if (Array.isArray(edit.hunks)) {
+        const valid = edit.hunks.length > 0 && edit.hunks.every((h) => typeof h?.target === "string" && typeof h?.replacement === "string");
+        if (!valid) {
+          changes.push({ file, lines: null, created: false, plus: null, minus: null });
+          continue;
+        }
+        const counts = edit.hunks.map((h) => lineChanges(h.target, h.replacement));
+        const total = (key) => (counts.some((c) => c[key] === null) ? null : counts.reduce((sum, c) => sum + c[key], 0));
+        changes.push({
+          file,
+          lines: edit.hunks.reduce((sum, h) => sum + lineCount(h.target) + lineCount(h.replacement), 0),
+          created: false,
+          added: edit.hunks.flatMap((h) => h.replacement.split(/\r?\n/)),
+          plus: total("plus"),
+          minus: total("minus"),
+        });
+      } else if (typeof edit.create === "string") {
+        const created = !edit.overwrite;
+        const count = lineCount(edit.create);
+        changes.push({
+          file,
+          lines: created ? count : null,
+          created,
+          added: edit.create.split(/\r?\n/),
+          plus: created ? count : null,
+          minus: created ? 0 : null,
+        });
+      }
+    }
+    return changes;
+  }
+  return [];
+}
+
+function lastAntigravityAssistantText(event) {
+  if (typeof event.last_assistant_message === "string" && event.last_assistant_message.trim()) {
+    return event.last_assistant_message;
+  }
+  if (typeof event.transcriptPath !== "string" || !event.transcriptPath) return null;
+  let transcriptFile = event.transcriptPath;
+  if (path.basename(transcriptFile) === "transcript.jsonl") {
+    const fullFile = path.join(path.dirname(transcriptFile), "transcript_full.jsonl");
+    if (fs.existsSync(fullFile)) transcriptFile = fullFile;
+  }
+  const lines = readOptionalFile(transcriptFile).split(/\r?\n/);
+  const texts = [];
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    if (!lines[index].trim()) continue;
+    let entry;
+    try {
+      entry = JSON.parse(lines[index]);
+    } catch {
+      continue;
+    }
+    if (entry?.type === "USER_INPUT") break;
+    if (entry?.type !== "PLANNER_RESPONSE") continue;
+    if (Array.isArray(entry.tool_calls) && entry.tool_calls.length > 0) break;
+    if (typeof entry.content === "string" && entry.content.trim()) texts.unshift(entry.content);
+  }
+  return texts.length ? texts.join("\n") : null;
+}
+
+function handleAntigravity(event) {
+  const dataDir = hookDataDir("PLUGIN_DATA", "CLAUDE_PLUGIN_DATA");
+  const stateDir = path.join(dataDir, "stata-diff-turns");
+  const turnFile = path.join(stateDir, createHash("sha256").update(event.conversationId).digest("hex"));
+  const startFile = `${turnFile}.shell-start`;
+  const cwd = event.cwd || (Array.isArray(event.workspacePaths) && event.workspacePaths[0]) || process.cwd();
+  const hookName = event.hookEventName;
+  const toolCall = event.toolCall ?? {};
+  const toolName = toolCall.name;
+  const toolArgs = toolCall.args ?? {};
+
+  if (hookName === "PreToolUse") {
+    if (!antigravityShellTools.includes(toolName)) return {};
+    const commands = antigravityShellCommands(toolName, toolArgs, cwd).filter((item) => /\.do\b/i.test(item.command));
+    if (commands.length === 0) return {};
+    fs.mkdirSync(stateDir, { recursive: true });
+    const entries = commands.map((item) => ({
+      cwd: item.cwd,
+      command: item.command,
+      files: snapshotDoFiles(item.cwd, item.command),
+    }));
+    fs.writeFileSync(startFile, JSON.stringify({ since: Date.now(), entries }), "utf8");
+    return {};
+  }
+
+  if (hookName === "PostToolUse") {
+    const isShell = antigravityShellTools.includes(toolName);
+    if (event.error) {
+      if (isShell) fs.rmSync(startFile, { force: true });
+      return {};
+    }
+    let changes = [];
+    if (antigravityEditTools.includes(toolName)) {
+      changes = antigravityEditChanges(toolName, toolArgs, cwd);
+    } else if (isShell) {
+      let start = {};
+      try {
+        start = JSON.parse(readOptionalFile(startFile) || "{}");
+      } catch {}
+      fs.rmSync(startFile, { force: true });
+      if (start.since && Array.isArray(start.entries)) {
+        const seen = new Set();
+        for (const entry of start.entries) {
+          for (const file of doFilesModifiedSince(start.since - 2000, entry.cwd, entry.command)) {
+            const key = fileKey(file);
+            if (seen.has(key)) continue;
+            const change = shellChange(file, entry.files);
+            if (change) {
+              seen.add(key);
+              changes.push(change);
+            }
+          }
+        }
+      }
+    }
+    changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
+    if (changes.length === 0) return {};
+    rememberChanges(turnFile, changes);
+    return {};
+  }
+
+  if (hookName !== "Stop") return {};
+  const remembered = rememberedChanges(turnFile);
+  if (remembered.length) fs.rmSync(turnFile, { force: true });
+  fs.rmSync(startFile, { force: true });
+  if (event.continuationActive || remembered.length === 0) return {};
+  if (event.terminationReason && event.terminationReason !== "NO_TOOL_CALL") return {};
+  const draft = lastAntigravityAssistantText(event);
+  if (typeof draft !== "string") return {};
+  const verdict = stopReview(draft, remembered);
+  return verdict.decision === "block" ? { decision: "continue", reason: verdict.reason } : {};
+}
+
+// Antigravity events carry conversationId and hookEventName; Codex carries turn_id; Claude Code has session_id only.
 function handle(event) {
+  if (typeof event.conversationId === "string" && typeof event.hookEventName === "string") {
+    return handleAntigravity(event);
+  }
   if (typeof event.session_id !== "string") return {};
   return typeof event.turn_id === "string" ? handleCodex(event) : handleClaude(event);
 }

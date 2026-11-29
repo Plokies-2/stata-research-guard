@@ -399,3 +399,76 @@ test("the net line count must match the counts of this turn's edits", (t) => {
   edit();
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: reply("model.do: +1 −3 (net −2)") }), {});
 });
+
+function antigravityFixture(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stata-diff-agy-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const transcript = path.join(dir, "transcript.jsonl");
+  const fullTranscript = path.join(dir, "transcript_full.jsonl");
+  const env = { ...process.env, PLUGIN_DATA: path.join(dir, "data") };
+  const run = (event) => JSON.parse(execFileSync(process.execPath, [script], {
+    input: JSON.stringify({
+      conversationId: "conv-1",
+      workspacePaths: [dir],
+      cwd: dir,
+      transcriptPath: transcript,
+      ...event,
+    }),
+    env,
+  }));
+  return { dir, run, transcript, fullTranscript };
+}
+
+test("Antigravity edit_file, write_file, and apply_edits track maintained .do files and enforce Stop review", (t) => {
+  const { dir, run, transcript, fullTranscript } = antigravityFixture(t);
+  const maintained = path.join(dir, "model.do");
+  const scratch = path.join(dir, "tmp", "scratch.do");
+  const notes = path.join(dir, "notes.md");
+
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "edit_file", args: { Path: notes, Target: "a", Replacement: "b" } } }), {});
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "write_file", args: { Path: scratch, Content: "* tmp\n" } } }), {});
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "mcp_agy-fast_fast_apply_edits", args: { dryRun: true, edits: [{ path: maintained, hunks: [{ target: "* a", replacement: "* b" }] }] } } }), {});
+  assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "No maintained edits." }), {});
+
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "edit_file", args: { Path: maintained, Target: "* old", Replacement: "* new" } } }), {});
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "mcp_agy-fast_fast_apply_edits", args: { dryRun: false, edits: [{ path: "model.do", hunks: [{ target: "* new", replacement: "* newer\n* extra" }] }] } } }), {});
+
+  // Compact transcript is truncated, while transcript_full.jsonl holds the complete reply.
+  fs.writeFileSync(transcript, JSON.stringify({ type: "PLANNER_RESPONSE", content: "Changed model.do...", truncated_fields: ["content"] }) + "\n");
+  fs.writeFileSync(fullTranscript, [
+    { type: "USER_INPUT", content: "Edit model.do" },
+    { type: "PLANNER_RESPONSE", content: "Editing...", tool_calls: [{ name: "edit_file" }] },
+    { type: "PLANNER_RESPONSE", content: `Changed model.do.\n\`\`\`diff\n-* old\n+* newer\n* extra\n\`\`\`\nmodel.do: +3 -2 (net +1)\n\n${confirmedLine}` },
+  ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+
+  assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL" }), {});
+
+  // Missing diff/review returns decision: "continue", while continuationActive or USER_CANCELED exits cleanly.
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "edit_file", args: { Path: maintained, Target: "* a", Replacement: "* b" } } }), {});
+  const blocked = run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Changed model.do." });
+  assert.equal(blocked.decision, "continue");
+  assert.match(blocked.reason, /300 lines or fewer/);
+
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "edit_file", args: { Path: maintained, Target: "* a", Replacement: "* b" } } }), {});
+  assert.deepEqual(run({ hookEventName: "Stop", continuationActive: true, terminationReason: "NO_TOOL_CALL", last_assistant_message: "Changed model.do." }), {});
+
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "edit_file", args: { Path: maintained, Target: "* a", Replacement: "* b" } } }), {});
+  assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "USER_CANCELED", last_assistant_message: "Changed model.do." }), {});
+
+  // New file via write_file needs no diff, only review confirmation.
+  const newDo = path.join(dir, "new_model.do");
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "write_file", args: { Path: newDo, Content: "* created\n" } } }), {});
+  assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: `Created new_model.do.\n\n${confirmedLine}` }), {});
+});
+
+test("Antigravity run_command PreToolUse/PostToolUse detects .do file modifications", (t) => {
+  const { dir, run } = antigravityFixture(t);
+  const file = path.join(dir, "model.do");
+  fs.writeFileSync(file, "regress y x\n* a\n");
+  assert.deepEqual(run({ hookEventName: "PreToolUse", toolCall: { name: "run_command", args: { CommandLine: "python fix.py model.do" } } }), {});
+  fs.writeFileSync(file, "regress y x\n* b\n");
+  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "run_command", args: { CommandLine: "python fix.py model.do" } } }), {});
+  const blocked = run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Updated model.do." });
+  assert.equal(blocked.decision, "continue");
+  assert.ok(blocked.reason.includes(file));
+});

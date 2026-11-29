@@ -110,17 +110,29 @@ test("byte, version and extra-file mutations each fail verification", (t) => {
   }
 });
 
-test("Codex and Claude Code manifests describe the same plugin release", () => {
+test("Codex, Claude Code, and Gemini manifests describe the same plugin release", () => {
   const readManifest = (relative) => JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, relative), "utf8"));
   const codex = readManifest(".codex-plugin/plugin.json");
   const claude = readManifest(".claude-plugin/plugin.json");
+  const gemini = readManifest("plugin.json");
+  const geminiMcp = readManifest("mcp_config.json");
+  const geminiHooks = readManifest("hooks.json");
   const marketplace = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "..", "..", ".claude-plugin", "marketplace.json"), "utf8"));
   const coreVersion = (version) => version.split("+")[0];
   assert.equal(claude.name, codex.name);
   assert.equal(claude.description, codex.description);
   assert.equal(coreVersion(claude.version), coreVersion(codex.version));
+  assert.equal(gemini.name, codex.name);
+  assert.equal(gemini.description, codex.description);
+  assert.equal(coreVersion(gemini.version), coreVersion(codex.version));
   assert.deepEqual(marketplace.plugins.map((plugin) => plugin.name), [codex.name]);
   assert.equal(claude.mcpServers.stataResearchGuard.args[0], "${CLAUDE_PLUGIN_ROOT}/mcp/server.cjs");
+  assert.equal(geminiMcp.mcpServers.stataResearchGuard.args[0], "${PLUGIN_ROOT}/mcp/server.cjs");
+  assert.equal(geminiMcp.mcpServers.stataResearchGuard.env.STATA_GUARD_HOST, "gemini");
+  assert.ok(Array.isArray(geminiHooks["stata-research-guard"].PreToolUse));
+  assert.ok(Array.isArray(geminiHooks["stata-research-guard"].PostToolUse));
+  assert.ok(Array.isArray(geminiHooks["stata-research-guard"].Stop));
+  assert.equal(geminiHooks["stata-research-guard"].Stop[0].command, "node ./hooks/stata-diff.cjs");
 });
 
 test("the MCP server reports the build of the host that started it", () => {
@@ -134,5 +146,6 @@ test("the MCP server reports the build of the host that started it", () => {
   };
   const read = (relative) => JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, relative), "utf8")).version;
   assert.equal(version("claude"), read(".claude-plugin/plugin.json"));
+  assert.equal(version("gemini"), read("plugin.json"));
   assert.equal(version(null), read(".codex-plugin/plugin.json"));
 });

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.5.1-245B78?style=flat-square" alt="Version 0.5.1"></a>
-  <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code-222222?style=flat-square" alt="Works with Codex and Claude Code">
+  <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2-2"><img src="https://hub.xerj.org/contributors/Plokies-2-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
@@ -46,13 +46,13 @@ AI coding agents write Stata that *runs*. That is not the same as Stata a resear
 - rerun every regression because a table export failed;
 - grow sibling scripts (`analysis_v2.do`, `analysis_fix.do`) instead of editing the file that owns the workflow.
 
-Stata Research Guard is a plugin for **Codex** and **Claude Code** that pushes the agent the other way: visible specifications, documented commands, saved estimates, one maintained `.do` per workflow, and a review of every edited region before it reports back. Research choices stay with you.
+Stata Research Guard is a plugin for **Codex**, **Claude Code**, and **Google Antigravity**. It keeps specifications visible, checks commands against their documentation, saves estimates, and reviews each edited region before reporting back. Each workflow has one maintained `.do` file. Research choices stay with you.
 
 Most agent tooling for Stata adds capability: more syntax, a way to run Stata, an automated method. Guard adds restraint. It keeps the agent from doing what you never asked for, and leaves every research decision where you can see it.
 
 ## Install in one minute
 
-You need Node.js and a Codex or Claude Code version with plugin support. Both install the same bundle from `plugins/stata-research-guard`.
+You need Node.js and one of the hosts below. All three use the bundle in `plugins/stata-research-guard`.
 
 **Claude Code**
 
@@ -69,6 +69,16 @@ Inside a session, `/plugin marketplace add Plokies-2-2/stata-research-guard` and
 codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
 codex plugin add stata-research-guard@stata-research-guard-team
 ```
+
+**Google Antigravity**
+
+```powershell
+git clone https://github.com/Plokies-2-2/stata-research-guard.git
+cd stata-research-guard
+agy plugin install ./plugins/stata-research-guard
+```
+
+The Antigravity build includes both Stata skills, the command-help MCP server, and hooks that track edits to maintained `.do` files. [Antigravity plugin installation](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
 
 **Check it works:** start a new chat and ask for the official help for `regress` through `get_stata_command_evidence`. A help response means the Guard MCP server is connected; a successful install alone does not show that.
 

@@ -1572,13 +1572,18 @@
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 30107,
-      "sha256": "04a1c1eb3c3da3c94200bec1f81001600bc72d668707ca6dadc502e60cb2d80a"
+      "bytes": 38036,
+      "sha256": "f01bc7b70fe7228e89b506506d74fb4641bf33e7ea79a1b620fc1c87e45bde43"
     },
     {
       "path": "hooks/stata-repeats.cjs",
       "bytes": 13002,
       "sha256": "7e78c0272d7452216ee2ee5fb45a568f9550832f616679086da34e9d9663c5e0"
+    },
+    {
+      "path": "hooks.json",
+      "bytes": 760,
+      "sha256": "3108b85a9562b71375af11a4a8093a4692ec27cdac2769e68c1547c73afd2b0d"
     },
     {
       "path": "INSTRUCTIONS.md",
@@ -1627,13 +1632,23 @@
     },
     {
       "path": "mcp/server.cjs",
-      "bytes": 44102,
-      "sha256": "1c575ad52f0219aa893760e8abfe41545bd420f9315e3d603d2c0c475e99a0d4"
+      "bytes": 44493,
+      "sha256": "4a2813a7e331fc57398f1fa16c2eb1f1b891daa31aa54c2f3262e65c442ed8bd"
+    },
+    {
+      "path": "mcp_config.json",
+      "bytes": 210,
+      "sha256": "b7ed5baa1bd9299c3ff12751ad1cff007876d452b423be18d2fbdb2931b1a61e"
+    },
+    {
+      "path": "plugin.json",
+      "bytes": 780,
+      "sha256": "9df96e7eaf7e740cdf4e69c7c3688a28ee71725a0e8cb329b99fb5f2228a8857"
     },
     {
       "path": "README.md",
-      "bytes": 23232,
-      "sha256": "851ccbcf8ff2646c30f687ab7c54793df44a85b95771d785ae8dfd8b80ca2220"
+      "bytes": 23822,
+      "sha256": "dcb9c5fe6c77f1e1328a3a5cc4151802b56b55ba2522520fe211ea494e25d355"
     },
     {
       "path": "scripts/build_command_help_guides.cjs",
@@ -1747,8 +1762,8 @@
     },
     {
       "path": "tests/plugin_bundle_manifest.test.cjs",
-      "bytes": 6303,
-      "sha256": "8f39b022b8cde502db923c6dffb97e44c59eba344760525f9f7a1b82f6332ef5"
+      "bytes": 7195,
+      "sha256": "b90977d26bbed8715832683a72312ea711cd8cb2c09e3f753396eea4e21ead9c"
     },
     {
       "path": "tests/server.test.cjs",
@@ -1762,8 +1777,8 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 23822,
-      "sha256": "ac9cca1cbfb7eaaedff2183dc3705308c88c8855561d008b6123fc640ab6d63e"
+      "bytes": 28972,
+      "sha256": "f2e4359980091d495c3483d428d3b8091ef2f43ba25c241e344a9e5e54cc3129"
     },
     {
       "path": "tests/stata-repeats.test.cjs",

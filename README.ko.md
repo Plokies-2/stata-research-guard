@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.5.1-245B78?style=flat-square" alt="Version 0.5.1"></a>
-  <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code-222222?style=flat-square" alt="Works with Codex and Claude Code">
+  <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Codex, Claude Code, Google Antigravity 지원">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2-2"><img src="https://hub.xerj.org/contributors/Plokies-2-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
@@ -46,13 +46,13 @@ AI 코딩 에이전트가 쓴 Stata는 *돌아는 갑니다*. 하지만 연구�
 - 표 내보내기 하나가 실패하면 회귀를 전부 다시 돌립니다.
 - 작업 흐름을 담당하는 파일을 고치는 대신 `analysis_v2.do`, `analysis_fix.do` 같은 형제 스크립트를 늘립니다.
 
-Stata Research Guard는 **Codex**와 **Claude Code**용 플러그인으로, 에이전트를 반대 방향으로 이끕니다. 사양은 보이게, 명령은 문서대로, 추정치는 저장하고, 작업 흐름마다 유지하는 `.do`는 하나로 두며, 보고하기 전에 수정한 구간을 다시 검토합니다. 연구 선택은 사용자에게 남깁니다.
+Stata Research Guard는 **Codex**, **Claude Code**, **Google Antigravity**용 플러그인입니다. 에이전트가 모형 사양을 코드에 드러내고, 명령을 도움말로 확인하고, 추정치를 저장하도록 돕습니다. 작업 흐름마다 `.do` 파일 하나를 유지하고, 보고하기 전에 수정 구간을 검토합니다. 연구 선택은 사용자에게 남깁니다.
 
 에이전트용 Stata 도구는 대개 할 수 있는 일을 늘립니다. 문법을 더 알려 주고, Stata를 실행하게 하고, 분석 방법을 자동화합니다. Guard는 반대로 절제를 더합니다. 시키지 않은 일은 하지 않게 하고, 모든 연구 결정을 눈에 보이는 자리에 남깁니다.
 
 ## 1분 설치
 
-Node.js와 플러그인을 지원하는 Codex 또는 Claude Code가 필요합니다. 두 환경 모두 `plugins/stata-research-guard`의 같은 묶음을 설치합니다.
+Node.js와 아래 실행 환경 중 하나가 필요합니다. 세 환경 모두 `plugins/stata-research-guard`의 같은 묶음을 사용합니다.
 
 **Claude Code**
 
@@ -69,6 +69,16 @@ claude plugin install stata-research-guard@stata-research-guard-team
 codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
 codex plugin add stata-research-guard@stata-research-guard-team
 ```
+
+**Google Antigravity**
+
+```powershell
+git clone https://github.com/Plokies-2-2/stata-research-guard.git
+cd stata-research-guard
+agy plugin install ./plugins/stata-research-guard
+```
+
+Antigravity 빌드에는 Stata 스킬 두 개, 명령 도움말용 MCP 서버, 유지 대상 `.do` 파일의 수정을 추적하는 훅이 들어 있습니다. [Antigravity 플러그인 설치 안내](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
 
 **연결 확인:** 새 대화를 열고 `get_stata_command_evidence`로 `regress`의 공식 도움말을 가져오라고 요청하세요. 도움말이 오면 Guard MCP 서버가 연결된 것입니다. 설치가 성공했다는 것만으로는 연결을 확인할 수 없습니다.
 
