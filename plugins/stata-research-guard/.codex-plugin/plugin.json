@@ -1,6 +1,6 @@
 {
   "name": "stata-research-guard",
-  "version": "0.5.1+codex.2026112709",
+  "version": "0.6.0+codex.2026112902",
   "description": "AI-written Stata that reads like a careful coauthor wrote it: visible specifications, real command help, reviewed edits.",
   "author": {
     "name": "Plokies-2-27"

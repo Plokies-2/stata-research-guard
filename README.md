@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.5.1-245B78?style=flat-square" alt="Version 0.5.1"></a>
+  <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.6.0-245B78?style=flat-square" alt="Version 0.6.0"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2-2"><img src="https://hub.xerj.org/contributors/Plokies-2-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -510,6 +510,8 @@ cd plugins/stata-research-guard
 node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
+
+Version 0.6.0 passed all 107 Node.js tests and verification of the 357-file plugin bundle.
 
 These check tool calls, source delivery, and bundle structure. They do not run Stata or score research tables; judge readability and validity by reading actual code, logs, tables, and figures.
 
