@@ -8,10 +8,10 @@ const unsaved = "estimates kept only in memory: add estimates save after each mo
 // Most fixtures fit models without saving them; that check has its own test below.
 const findRepeats = (...args) => findAll(...args).filter((finding) => finding.kind !== unsaved);
 
-// Repeats a user found by hand in an event-study do-file.
+// Synthetic depot data exercise repeated expressions, lists and plot options.
 const eventStudy = String.raw`local parcel_counts "parcel_in parcel_out late_count"
 local depot_metrics ///
-    volume ln_volume ln_late_count ///
+    volume ln_volume ln_delay ///
     parcel_in parcel_out late_count
 foreach outcome of local depot_metrics {
     reghdfe ${"`"}outcome' ib4.cycle##i.pilot, ///
@@ -21,12 +21,12 @@ foreach outcome of local depot_metrics {
 }
 foreach outcome of local depot_metrics {
     local base = subinstr("${"`"}outcome'", "raw_", "", 1)
-    coefplot m_${"`"}base', relocate(2015*.year#1.pilot = 1 ///
-        2.year#1.pilot = 2) ///
+    coefplot m_${"`"}base', relocate(1*.cycle#1.pilot = 1 ///
+        2.cycle#1.pilot = 2) ///
         xlabel(1 "First" 2 "Second" 3 "Third", labsize(10pt))
 }
-reghdfe ln_pay treat, absorb(hub year zone#cycle route#cycle) vce(cluster hub)
-coefplot m_pay, relocate(2015*.year#1.pilot = 1 2.year#1.pilot = 2) ///
+reghdfe ln_volume pilot, absorb(hub cycle zone#cycle route#cycle) vce(cluster hub)
+coefplot m_volume, relocate(1*.cycle#1.pilot = 1 2.cycle#1.pilot = 2) ///
     xlabel(1 "First" 2 "Second" 3 "Third", labsize(10pt))
 `;
 
@@ -42,11 +42,11 @@ test("the event-study repeats are each reported with their lines", () => {
 
 test("comments, a single loop body and macro reuse are not repeats", () => {
   const clean = String.raw`
-* absorb(hub year zone#cycle route#cycle) in a comment
-global event_fe hub year zone#cycle route#cycle
-/* absorb(hub year zone#cycle route#cycle) */
-foreach y in trip_minutes late_minutes {
-    reghdfe ${"`"}y' treat, absorb(hub cycle) vce(cluster hub) // absorb(hub year zone#cycle route#cycle)
+* absorb(hub cycle zone#cycle route#cycle) in a comment
+global event_fe hub cycle zone#cycle route#cycle
+/* absorb(hub cycle zone#cycle route#cycle) */
+foreach y in volume delay {
+    reghdfe ${"`"}y' treat, absorb(hub cycle) vce(cluster hub) // absorb(hub cycle zone#cycle route#cycle)
     coefplot, keep($event_coefficients_for_figures)
     coefplot, keep($event_coefficients_for_figures)
 }
@@ -59,7 +59,7 @@ test("repeated command runs and literals that repeat a macro are reported", () =
 global input_dir "C:/data/v3"
 use "C:/data/v3/panel.dta", clear
 keep if inrange(cycle, 1, 12)
-summarize trip_minutes
+summarize volume
 use "C:/data/v3/panel.dta", clear
 keep if inrange(cycle, 1, 12)
 `;
@@ -91,7 +91,7 @@ assert e(N) == _N
 });
 
 test("a macro that only holds another macro is reported", () => {
-  const findings = findRepeats('global financial "trip_minutes late_minutes"\nlocal y_list "$financial"\nforeach y of local y_list {\n}\n');
+  const findings = findRepeats('global metrics "volume delay"\nlocal y_list "$metrics"\nforeach y of local y_list {\n}\n');
   assert.deepEqual(findings.map((finding) => [finding.kind, finding.lines]), [["second name for a macro", [2]]]);
 });
 
@@ -101,11 +101,11 @@ test("continuation lines join into one command spanning its physical lines", () 
 });
 
 test("a loop item checked against a group global or a pattern is reported", () => {
-  const text = String.raw`foreach outcomes in "$depot_size" "$quality" {
-    if "${"`"}outcomes'" == "$depot_size" local step 0.1
+  const text = String.raw`foreach outcomes in "$throughput" "$delays" {
+    if "${"`"}outcomes'" == "$throughput" local step 0.1
 }
-if strmatch("${"`"}outcome'", "pilot_item*_any") local step = 0.1
-if "${"`"}sample'" == "network_a" keep if market == 1
+if strmatch("${"`"}outcome'", "parcel_*_late") local step = 0.1
+if "${"`"}sample'" == "night" keep if shift == 2
 `;
   const findings = findRepeats(text).filter((finding) => finding.kind === "membership looked up with if");
   assert.deepEqual(findings.map((finding) => finding.lines), [[2], [4]]);
@@ -119,13 +119,13 @@ test("commands and blocks under quietly are reported", () => {
 
 test("patterns the rules forbid are reported, and allowed look-alikes are not", () => {
   const text = String.raw`reghdfe y x, absorb($main_fe) vce($cluster)
-reghdfe y x, a(firm year) vce(cluster firm)
+reghdfe y x, a(hub cycle) vce(cluster hub)
 merge m:m id using "x.dta"
 merge m:1 id using "x.dta", keep(match)
 keep if _merge == 3
 capture which reghdfe
-global summary "trip_minutes late_minutes if sample == 1"
-global finance "trip_minutes late_minutes if_rate"
+global summary "volume delay if sample == 1"
+global measures "volume delay if_rate"
 estout m1 using t.tex, order($summary_variables) keep($outcomes)
 coefplot m1, relocate($positions)
 `;
@@ -134,7 +134,7 @@ coefplot m1, relocate($positions)
 });
 
 test("loading, naming and plotting shortcuts the rules forbid are reported", () => {
-  const text = String.raw`use id year trip_minutes if sample == 1 using "panel.dta", clear
+  const text = String.raw`use id cycle volume if sample == 1 using "panel.dta", clear
 use "panel.dta", clear
 keep if sample == 1
 local min_${"`"}y' = r(min)
@@ -220,10 +220,10 @@ esttab m1 m2 m3
 
 test("with changed lines, only repeats that touch them are reported", () => {
   const base = 'local base = subinstr("`y\'", "raw_", "", 1)';
-  const text = `${base}\nregress y x\n${base}\nglobal pay "a b"\nglobal labor "a b c"\n`;
+  const text = `${base}\nregress y x\n${base}\nglobal inbound "a b"\nglobal traffic "a b c"\n`;
   assert.equal(findRepeats(text).length, 2);
   assert.deepEqual(findRepeats(text, changedLineNumbers(text, ["regress y x"])), []);
-  assert.deepEqual(findRepeats(text, changedLineNumbers(text, ['global labor "a b c"'])).map((finding) => finding.kind),
+  assert.deepEqual(findRepeats(text, changedLineNumbers(text, ['global traffic "a b c"'])).map((finding) => finding.kind),
     ["macro value contained in another"]);
   // A continuation line inside a command counts for the whole command.
   const wrapped = `${base}\nlocal base = subinstr("\`y'", ///\n    "raw_", "", 1)\n`;

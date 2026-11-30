@@ -1,12 +1,12 @@
 {
   "name": "stata-research-guard",
   "displayName": "Stata Research Guard",
-  "version": "0.6.0+gemini.2026113002",
+  "version": "0.6.0+gemini.2026113003",
   "description": "AI-written Stata that reads like a careful coauthor wrote it: visible specifications, real command help, reviewed edits.",
   "author": {
-    "name": "Plokies-2-27"
+    "name": "Plokies-2"
   },
-  "repository": "https://github.com/Plokies-2-2/stata-research-guard",
+  "repository": "https://github.com/Plokies-2/stata-research-guard",
   "license": "MIT",
   "keywords": ["stata", "econometrics", "replication", "research"],
   "suggestedPrompts": [

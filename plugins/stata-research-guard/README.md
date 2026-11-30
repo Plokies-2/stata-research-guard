@@ -4,7 +4,7 @@
 
 **0.4.0**은 연구자가 읽기 쉬운 분석 흐름과 원문 근거를 제공하는 배포입니다. 연구 워크플로우는 `stata-replication-workflow` 하나에서 시작하며, 실행·결과 확인 지침은 필요할 때만 읽습니다. 기존 Stata 실행 환경을 사용하며, 원문 도움말·논문 자료와 현재 문맥에 남아 있는 근거의 재사용 원칙을 유지합니다.
 
-처음 설치하거나 전체 분석 비교 예제를 보려면 [공개 저장소의 영어·한국어 README](https://github.com/Plokies-2-2/stata-research-guard)를 참고합니다. 이 문서는 플러그인 내부의 자료·도구·개발 안내입니다. 기존 코드나 유지보수가 필요한 분석은 `$stata-peer-audit`으로 읽기 전용 검토를 요청할 수 있습니다.
+처음 설치하거나 전체 분석 비교 예제를 보려면 [공개 저장소의 영어·한국어 README](https://github.com/Plokies-2/stata-research-guard)를 참고합니다. 이 문서는 플러그인 내부의 자료·도구·개발 안내입니다. 기존 코드나 유지보수가 필요한 분석은 `$stata-peer-audit`으로 읽기 전용 검토를 요청할 수 있습니다.
 
 [짧은 코드 비교 예시](skills/stata-replication-workflow/references/code-examples.md)는 사양을 드러내는 반복, native 예측, 반환값과 해당 결과의 연결, 작은 수정의 범위를 설명합니다. 모형별 요약과 의도한 공통 통계량을 구분하면서 요청한 표본 정책을 보존합니다. 구현을 선택할 때 관련 예시를 참고할 수 있습니다.
 
@@ -85,7 +85,7 @@ Live help는 성공한 설치 시점의 snapshot을 재사용합니다. 이 live
 플러그인을 지원하는 Codex와 Node.js를 설치한 뒤 PowerShell에서 다음을 실행합니다.
 
 ```powershell
-codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
+codex plugin marketplace add Plokies-2/stata-research-guard --ref main
 codex plugin add stata-research-guard@stata-research-guard-team
 ```
 
@@ -94,13 +94,21 @@ codex plugin add stata-research-guard@stata-research-guard-team
 Claude Code에서는 같은 저장소를 마켓플레이스로 등록하고 설치합니다.
 
 ```powershell
-claude plugin marketplace add Plokies-2-2/stata-research-guard
+claude plugin marketplace add Plokies-2/stata-research-guard
 claude plugin install stata-research-guard@stata-research-guard-team
 ```
 
 Claude Code는 `.claude-plugin/plugin.json`을 읽어 MCP 서버를 `node`로 바로 시작하고, `hooks/hooks.json`의 같은 훅을 사용합니다. 훅은 Codex 이벤트(turn id가 있음)와 Claude Code 이벤트를 구분해 처리합니다. Claude Code에서는 `Edit`, `Write`, `MultiEdit`로 고친 `.do` 파일과, `Bash`나 `PowerShell` 명령 전후로 수정 시각이 바뀐 작업 폴더의 `.do` 파일을 감지합니다. Codex에서는 `apply_patch` 편집과, 턴 안의 셸이나 Code Mode 명령이 `.do` 파일을 언급했을 때 그 턴이 시작된 뒤 수정 시각이 바뀐 `.do` 파일을 감지합니다.
 
-Gemini / Antigravity에서는 플러그인 루트의 `plugin.json`, `mcp_config.json`, `hooks.json`을 통해 MCP 서버(`STATA_GUARD_HOST=gemini`)와 훅을 직접 불러옵니다. 훅은 Antigravity 이벤트(`conversationId`와 `hookEventName` 포함)를 구분해 `edit_file`, `write_file`, `mcp_agy-fast_fast_apply_edits`, `run_command`, `mcp_agy-fast_fast_run_checks`로 수정된 `.do` 파일을 추적하고, `Stop` 시 `transcript_full.jsonl`(또는 `transcript.jsonl`)에서 최종 답변을 읽어 검토 규칙 위반 시 `"decision": "continue"`로 보완을 요청합니다.
+Gemini / Antigravity에서는 플러그인 루트의 `plugin.json`, `mcp_config.json`, `hooks.json`을 통해 MCP 서버(`STATA_GUARD_HOST=gemini`)와 훅을 불러옵니다. 도구 실행 권한은 Antigravity 설정을 따릅니다. `PostToolUse`는 `edit_file`, `write_file`, `mcp_agy-fast_fast_apply_edits`의 편집을 기록합니다. `run_command`와 `mcp_agy-fast_fast_run_checks`가 `.do`를 언급하면 대화 로그에 기록된 호출 시각 이후에 수정된 `.do` 파일을 찾습니다. 셸 편집의 정확한 변경 줄 수는 답변에서 확인합니다. `Stop`은 `transcript_full.jsonl`(또는 `transcript.jsonl`)에서 최종 답변을 읽어 검토 규칙에 맞지 않으면 보완을 요청합니다.
+
+로컬 정본을 Antigravity에 다시 설치하려면 저장소 루트에서 실행합니다. 설치 경로는 `~/.gemini/config/plugins/stata-research-guard`이며, 설치 후 새 Antigravity 대화에서 훅을 확인합니다.
+
+```powershell
+agy plugin validate ./plugins/stata-research-guard
+agy plugin install ./plugins/stata-research-guard
+agy plugin list
+```
 
 Codex는 신뢰가 저장된 훅만 실행하고, 훅 파일 내용이 바뀌면 저장된 신뢰가 맞지 않아 경고 없이 건너뜁니다. 플러그인을 갱신한 뒤에는 Codex 앱에서 이 훅을 다시 신뢰하고, `.do` 파일 하나를 고쳐 최종 답변 전에 훅 안내가 들어오는지 확인합니다.
 
@@ -108,7 +116,7 @@ Stop 훅을 활성화하면, 감지된 유지 대상 `.do` 파일이 300줄 이�
 
 `hooks/stata-align.cjs`는 이어지는 명령의 `///`를 한 열로 맞춥니다. `///` 앞의 공백만 바꾸므로 코드와 `///` 뒤 주석은 그대로입니다. `#delimit`이 있는 파일, 탭이 들어간 코드, 주석 줄과 `/* */` 안, 문자열 안의 `///`는 건드리지 않습니다. Stop 훅은 이번 턴에 고친 명령이 맞춰져 있지 않으면 실행할 명령(`node hooks/stata-align.cjs <파일.do> --lines 120-134`)을 알려 줍니다.
 
-스킬은 결과변수 묶음을 `global`로 이어 쓰는 방식을 기본으로 합니다. 묶음마다 내용을 드러내는 짧은 이름(`$employment`, `$pay`, `$financial`)을 붙여 do 파일 맨 위에서 한 번 정의하고, 추정, 기초통계, 그림, 표에서 그 이름을 계속 불러 씁니다. 이름만 보고 내용을 짐작할 수 있으니 정의를 찾아 위로 올라갈 일이 줄어듭니다. 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건, `keep()` 계수 범위, 축 옵션처럼 모형과 산출물을 만드는 인자는 global로 빼지 않고 각 명령에 그대로 적어, 명령만 보고 핵심 구현을 알 수 있게 합니다. `local`은 반복문 변수, 반복마다 계산하는 값, tempfile, 보관할 반환 결과에만 씁니다. 이것은 작성자의 선호이므로 입맛에 맞게 바꿔 쓰면 됩니다. `skills/stata-replication-workflow/references/general-rules.md`의 `Globals for outcome groups`와 `Keep what a command does inside the command` 규칙과, `SKILL.md`와 `references/code-examples.md`의 관련 예시를 고치세요.
+스킬은 결과변수 묶음을 `global`로 이어 쓰는 방식을 기본으로 합니다. 묶음마다 내용을 드러내는 짧은 이름(센서의 측정 정확도 `$accuracy`와 작동 지표 `$operation`)을 붙여 do 파일 맨 위에서 한 번 정의하고, 추정, 기초통계, 그림, 표에서 그 이름을 계속 불러 씁니다. 이름만 보고 내용을 짐작할 수 있으니 정의를 찾아 위로 올라갈 일이 줄어듭니다. 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건, `keep()` 계수 범위, 축 옵션처럼 모형과 산출물을 만드는 인자는 global로 빼지 않고 각 명령에 그대로 적어, 명령만 보고 핵심 구현을 알 수 있게 합니다. `local`은 반복문 변수, 반복마다 계산하는 값, tempfile, 보관할 반환 결과에만 씁니다. 이것은 작성자의 선호이므로 입맛에 맞게 바꿔 쓰면 됩니다. `skills/stata-replication-workflow/references/general-rules.md`의 `Globals for outcome groups`와 `Keep what a command does inside the command` 규칙과, `SKILL.md`와 `references/code-examples.md`의 관련 예시를 고치세요.
 
 이 플러그인을 설치하고 활성화하면 지원하는 user-written 명령과 실행에 필요한 의존 패키지를 SSC 또는 공식 maintainer 출처에서 필요할 때 내려받아 주 Stata 환경의 일반 공유 ado 위치에 설치·사용하는 데 동의한 것으로 취급합니다. 사용자가 범위를 제한하면 그 지시를 따릅니다. 명령 전체를 미리 설치하거나 격리된 ado 환경을 만들지 않으며, 이 승인 범위의 설치를 반복 확인하지 않습니다. Codex 자체의 승인 제어를 해제하는 설정은 아닙니다.
 

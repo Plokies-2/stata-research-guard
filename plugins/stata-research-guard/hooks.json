@@ -1,17 +1,5 @@
 {
   "stata-research-guard": {
-    "PreToolUse": [
-      {
-        "matcher": "run_command|mcp_agy-fast_fast_run_checks",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ./hooks/stata-diff.cjs",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "edit_file|write_file|run_command|mcp_agy-fast_fast_apply_edits|mcp_agy-fast_fast_run_checks",

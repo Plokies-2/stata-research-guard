@@ -5,10 +5,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.6.0-245B78?style=flat-square" alt="Version 0.6.0"></a>
+  <a href="https://github.com/Plokies-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.6.0-245B78?style=flat-square" alt="Version 0.6.0"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Codex, Claude Code, Google Antigravity 지원">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
-  <a href="https://hub.xerj.org/contributors/Plokies-2-2"><img src="https://hub.xerj.org/contributors/Plokies-2-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
+  <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
   <a href="#써-보기">사용 예시</a> ·
   <a href="#1분-설치">설치</a> ·
   <a href="#문서">문서</a> ·
-  <a href="https://github.com/Plokies-2-2/stata-research-guard/issues">문의</a>
+  <a href="https://github.com/Plokies-2/stata-research-guard/issues">문의</a>
 </p>
 
 ---
@@ -305,50 +305,50 @@ Guard와 함께 쓴 코드는 저장한 모형 다섯 개로 Stata가 표를 만
 </details>
 ## 모든 수정은 diff로, 한 줄씩 검사받고 돌아옵니다
 
-에이전트가 `.do` 파일을 고치면, 답변이 오기 전에 `Stop` 훅이 바뀐 줄을 읽습니다. 연구 판단은 하지 않고, 꼼꼼한 공저자라면 남기지 않을 코드를 짚습니다. 아래는 이벤트 스터디 반복문의 첫 초안입니다. 고정효과를 `$main_fe`로 빼고, 회귀를 `quietly`로 감싸고, 같은 저장 이름을 두 반복문에서 다시 계산하고, 추정치를 메모리에만 두고, `///`를 들쭉날쭉하게 남겼습니다. 훅이 돌려보낸 내용을 경로만 줄여 그대로 옮깁니다.
+에이전트가 `.do` 파일을 고치면, 답변이 오기 전에 `Stop` 훅이 바뀐 줄을 읽습니다. 연구 판단은 하지 않고, 꼼꼼한 공저자라면 남기지 않을 코드를 짚습니다. 아래는 가상 센서 교정 분석의 첫 초안입니다. 고정효과를 `$main_fe`로 빼고, 회귀를 `quietly`로 감싸고, 같은 저장 이름을 두 반복문에서 다시 계산하고, 추정치를 메모리에만 두고, `///`를 들쭉날쭉하게 남겼습니다. 다음은 훅이 해당 줄을 안내하는 방식입니다.
 
 ```text
 Lines to fix in the changed .do files:
-- event_study.do lines 6, 10: repeated expression: subinstr("`y'", "raw_", "", 1)
-- event_study.do lines 5: quietly hides log output: quietly reghdfe `y' ib4.cycle##i.pilot, absorb($main_fe) vce(cluster firm)
-- event_study.do lines 5: model argument hidden in a global: write it in the command: quietly reghdfe `y' ...
-- event_study.do lines 5: estimates kept only in memory: add estimates save after each model: quietly reghdfe `y' ...
+- calibration.do lines 6, 10: repeated expression: subinstr("`y'", "_error", "", 1)
+- calibration.do lines 5: quietly hides log output: quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
+- calibration.do lines 5: model argument hidden in a global: write it in the command: quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
+- calibration.do lines 5: estimates kept only in memory: add estimates save after each model: quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
 
 The /// markers of these edited commands are not in one column. Run the aligner, which changes only the spaces before ///:
-node hooks/stata-align.cjs event_study.do --lines 11-12
+node hooks/stata-align.cjs calibration.do --lines 11-12
 ```
 
-그리고 최종 답변입니다. 바뀐 부분만 담은 diff와 줄 수, 에이전트가 다시 읽은 범위로 끝납니다.
+답변 예시에는 바뀐 부분의 diff와 줄 수, 검토한 범위가 들어갑니다.
 
 ```diff
- global outcomes "trip_minutes late_minutes parcel_count"
--global main_fe "firm year industry#year"
+ global outcomes "temp_error pressure_error flow_error"
+-global main_fe "sensor rack#week"
  
  foreach y of global outcomes {
--    quietly reghdfe `y' ib4.cycle##i.pilot, absorb($main_fe) vce(cluster firm)
--    local name = subinstr("`y'", "raw_", "", 1)
+-    quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
+-    local name = subinstr("`y'", "_error", "", 1)
 -    estimates store `name'
-+    reghdfe `y' ib4.cycle##i.pilot, absorb(firm year industry#year) vce(cluster firm)
-+    estimates save "$ster_dir/event_`y'.ster", replace
++    reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
++    estimates save "$ster_dir/calibration_`y'.ster", replace
 +    estimates store `y'
  }
  foreach y of global outcomes {
--    local name = subinstr("`y'", "raw_", "", 1)
--    coefplot `name', keep(2017.year#1.treated 2018.year#1.treated) ///
+-    local name = subinstr("`y'", "_error", "", 1)
+-    coefplot `name', keep(1.week#1.assigned 2.week#1.assigned) ///
 -        vertical yline(0) ///
-+    coefplot `y', keep(2017.year#1.treated 2018.year#1.treated) ///
-+        vertical yline(0)                                       ///
-         xtitle("Year")
--    graph export "event_`name'.pdf", replace
-+    graph export "event_`y'.pdf", replace
++    coefplot `y', keep(1.week#1.assigned 2.week#1.assigned) ///
++        vertical yline(0)                                   ///
+         xtitle("Week")
+-    graph export "calibration_`name'.pdf", replace
++    graph export "calibration_`y'.pdf", replace
  }
 ```
 
-event_study.do: +6 -8 (net -2)
+calibration.do: +6 -8 (net -2)
 
-> 수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다. (event_study.do 1-13행)
+> 수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다. (calibration.do 1-13행)
 
-고친 파일로 다시 돌리면 훅은 아무것도 돌려주지 않습니다. 위 두 출력은 배포된 훅을 이 짧은 예제에 실제로 돌린 결과이고, 정렬 도구는 `///` 앞의 공백만 바꿨습니다. 훅은 이번 턴에 고친 줄만 보므로, 건드리지 않은 예전 코드에는 조용합니다.
+배포된 검사 도구로 첫 초안을 확인하면 위 네 가지가 표시됩니다. 수정본에서는 지적 사항이 나오지 않습니다. 정렬 도구는 `///` 앞의 공백만 조정합니다.
 
 ## Guard가 판단하는 방식
 
@@ -358,7 +358,7 @@ event_study.do: +6 -8 (net -2)
 
 | 코드의 대상 | Guard의 기본값 |
 | --- | --- |
-| 같은 방식으로 추정하는 결과변수 묶음 | 이름 붙인 `global` 하나(`$pay`)와 얕은 반복문 하나 |
+| 같은 방식으로 추정하는 결과변수 묶음 | 이름 붙인 `global` 하나(`$accuracy`)와 얕은 반복문 하나 |
 | 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건 | 각 명령에 직접 씁니다 |
 | 회귀표 | 셀을 손으로 채우기 전에 Stata의 `etable`, `esttab`, `collect`를 씁니다 |
 | 추정한 모형 | `.ster`로 저장하고 표와 그림에 다시 씁니다 |
@@ -404,7 +404,7 @@ event_study.do: +6 -8 (net -2)
 | --- | --- |
 | 🔍 **수정 구간 검토** | 최종 수정 뒤 에이전트가 300줄 이하 파일은 전체를, 더 긴 파일은 각 변경 구간과 앞뒤 50줄을 다시 읽고, 그 구간에서 쓰는 매크로와 변수가 정의된 곳도 찾아 읽습니다. 기존 전역변수에 넣으면 될 목록을 새 전역변수로 만들거나 `collapse`를 두 번 하는 것처럼 이미 같은 일을 하는 코드가 있는지 보고, 읽은 줄 범위를 적은 확인 문장으로 답을 마칩니다. 그 문장이 없으면 `Stop` 훅이 한 번 더 검토하게 합니다. [자세히](plugins/stata-research-guard/README.md#설치와-개발) |
 | 🔁 **줄 단위 검사** | 이번 턴에 고친 줄에서 `hooks/stata-repeats.cjs`가 두 번 계산한 값, 반복되는 명령, 다시 적거나 이름만 바꾼 결과변수 목록, `if`로 묶음 소속을 확인하는 분기, `quietly`, global로 뺀 고정효과나 군집, `estimates save` 없이 표나 그림에 쓰는 추정 결과, `e(b)`/`e(V)`를 행렬로 옮긴 저장 결과, 반복문 변수로 이름을 만든 매크로, `use` 안에서 고른 표본, `merge m:m`, `keep if _merge == 3`, 패키지 확인 명령, 너무 깊은 반복문과 `if` 블록을 짚습니다. `hooks/stata-align.cjs`는 `///` 앞의 공백만 바꿔 한 열로 맞춥니다. 명령마다 반복되는 게 맞는 옵션은 건드리지 않습니다. [실제 모습 보기](#모든-수정은-diff로-한-줄씩-검사받고-돌아옵니다) |
-| 🏷️ **이름 붙인 global을 끝까지 이어 쓰기 (작성자 취향)** | 결과변수 묶음마다 내용을 드러내는 이름의 `global` 하나를 둡니다(`$employment`, `$pay`, `$financial`). 맨 위에서 한 번 정의하고 추정, 기초통계, 그림, 표에서 계속 불러 쓰므로, 정의를 찾아 위로 올라가지 않아도 이름만 보고 내용을 짐작할 수 있습니다. 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건, `keep()` 범위, 축 옵션처럼 모형과 산출물을 만드는 인자는 각 명령에 그대로 적어, `reghdfe`나 `coefplot`만 봐도 핵심 구현을 알 수 있게 합니다. `local`은 반복문 변수, 반복마다 계산하는 값, tempfile, 보관할 반환 결과에만 씁니다. 작성자의 선호이니 입맛에 맞게 바꿔 쓰세요. [general-rules.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md)의 `Globals for outcome groups`, `Keep what a command does inside the command` 규칙과 [SKILL.md](plugins/stata-research-guard/skills/stata-replication-workflow/SKILL.md), [code-examples.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/code-examples.md)의 관련 예시를 고치면 됩니다. |
+| 🏷️ **이름 붙인 global을 끝까지 이어 쓰기 (작성자 취향)** | 결과변수 묶음마다 내용을 드러내는 이름의 `global` 하나를 둡니다(`$accuracy`, `$operation`). 맨 위에서 한 번 정의하고 추정, 기초통계, 그림, 표에서 계속 불러 쓰므로, 정의를 찾아 위로 올라가지 않아도 이름만 보고 내용을 짐작할 수 있습니다. 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건, `keep()` 범위, 축 옵션처럼 모형과 산출물을 만드는 인자는 각 명령에 그대로 적어, `reghdfe`나 `coefplot`만 봐도 핵심 구현을 알 수 있게 합니다. `local`은 반복문 변수, 반복마다 계산하는 값, tempfile, 보관할 반환 결과에만 씁니다. 작성자의 선호이니 입맛에 맞게 바꿔 쓰세요. [general-rules.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md)의 `Globals for outcome groups`, `Keep what a command does inside the command` 규칙과 [SKILL.md](plugins/stata-research-guard/skills/stata-replication-workflow/SKILL.md), [code-examples.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/code-examples.md)의 관련 예시를 고치면 됩니다. |
 | 🧾 **확인할 수 있는 diff** | 답변마다 유지 대상 `.do`의 파일별 전후 diff를 보여줍니다. 200줄 이상 바꾼 수정이나 작업 흐름 전체 개편은 `diff 생략:` 줄에 생략을 밝히고 변경 사항을 링크합니다. diff마다 `+추가 -삭제 (net N)` 줄 수를 붙이고, 훅이 수정을 추적해 빠진 diff와 틀린 줄 수를 잡아냅니다. |
 | 📚 **Guard MCP: 실제 명령 근거** | `get_stata_command_evidence`가 Stata로 렌더링한 공식·maintainer 도움말, Stata 18 매뉴얼 확장 항목, 출판 논문의 원본 코드 블록을 돌려줍니다. 옵션과 저장 결과를 기억이 아니라 원문에서 가져옵니다. |
 | 🗂️ **AEA 재현 패키지에서 가져온 프로젝트 구성** | 프로젝트를 새로 시작하거나 전체를 재구성할 때, AEA 재현 패키지에서 뽑은 네 가지 구성(번호 붙은 단계, build/analysis, 표·그림마다 파일 하나, 중첩 master) 중 두세 가지를 제안하고 하나를 추천한 뒤, 파일을 만들기 전에 사용자가 고르게 합니다. |
@@ -507,28 +507,28 @@ Node.js와 아래 실행 환경 중 하나가 필요합니다. 세 환경 모두
 **Claude Code**
 
 ```powershell
-claude plugin marketplace add Plokies-2-2/stata-research-guard
+claude plugin marketplace add Plokies-2/stata-research-guard
 claude plugin install stata-research-guard@stata-research-guard-team
 ```
 
-세션 안에서는 `/plugin marketplace add Plokies-2-2/stata-research-guard`와 `/plugin install stata-research-guard@stata-research-guard-team`로 같은 일을 할 수 있습니다.
+세션 안에서는 `/plugin marketplace add Plokies-2/stata-research-guard`와 `/plugin install stata-research-guard@stata-research-guard-team`로 같은 일을 할 수 있습니다.
 
 **Codex** (PowerShell)
 
 ```powershell
-codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
+codex plugin marketplace add Plokies-2/stata-research-guard --ref main
 codex plugin add stata-research-guard@stata-research-guard-team
 ```
 
 **Google Antigravity**
 
 ```powershell
-git clone https://github.com/Plokies-2-2/stata-research-guard.git
+git clone https://github.com/Plokies-2/stata-research-guard.git
 cd stata-research-guard
 agy plugin install ./plugins/stata-research-guard
 ```
 
-Antigravity 빌드에는 Stata 스킬 두 개, 명령 도움말용 MCP 서버, 유지 대상 `.do` 파일의 수정을 추적하는 훅이 들어 있습니다. [Antigravity 플러그인 설치 안내](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
+Antigravity 빌드에는 Stata 스킬 두 개, 명령 도움말용 MCP 서버, 도구 실행 후 유지 대상 `.do` 파일의 수정을 추적하는 훅이 들어 있습니다. 도구 실행 권한은 사용자의 Antigravity 설정을 따릅니다. [Antigravity 플러그인 설치 안내](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
 
 **연결 확인:** 새 대화를 열고 `get_stata_command_evidence`로 `regress`의 공식 도움말을 가져오라고 요청하세요. 도움말이 오면 Guard MCP 서버가 연결된 것입니다. 설치가 성공했다는 것만으로는 연결을 확인할 수 없습니다.
 
@@ -569,7 +569,7 @@ Claude Code 매니페스트(`.claude-plugin/plugin.json`)는 `node`로 MCP 서�
 
 ## 기여하기
 
-도움을 환영합니다. 특히 **macOS**: Mac Stata 경로, MCP 시작 스크립트, 설치 절차를 문서화하고 실제 Mac에서 시험하는 일입니다. 재현 가능한 버그 제보, 문서 수정, 연구 예시도 환영합니다. [issue](https://github.com/Plokies-2-2/stata-research-guard/issues)나 [pull request](https://github.com/Plokies-2-2/stata-research-guard/pulls)를 열어 주세요.
+도움을 환영합니다. 특히 **macOS**: Mac Stata 경로, MCP 시작 스크립트, 설치 절차를 문서화하고 실제 Mac에서 시험하는 일입니다. 재현 가능한 버그 제보, 문서 수정, 연구 예시도 환영합니다. [issue](https://github.com/Plokies-2/stata-research-guard/issues)나 [pull request](https://github.com/Plokies-2/stata-research-guard/pulls)를 열어 주세요.
 
 <details>
 <summary>개발 점검</summary>
@@ -582,7 +582,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-버전 0.6.0은 Node.js 테스트 108개와 플러그인 번들 파일 357개의 검증을 통과했습니다.
+버전 0.6.0의 `2026113003` 빌드는 Node.js 테스트 111개와 플러그인 번들 파일 357개의 검증을 통과했습니다.
 
 도구 호출, 원자료 전달, 묶음 구조를 점검합니다. Stata를 실행하거나 연구 표를 채점하지 않으며, 가독성과 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 

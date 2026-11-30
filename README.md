@@ -5,10 +5,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Plokies-2-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.6.0-245B78?style=flat-square" alt="Version 0.6.0"></a>
+  <a href="https://github.com/Plokies-2/stata-research-guard/releases/latest"><img src="https://img.shields.io/badge/version-0.6.0-245B78?style=flat-square" alt="Version 0.6.0"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
-  <a href="https://hub.xerj.org/contributors/Plokies-2-2"><img src="https://hub.xerj.org/contributors/Plokies-2-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
+  <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
   <a href="#try-it">Example requests</a> ·
   <a href="#install-in-one-minute">Install</a> ·
   <a href="#documentation">Docs</a> ·
-  <a href="https://github.com/Plokies-2-2/stata-research-guard/issues">Issues</a>
+  <a href="https://github.com/Plokies-2/stata-research-guard/issues">Issues</a>
 </p>
 
 ---
@@ -305,50 +305,50 @@ Copy `examples/union-premium/before` or `examples/union-premium/after` to any fo
 </details>
 ## Every edit comes back as a diff, checked line by line
 
-When the agent edits a `.do` file, a `Stop` hook reads the lines it changed before the reply reaches you. It does not judge your research; it points at code a careful coauthor would not leave behind. Here the agent's first draft of an event-study loop moved the fixed effects into `$main_fe`, wrapped the regression in `quietly`, computed the same stored-estimate name in two loops, kept the estimates only in memory, and left the `///` markers ragged. This is what the hook sent back, unedited except for shortened paths:
+When the agent edits a `.do` file, a `Stop` hook reads the lines it changed before the reply reaches you. It does not judge your research; it points at code a careful coauthor would not leave behind. In this synthetic sensor-calibration example, the first draft moved the fixed effects into `$main_fe`, wrapped the regression in `quietly`, computed the same stored-estimate name in two loops, kept the estimates only in memory, and left the `///` markers ragged. The example hook message shows where to look:
 
 ```text
 Lines to fix in the changed .do files:
-- event_study.do lines 6, 10: repeated expression: subinstr("`y'", "raw_", "", 1)
-- event_study.do lines 5: quietly hides log output: quietly reghdfe `y' ib4.cycle##i.pilot, absorb($main_fe) vce(cluster firm)
-- event_study.do lines 5: model argument hidden in a global: write it in the command: quietly reghdfe `y' ...
-- event_study.do lines 5: estimates kept only in memory: add estimates save after each model: quietly reghdfe `y' ...
+- calibration.do lines 6, 10: repeated expression: subinstr("`y'", "_error", "", 1)
+- calibration.do lines 5: quietly hides log output: quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
+- calibration.do lines 5: model argument hidden in a global: write it in the command: quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
+- calibration.do lines 5: estimates kept only in memory: add estimates save after each model: quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
 
 The /// markers of these edited commands are not in one column. Run the aligner, which changes only the spaces before ///:
-node hooks/stata-align.cjs event_study.do --lines 11-12
+node hooks/stata-align.cjs calibration.do --lines 11-12
 ```
 
-And this is the final reply: a diff of exactly what changed, its line count, and the ranges the agent reread.
+The example reply shows the changes, their line count, and the ranges reviewed.
 
 ```diff
- global outcomes "trip_minutes late_minutes parcel_count"
--global main_fe "firm year industry#year"
+ global outcomes "temp_error pressure_error flow_error"
+-global main_fe "sensor rack#week"
  
  foreach y of global outcomes {
--    quietly reghdfe `y' ib4.cycle##i.pilot, absorb($main_fe) vce(cluster firm)
--    local name = subinstr("`y'", "raw_", "", 1)
+-    quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
+-    local name = subinstr("`y'", "_error", "", 1)
 -    estimates store `name'
-+    reghdfe `y' ib4.cycle##i.pilot, absorb(firm year industry#year) vce(cluster firm)
-+    estimates save "$ster_dir/event_`y'.ster", replace
++    reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
++    estimates save "$ster_dir/calibration_`y'.ster", replace
 +    estimates store `y'
  }
  foreach y of global outcomes {
--    local name = subinstr("`y'", "raw_", "", 1)
--    coefplot `name', keep(2017.year#1.treated 2018.year#1.treated) ///
+-    local name = subinstr("`y'", "_error", "", 1)
+-    coefplot `name', keep(1.week#1.assigned 2.week#1.assigned) ///
 -        vertical yline(0) ///
-+    coefplot `y', keep(2017.year#1.treated 2018.year#1.treated) ///
-+        vertical yline(0)                                       ///
-         xtitle("Year")
--    graph export "event_`name'.pdf", replace
-+    graph export "event_`y'.pdf", replace
++    coefplot `y', keep(1.week#1.assigned 2.week#1.assigned) ///
++        vertical yline(0)                                   ///
+         xtitle("Week")
+-    graph export "calibration_`name'.pdf", replace
++    graph export "calibration_`y'.pdf", replace
  }
 ```
 
-event_study.do: +6 -8 (net -2)
+calibration.do: +6 -8 (net -2)
 
-> Read the edited regions and related definitions and checked for duplicate implementations. (event_study.do 1-13)
+> Read the edited regions and related definitions and checked for duplicate implementations. (calibration.do 1-13)
 
-Run on the fixed file, the hook returns nothing. Both outputs above come from running the shipped hooks on this short example; the aligner changed only the spaces before `///`. The hook reports only lines edited in the current turn, so old code you did not touch stays quiet.
+The shipped checker reports the four findings on the first draft and returns no findings on the revised excerpt. The aligner only adjusts spaces before `///`.
 
 ## How it decides
 
@@ -358,7 +358,7 @@ In software, repeated code is a smell. In a `.do` file, the regression line *is*
 
 | In the code | Guard's default |
 | --- | --- |
-| A group of outcomes estimated the same way | One named `global` (`$pay`) and one shallow loop |
+| A group of outcomes estimated the same way | One named `global` (`$accuracy`) and one shallow loop |
 | Controls, `absorb()` fixed effects, `vce()`, sample conditions | Written out in each command |
 | Regression tables | Stata's own `etable`, `esttab`, or `collect` before hand-placed cells |
 | Fitted models | Saved as `.ster` and reused for tables and figures |
@@ -404,7 +404,7 @@ The skill tells the agent what to do, the hooks check that it did, and an indepe
 | --- | --- |
 | 🔍 **Edited-region review** | After the final edit, the agent rereads the whole file (300 lines or fewer) or each changed region with 50 lines on either side, plus where the macros and variables used there are defined. It looks for code that already does the same work, such as a new global for what an existing global holds or a second `collapse`, and ends with a line listing the ranges it read. If that line is missing, a `Stop` hook sends it back for one more pass. [Details](plugins/stata-research-guard/README.md#설치와-개발) |
 | 🔁 **Line-level checks** | On lines edited in the turn, `hooks/stata-repeats.cjs` flags values computed twice, repeated command runs, retyped or renamed outcome lists, `if` lookups of group membership, `quietly`, fixed effects or clustering moved into globals, models kept for tables or figures without `estimates save`, saved models copied into `e(b)`/`e(V)` matrices, macros named from a loop item, samples chosen inside `use`, `merge m:m`, `keep if _merge == 3`, package probes, and loops or `if` blocks nested too deep. `hooks/stata-align.cjs` lines up `///` markers by changing only the spaces before them. Options that legitimately repeat across commands are left alone. [See it in action](#every-edit-comes-back-as-a-diff-checked-line-by-line) |
-| 🏷️ **Named globals, reused throughout (house style)** | Each outcome group gets one `global` named for what it holds (`$employment`, `$pay`, `$financial`), defined once at the top and reused wherever the group is estimated, summarized, plotted, or tabulated, so the name tells you what is inside without scrolling up. The arguments that build the model and the output (controls, `absorb()` fixed effects, `vce()`, sample conditions, `keep()` ranges, axis options) stay written in each command, so reading `reghdfe` or `coefplot` shows the core implementation. Locals are kept for loop iterators, per-iteration values, tempfiles, and saved returned results. This is the author's preference; change it to your taste in the `Globals for outcome groups` and `Keep what a command does inside the command` rules of [general-rules.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md) and the matching examples in [SKILL.md](plugins/stata-research-guard/skills/stata-replication-workflow/SKILL.md) and [code-examples.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/code-examples.md). |
+| 🏷️ **Named globals, reused throughout (house style)** | Each outcome group gets one `global` named for what it holds (`$accuracy`, `$operation`), defined once at the top and reused wherever the group is estimated, summarized, plotted, or tabulated, so the name tells you what is inside without scrolling up. The arguments that build the model and the output (controls, `absorb()` fixed effects, `vce()`, sample conditions, `keep()` ranges, axis options) stay written in each command, so reading `reghdfe` or `coefplot` shows the core implementation. Locals are kept for loop iterators, per-iteration values, tempfiles, and saved returned results. This is the author's preference; change it to your taste in the `Globals for outcome groups` and `Keep what a command does inside the command` rules of [general-rules.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md) and the matching examples in [SKILL.md](plugins/stata-research-guard/skills/stata-replication-workflow/SKILL.md) and [code-examples.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/code-examples.md). |
 | 🧾 **Diffs you can check** | Each reply shows file-by-file before/after diffs for maintained `.do` files. Edits of 200+ changed lines or whole-workflow overhauls state the omission on a `diff omitted:` line and link the changes instead. Each diff carries its `+added -removed (net N)` line count; hooks track the edits so a missing diff or a wrong count gets flagged. |
 | 📚 **Guard MCP: real command evidence** | `get_stata_command_evidence` returns Stata-rendered official and maintainer help, expanded Stata 18 manual entries, and original code blocks from published papers, so options and stored results come from the source, not from memory. |
 | 🗂️ **Project layouts from AEA replication packages** | When you start or restructure a whole project, the agent offers two or three of four layouts drawn from AEA replication packages (numbered stages, build/analysis, one file per exhibit, nested masters), recommends one, and lets you choose before creating files. |
@@ -508,28 +508,28 @@ You need Node.js and one of the hosts below. All three use the bundle in `plugin
 **Claude Code**
 
 ```powershell
-claude plugin marketplace add Plokies-2-2/stata-research-guard
+claude plugin marketplace add Plokies-2/stata-research-guard
 claude plugin install stata-research-guard@stata-research-guard-team
 ```
 
-Inside a session, `/plugin marketplace add Plokies-2-2/stata-research-guard` and `/plugin install stata-research-guard@stata-research-guard-team` do the same.
+Inside a session, `/plugin marketplace add Plokies-2/stata-research-guard` and `/plugin install stata-research-guard@stata-research-guard-team` do the same.
 
 **Codex** (in PowerShell)
 
 ```powershell
-codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
+codex plugin marketplace add Plokies-2/stata-research-guard --ref main
 codex plugin add stata-research-guard@stata-research-guard-team
 ```
 
 **Google Antigravity**
 
 ```powershell
-git clone https://github.com/Plokies-2-2/stata-research-guard.git
+git clone https://github.com/Plokies-2/stata-research-guard.git
 cd stata-research-guard
 agy plugin install ./plugins/stata-research-guard
 ```
 
-The Antigravity build includes both Stata skills, the command-help MCP server, and hooks that track edits to maintained `.do` files. [Antigravity plugin installation](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
+The Antigravity build includes both Stata skills, the command-help MCP server, and hooks that track edits to maintained `.do` files after tools run. Antigravity applies the user's tool permission settings. [Antigravity plugin installation](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
 
 **Check it works:** start a new chat and ask for the official help for `regress` through `get_stata_command_evidence`. A help response means the Guard MCP server is connected; a successful install alone does not show that.
 
@@ -570,7 +570,7 @@ The Claude Code manifest (`.claude-plugin/plugin.json`) starts the MCP server wi
 
 ## Contributing
 
-Help is welcome, especially on **macOS**: documenting Mac Stata paths, the MCP startup script, and installation steps, then testing them on a real Mac. Reproducible bug reports, documentation fixes, and research examples are welcome too. Open an [issue](https://github.com/Plokies-2-2/stata-research-guard/issues) or a [pull request](https://github.com/Plokies-2-2/stata-research-guard/pulls).
+Help is welcome, especially on **macOS**: documenting Mac Stata paths, the MCP startup script, and installation steps, then testing them on a real Mac. Reproducible bug reports, documentation fixes, and research examples are welcome too. Open an [issue](https://github.com/Plokies-2/stata-research-guard/issues) or a [pull request](https://github.com/Plokies-2/stata-research-guard/pulls).
 
 <details>
 <summary>Development checks</summary>
@@ -583,7 +583,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Version 0.6.0 passed all 108 Node.js tests and verification of the 357-file plugin bundle.
+Version 0.6.0, build `2026113003`, passed all 111 Node.js tests and verification of the 357-file plugin bundle.
 
 These check tool calls, source delivery, and bundle structure. They do not run Stata or score research tables; judge readability and validity by reading actual code, logs, tables, and figures.
 
