@@ -24,12 +24,12 @@
 </p>
 
 <p align="center">
-  <a href="#1분-설치">설치</a> ·
   <a href="#guard-사용-전후">Guard 사용 전후</a> ·
   <a href="#모든-수정은-diff로-한-줄씩-검사받고-돌아옵니다">diff와 검사</a> ·
   <a href="#guard가-판단하는-방식">판단 방식</a> ·
   <a href="#guard가-지키는-것">지키는 것</a> ·
   <a href="#써-보기">사용 예시</a> ·
+  <a href="#1분-설치">설치</a> ·
   <a href="#문서">문서</a> ·
   <a href="https://github.com/Plokies-2-2/stata-research-guard/issues">문의</a>
 </p>
@@ -50,239 +50,259 @@ Stata Research Guard는 **Codex**, **Claude Code**, **Google Antigravity**용 �
 
 에이전트용 Stata 도구는 대개 할 수 있는 일을 늘립니다. 문법을 더 알려 주고, Stata를 실행하게 하고, 분석 방법을 자동화합니다. Guard는 반대로 절제를 더합니다. 시키지 않은 일은 하지 않게 하고, 모든 연구 결정을 눈에 보이는 자리에 남깁니다.
 
-## 1분 설치
-
-Node.js와 아래 실행 환경 중 하나가 필요합니다. 세 환경 모두 `plugins/stata-research-guard`의 같은 묶음을 사용합니다.
-
-**Claude Code**
-
-```powershell
-claude plugin marketplace add Plokies-2-2/stata-research-guard
-claude plugin install stata-research-guard@stata-research-guard-team
-```
-
-세션 안에서는 `/plugin marketplace add Plokies-2-2/stata-research-guard`와 `/plugin install stata-research-guard@stata-research-guard-team`로 같은 일을 할 수 있습니다.
-
-**Codex** (PowerShell)
-
-```powershell
-codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
-codex plugin add stata-research-guard@stata-research-guard-team
-```
-
-**Google Antigravity**
-
-```powershell
-git clone https://github.com/Plokies-2-2/stata-research-guard.git
-cd stata-research-guard
-agy plugin install ./plugins/stata-research-guard
-```
-
-Antigravity 빌드에는 Stata 스킬 두 개, 명령 도움말용 MCP 서버, 유지 대상 `.do` 파일의 수정을 추적하는 훅이 들어 있습니다. [Antigravity 플러그인 설치 안내](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
-
-**연결 확인:** 새 대화를 열고 `get_stata_command_evidence`로 `regress`의 공식 도움말을 가져오라고 요청하세요. 도움말이 오면 Guard MCP 서버가 연결된 것입니다. 설치가 성공했다는 것만으로는 연결을 확인할 수 없습니다.
-
-<details>
-<summary>Codex: 경로, 훅 신뢰, 문제 해결</summary>
-
-Windows에서는 일반 PowerShell 터미널에서 설치하세요. Codex 기본 사용자 폴더(`%USERPROFILE%\.codex`)를 쓰고, `CODEX_HOME`을 따로 지정했다면 캐시 활성화와 경로 길이 오류를 피하도록 동기화 폴더 밖의 짧은 로컬 경로를 고르세요. 이 명령은 [Codex CLI 공식 문서](https://learn.chatgpt.com/docs/developer-commands#codex-plugin-marketplace)를 따릅니다.
-
-검토와 diff 알림을 켜려면 **Settings → Hooks** 또는 CLI의 `/hooks`에서 플러그인의 `PreToolUse`, `PostToolUse`, `Stop` 훅을 검토하고 신뢰하세요. 플러그인을 갱신할 때마다 다시 신뢰하세요. 훅 파일이 바뀌어도 Codex는 경고하지 않고, 다시 신뢰할 때까지 훅을 건너뜁니다. 편집 뒤 훅 안내가 오지 않으면 에이전트가 그 사실을 알리고 검사를 직접 돌립니다. `PreToolUse` 항목은 Claude Code에서 쓰며, Codex에서는 아무것도 반환하지 않습니다. [Codex 훅 신뢰](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
-
-플러그인을 업데이트한 뒤에는 Codex를 새로 고치고 새 작업에서 도구를 호출하세요. 그래도 연결되지 않으면 앱 시작 로그를 확인하고 재시작한 뒤 다시 시도하세요.
-
-</details>
-
-<details>
-<summary>Claude Code: MCP 실행과 훅</summary>
-
-Claude Code 매니페스트(`.claude-plugin/plugin.json`)는 `node`로 MCP 서버를 직접 실행합니다. 실시간 도움말에 특정 Stata 실행 파일을 쓰려면 `STATA_PATH`를 지정하세요. 훅은 `Edit`, `Write`, `MultiEdit`로 바꾼 유지 대상 `.do`와, `Bash`나 `PowerShell` 명령으로 다시 쓴 `.do`(명령 전후 수정 시각 비교)를 감지합니다. 훅 상태는 플러그인 데이터 폴더에 저장됩니다. [Claude Code 플러그인](https://code.claude.com/docs/en/plugins)
-
-</details>
-
-**Stata:** 분석 실행과 실시간 도움말은 사용자의 Stata를 씁니다(Stata 18로 개발). 특정 Stata 연동은 필요하지 않습니다. 에이전트는 기존 실행기, Stata batch mode, 공식 Python 연동처럼 쓸 수 있는 경로를 고릅니다. 실행 경로가 전혀 없어도 코드를 쓰고 검토할 수 있으며, 무엇을 실행하지 못했는지 밝힙니다. 설치와 MCP 실행기는 Windows에서 확인했고, macOS는 아직 확인하지 않았습니다.
-
 ## Guard 사용 전후
 
-같은 과제를 새로 시작한 AI 세션 두 개에 주었습니다. 하나는 Guard 없이, 하나는 Guard와 함께. `nlsw88`을 불러와 결과변수 3개에 강건 OLS 사양 2개를 추정하고, 결과변수마다 계수, 표준오차, N, R², 결과변수 평균을 담은 회귀표를 내보내는 과제입니다. codebook, 히스토그램, 추정치 저장도 과제에 포함됐습니다. 아래는 두 스크립트 전체입니다.
+같은 과제를 새로 시작한 Codex 세션 두 개에 주었습니다. 하나는 Guard 없이, 하나는 Guard와 함께. Stata의 `nlsw88` 자료를 정리하고, 결과변수 2개, 표본 3개, 중첩 OLS 사양 5개로 노조 임금 프리미엄을 추정해 결과변수와 표본마다 Excel 표를 하나씩 내보내고, main 표본의 노조 계수를 그림으로 그리는 과제입니다. 같은 세션에 준 두 번째 요청으로 대졸 표본과 tenure 제곱을 더했습니다. 두 판의 숫자는 같습니다. 같은 1,848개 관측치를 남겼고, 저장한 모형 40쌍의 계수, robust 분산행렬, N, R²가 모두 일치했습니다(가장 큰 상대 차이 4.8e-17).
 
-### [Guard 없이](examples/independent-workflow/before.do): 셀을 하나하나 손으로 배치 (75줄)
+다른 것은 그 숫자를 확인하려고 독자가 따라가야 하는 거리입니다.
 
-```stata
-version 18.0
-clear all
-set more off
-args output_dir
-cd "`output_dir'"
+| 확인할 것 | Guard 없이 | Guard와 함께 |
+| --- | --- | --- |
+| 모형 (4)에 들어간 회귀변수 | `spec3`, `spec2`, `spec1`을 이어 붙인 `spec4`를 펼친 뒤, 60줄쯤 아래 세 겹 반복문 안에서 `` `spec`model'' ``이 실행되는 곳을 찾음 | 네 번째 `regress` 줄을 읽음 |
+| 계수 칸의 출처 | 항목 목록의 순서, 행 번호 계산, `colnumb(e(b))`를 거쳐 계산한 주소에 `putexcel`로 기록 | `etable`이 저장된 모형에서 읽음 |
+| 고정효과가 들어간 열 | 열 번호로 정한 Yes/No 표시: ``cond(`model' == 5, "Yes", "No")`` | 모형마다 `e(b)`에 `1b.industry`가 있는지 확인 |
+| 로그에 남는 것 | 모형 저장과 그림에 쓰는 `lincom`을 포함해 명령 30개를 `quietly`로 실행 | 모든 명령이 출력됨 |
 
-* Keep one complete, positive-wage and positive-hours sample for every model.
-sysuse nlsw88, clear
-count
-local n_original = r(N)
-keep if !missing(wage, hours, age, grade, ttl_exp, tenure, union) ///
-    & wage > 0 & hours > 0
-generate double ln_wage = ln(wage)
-label variable ln_wage "Natural log of hourly wage"
-order wage ln_wage hours age grade ttl_exp tenure union
-count
-local n_analysis = r(N)
-display as text "Original observations: `n_original'"
-display as text "Common analysis observations: `n_analysis'"
-assert !missing(wage, ln_wage, hours, age, grade, ttl_exp, tenure, union)
-isid idcode
-summarize wage ln_wage hours age grade ttl_exp tenure union
-save "nlsw88_analysis.dta", replace
+### 모형 (4)는 무엇인가
 
-* Record the derived variable and the input fields used to construct the sample.
-putexcel set "codebook.xlsx", replace
-putexcel A1=("Variable") B1=("Definition") C1=("Source") D1=("Unit") E1=("Missing-value treatment")
-putexcel A2=("wage") B2=("Hourly wage") C2=("Stata nlsw88.wage") D2=("US dollars per hour") E2=("Required observed and >0")
-putexcel A3=("ln_wage") B3=("Natural logarithm of wage") C3=("Generated as ln(wage) from nlsw88.wage") D3=("log US dollars per hour") E3=("Computed only after complete-case selection and wage>0; no missing values remain")
-putexcel A4=("hours") B4=("Hours worked per week") C4=("Stata nlsw88.hours") D4=("hours per week") E4=("Required observed and >0")
-putexcel A5=("age") B5=("Respondent age") C5=("Stata nlsw88.age") D5=("years") E5=("Required observed")
-putexcel A6=("grade") B6=("Highest grade completed") C6=("Stata nlsw88.grade") D6=("years of schooling") E6=("Required observed")
-putexcel A7=("ttl_exp") B7=("Total work experience") C7=("Stata nlsw88.ttl_exp") D7=("years") E7=("Required observed")
-putexcel A8=("tenure") B8=("Job tenure") C8=("Stata nlsw88.tenure") D8=("years") E8=("Required observed")
-putexcel A9=("union") B9=("Union membership") C9=("Stata nlsw88.union") D9=("indicator (0/1)") E9=("Required observed")
-putexcel A11=("Sample rule") B11=("Complete on all seven source variables, wage>0, hours>0")
-putexcel A12=("Original N") B12=(`n_original')
-putexcel A13=("Analysis N") B13=(`n_analysis')
-
-foreach outcome in wage ln_wage hours {
-    histogram `outcome', percent title("Distribution of `outcome'") ///
-        xtitle("`outcome'") ytitle("Percent") name(g_`outcome', replace)
-    graph export "`outcome'_distribution.pdf", replace
-    graph drop g_`outcome'
-
-    putexcel set "`outcome'_regression.xlsx", replace
-    putexcel A1=("Outcome: `outcome'")
-    putexcel A2=("Term") B2=("Model 1: age, grade") C2=("Model 2: age, grade, ttl_exp, tenure, union")
-    putexcel A3=("Coefficient followed by robust standard error")
-    putexcel A4=("age") A5=("Robust SE") A6=("grade") A7=("Robust SE")
-    putexcel A8=("ttl_exp") A9=("Robust SE") A10=("tenure") A11=("Robust SE")
-    putexcel A12=("union") A13=("Robust SE") A14=("Constant") A15=("Robust SE")
-    putexcel A16=("N") A17=("R-squared") A18=("Outcome mean in regression sample")
-
-    regress `outcome' age grade, vce(robust)
-    estimates save "`outcome'_m1.ster", replace
-    local model_n = e(N)
-    local model_r2 = e(r2)
-    quietly summarize `outcome' if e(sample)
-    local outcome_mean = r(mean)
-    putexcel B4=(_b[age]) B5=(_se[age]) B6=(_b[grade]) B7=(_se[grade])
-    putexcel B14=(_b[_cons]) B15=(_se[_cons])
-    putexcel B16=(`model_n') B17=(`model_r2') B18=(`outcome_mean')
-
-    regress `outcome' age grade ttl_exp tenure union, vce(robust)
-    estimates save "`outcome'_m2.ster", replace
-    local model_n = e(N)
-    local model_r2 = e(r2)
-    quietly summarize `outcome' if e(sample)
-    local outcome_mean = r(mean)
-    putexcel C4=(_b[age]) C5=(_se[age]) C6=(_b[grade]) C7=(_se[grade])
-    putexcel C8=(_b[ttl_exp]) C9=(_se[ttl_exp]) C10=(_b[tenure]) C11=(_se[tenure])
-    putexcel C12=(_b[union]) C13=(_se[union]) C14=(_b[_cons]) C15=(_se[_cons])
-    putexcel C16=(`model_n') C17=(`model_r2') C18=(`outcome_mean')
-}
-```
-
-### [Guard 사용](examples/independent-workflow/after.do): Stata가 이미 만드는 표 그대로 (63줄)
+[Guard 없이](examples/union-premium/before/main.do) 쓴 코드는 사양을 앞 사양에 덧붙여 만들고, 반복문이 번호로 실행합니다.
 
 ```stata
-version 18.0
-clear all
-set more off
-capture log close _all
-args output_dir
-cd "`output_dir'"
-log using "run_details.log", text replace
+local spec1 "union"
+local spec2 "`spec1' age age_sq grade"
+local spec3 "`spec2' ttl_exp tenure tenure_sq"
+local spec4 "`spec3' ib1.race south smsa c_city"
+local spec5 "`spec4' i.industry i.occupation"
 
-* The same complete-case sample supports all three outcomes and both OLS specifications.
-sysuse nlsw88, clear
-describe wage hours age grade ttl_exp tenure union
-count
-keep if !missing(wage, hours, age, grade, ttl_exp, tenure, union) & wage > 0 & hours > 0
-count
-generate double ln_wage = ln(wage)
-label variable ln_wage "Natural log of hourly wage"
-assert !missing(ln_wage)
-save "nlsw88_analysis.dta", replace
-
-* Record the derived variable and its original Stata source in a five-column codebook.
-putexcel set "codebook.xlsx", sheet("Variables") replace open
-putexcel A1 = "varname"
-putexcel B1 = "Item"
-putexcel C1 = "Item Name"
-putexcel D1 = "format / unit"
-putexcel E1 = "note"
-putexcel A2 = "ln_wage"
-putexcel C2 = "Natural logarithm of hourly wage"
-putexcel D2 = "Natural log of wage's original hourly monetary unit"
-putexcel E2 = "Source: Stata sysuse nlsw88, wage. Generated as ln(wage) after retaining observations with nonmissing wage, hours, age, grade, ttl_exp, tenure and union, wage>0, hours>0. No missing ln_wage remains in the saved analysis data."
-putexcel A1:E1, bold font("Malgun Gothic", 11)
-putexcel A2:E2, font("Malgun Gothic", 10) txtwrap
-putexcel save
-* Set readable widths after Stata has written the five codebook fields.
-shell python -c "from openpyxl import load_workbook; p='codebook.xlsx'; w=load_workbook(p); s=w.active; s.column_dimensions['A'].width=17; s.column_dimensions['B'].width=12; s.column_dimensions['C'].width=38; s.column_dimensions['D'].width=55; s.column_dimensions['E'].width=95; s.row_dimensions[2].height=62; s.freeze_panes='A2'; w.save(p)"
-
-* Each outcome uses the identical saved sample; its mean is attached to each fitted model.
-foreach y in wage ln_wage hours {
-    regress `y' age grade, vce(robust)
-    quietly summarize `y' if e(sample), meanonly
-    local mean_y = r(mean)
-    estimates store `y'_short
-    estimates save "`y'_short.ster", replace
-
-    regress `y' age grade ttl_exp tenure union, vce(robust)
-    assert e(N) == _N
-    estimates store `y'_full
-    estimates save "`y'_full.ster", replace
-
-    etable, estimates(`y'_short `y'_full) column(estimates) ///
-        mstat(N, label("N")) mstat(r2, label("R-squared")) ///
-        mstat(mean_y=`mean_y', label("Outcome mean")) ///
-        title("`y': OLS with robust standard errors") ///
-        note("Common complete-case sample; standard errors in parentheses.") ///
-        export("table_`y'.xlsx", replace)
-
-    histogram `y', frequency bins(30) ///
-        title("Distribution of `y'") xtitle("`y'") ytitle("Number of observations") ///
-        xsize(8) ysize(5)
-    graph export "distribution_`y'.pdf", replace
-}
-
-log close
+local sample_if_main "1"
+local sample_if_married "married == 1"
+local sample_if_never_married "never_married == 1"
+local sample_if_college_grad "collgrad == 1"
 ```
 
-<sub>두 스크립트 전체를 공개본 그대로 실었습니다. [과제와 실행 기록](examples/independent-workflow/README.ko.md)</sub>
+> [!WARNING]
+> **⋮ 57줄 건너뜀! ⋮** 모형 (4)는 위에서 정의되지만, 실제로는 115행에서 세 겹 반복문 안에 들어가서야 실행됩니다. 그 사이에는 제목, 표의 행 배치, 결과변수와 표본과 모형의 반복문이 있습니다.
 
-왼쪽에 통제변수를 하나 추가하면 두 열의 행 번호를 손으로 다시 매겨야 합니다. 오른쪽은 `regress` 줄에 추가하면 끝입니다. 숫자는 같습니다. 두 세션 모두 같은 1,865개 관측치를 골랐고, 저장된 추정치 여섯 쌍의 계수, 강건 표준오차, N, R²가 유효숫자 15자리까지 일치했습니다.
+<details>
+<summary>건너뛴 57줄 보기 (58-114행)</summary>
 
-**규모를 키워도 같습니다.** 결과변수 3개 × 표본 2개 × 사양 3개(회귀 18개)로 돌린 두 번째 실행에서도 같은 양상이 나왔습니다. 통제변수는 숫자 붙은 매크로 대신 각 `regress` 줄에 적혔고, 셀 단위 기록 대신 `putexcel A3=etable`로 Stata의 표를 그대로 내보냈으며, 추정치 18쌍이 모두 일치했습니다. [before 전체](examples/fresh-session-workflow/before.do) · [after 전체](examples/fresh-session-workflow/after.do) · [과제와 실행 기록](examples/fresh-session-workflow/README.ko.md)
+```stata
+local sample_title_main "All women"
+local sample_title_married "Married women"
+local sample_title_never_married "Never-married women"
+local sample_title_college_grad "College graduates"
+local outcome_title_ln_wage "Log hourly wage"
+local outcome_title_hours "Hours worked"
+local figure_title_ln_wage "Union coefficient for log hourly wage"
+local figure_title_hours "Union coefficient for hours worked"
+local figure_ticks_ln_wage "0(0.05)0.30"
+local figure_ticks_hours "0(0.50)2.50"
 
-관찰한 두 사례이며, 모든 생성 코드에 대한 보장은 아닙니다.
+local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
+local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
+local first_row 4
+local term_count : word count `terms'
+local industry_row = `first_row' + 2 * `term_count'
+local occupation_row = `industry_row' + 1
+local n_row = `industry_row' + 2
+local r2_row = `industry_row' + 3
+local mean_row = `industry_row' + 4
+
+frame create union_effects str8 outcome byte specification ///
+    double coefficient double ci_low double ci_high
+tempname b V
+
+foreach outcome in ln_wage hours {
+    local outcome_title "`outcome_title_`outcome''"
+
+    foreach sample in main married never_married college_grad {
+        local condition "`sample_if_`sample''"
+        local sample_title "`sample_title_`sample''"
+        quietly count if `condition'
+        local sample_n = r(N)
+
+        local workbook "output/tables/`outcome'_`sample'.xlsx"
+        putexcel set "`workbook'", sheet("OLS estimates") replace open
+        quietly putexcel A1:F1, merge
+        quietly putexcel A2:F2, merge
+        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
+        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
+        quietly putexcel A3 = ("Regressor")
+        quietly putexcel A3:F3, bold border(bottom, thin)
+
+        forvalues index = 1/`term_count' {
+            local row = `first_row' + 2 * (`index' - 1)
+            local label : word `index' of `row_labels'
+            quietly putexcel A`row' = ("`label'")
+        }
+        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
+            A`occupation_row' = ("Occupation fixed effects") ///
+            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
+            A`mean_row' = ("Outcome mean")
+        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
+
+        forvalues model = 1/5 {
+            local column : word `model' of B C D E F
+            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
+```
+
+</details>
+
+115행, 모형 (4)가 마침내 실행되는 곳입니다.
+
+```stata
+            regress `outcome' `spec`model'' if `condition', vce(robust)
+```
+
+[Guard와 함께](examples/union-premium/after/estimate_models.do) 쓴 코드는 반복문 위에서 표본을 남긴 뒤(`keep if married == 1`), 모형마다 실행하는 자리에 그대로 적습니다.
+
+```stata
+        regress `outcome' union, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", replace
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
+            ib1.race south smsa c_city, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
+            ib1.race south smsa c_city ib1.industry ib1.occupation, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+```
+
+### 표의 각 칸은 어디서 오는가
+
+Guard 없이 쓴 코드는 항목 목록으로 행을 배치하고, 계수마다 `e(b)`에서 위치를 찾아 계산한 주소에 씁니다.
+
+```stata
+local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
+local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
+local first_row 4
+local term_count : word count `terms'
+local industry_row = `first_row' + 2 * `term_count'
+local occupation_row = `industry_row' + 1
+local n_row = `industry_row' + 2
+local r2_row = `industry_row' + 3
+local mean_row = `industry_row' + 4
+```
+
+**⋮ 52줄 건너뜀! ⋮** (78-129행: 통합문서 설정, 행 이름, 모형 반복문, N과 R²와 평균 칸)
+
+<details>
+<summary>건너뛴 52줄 보기 (78-129행)</summary>
+
+```stata
+frame create union_effects str8 outcome byte specification ///
+    double coefficient double ci_low double ci_high
+tempname b V
+
+foreach outcome in ln_wage hours {
+    local outcome_title "`outcome_title_`outcome''"
+
+    foreach sample in main married never_married college_grad {
+        local condition "`sample_if_`sample''"
+        local sample_title "`sample_title_`sample''"
+        quietly count if `condition'
+        local sample_n = r(N)
+
+        local workbook "output/tables/`outcome'_`sample'.xlsx"
+        putexcel set "`workbook'", sheet("OLS estimates") replace open
+        quietly putexcel A1:F1, merge
+        quietly putexcel A2:F2, merge
+        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
+        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
+        quietly putexcel A3 = ("Regressor")
+        quietly putexcel A3:F3, bold border(bottom, thin)
+
+        forvalues index = 1/`term_count' {
+            local row = `first_row' + 2 * (`index' - 1)
+            local label : word `index' of `row_labels'
+            quietly putexcel A`row' = ("`label'")
+        }
+        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
+            A`occupation_row' = ("Occupation fixed effects") ///
+            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
+            A`mean_row' = ("Outcome mean")
+        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
+
+        forvalues model = 1/5 {
+            local column : word `model' of B C D E F
+            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
+            regress `outcome' `spec`model'' if `condition', vce(robust)
+            assert e(sample) == (`condition')
+            assert e(N) == `sample_n'
+            quietly estimates save "output/estimates/`outcome'_`sample'_`model'.ster", replace
+
+            quietly summarize `outcome' if e(sample), meanonly
+            local outcome_mean = r(mean)
+            local fixed_effects = cond(`model' == 5, "Yes", "No")
+            quietly putexcel `column'3 = ("(`model')"), hcenter
+            quietly putexcel `column'`industry_row' = ("`fixed_effects'") ///
+                `column'`occupation_row' = ("`fixed_effects'"), hcenter
+            quietly putexcel `column'`n_row' = (e(N)), nformat("#,##0")
+            quietly putexcel `column'`r2_row' = (e(r2)) ///
+                `column'`mean_row' = (`outcome_mean'), nformat("0.000")
+```
+
+</details>
+
+```stata
+            matrix `b' = e(b)
+            matrix `V' = e(V)
+            forvalues index = 1/`term_count' {
+                local term : word `index' of `terms'
+                local position = colnumb(`b', "`term'")
+                if `position' < . {
+                    local row = `first_row' + 2 * (`index' - 1)
+                    local se_row = `row' + 1
+                    quietly putexcel `column'`row' = (`b'[1, `position']), nformat("0.0000")
+                    quietly putexcel `column'`se_row' = (sqrt(`V'[`position', `position'])), ///
+                        nformat("(0.0000)") italic
+                }
+            }
+```
+
+Guard와 함께 쓴 코드는 저장한 모형 다섯 개로 Stata가 표를 만들고, 고정효과 행도 추정치에서 읽습니다.
+
+```stata
+        etable, estimates(spec1 spec2 spec3 spec4 spec5) column(index)                 ///
+            keep(union age age_sq grade ttl_exp tenure tenure_sq                       ///
+                2.race 3.race south smsa c_city _cons)                                 ///
+            cstat(_r_b, nformat(%9.4f)) cstat(_r_se, nformat(%9.4f))                   ///
+            mstat(industry_fe = !missing(colnumb(e(b), "1b.industry")),                ///
+                label("Industry fixed effects") nformat(%1.0f))                        ///
+            mstat(occupation_fe = !missing(colnumb(e(b), "1b.occupation")),            ///
+                label("Occupation fixed effects") nformat(%1.0f))                      ///
+            mstat(N) mstat(r2, nformat(%6.3f))                                         ///
+            mstat(outcome_mean = `outcome_mean', label("Outcome mean") nformat(%9.3f)) ///
+            title("`outcome_label' for `sample_label'")                                ///
+            note("Heteroskedasticity-robust standard errors in parentheses.")          ///
+            note("The race reference is White. Fixed effects use 1 for included.")     ///
+            export("$table_dir/`outcome'_`sample'.xlsx", replace)
+```
+
+**대가.** 모형을 모두 적으면 고칠 곳이 늘어납니다. 두 번째 요청에서 사양 3부터 5에 tenure 제곱을 넣을 때, Guard 없는 판은 매크로 한 줄을, Guard 판은 `regress` 세 줄을 고쳤습니다. Guard는 각 열의 사양을 실행하는 자리에서 읽을 수 있게 하려고 이 대가를 택합니다. Guard 판도 다듬어진 코드는 아닙니다. 모형을 추정할 때마다 저장해 두면 될 것을, `etable` 앞에서 저장한 모형 다섯 개를 다시 불러옵니다.
+
+<sub>두 판 전체를 고치지 않고 실었습니다: [Guard 없이](examples/union-premium/before/main.do), [Guard와 함께](examples/union-premium/after/main.do) ([자료 정리](examples/union-premium/after/prepare_data.do), [추정과 표](examples/union-premium/after/estimate_models.do), [그림](examples/union-premium/after/plot_union.do)). [과제와 실행 기록](examples/union-premium/README.ko.md)</sub>
+
+관찰한 한 쌍이며, 모든 생성 코드에 대한 보장은 아닙니다.
 
 <details>
 <summary>예제 직접 실행하기</summary>
 
-저장소 루트에서 Stata로 실행합니다. 두 쌍 모두 Stata 내장 자료를 씁니다. independent-workflow의 after 스크립트는 codebook 열 너비 설정에 `openpyxl`이 설치된 `python`도 호출합니다.
-
-```stata
-local repo "`c(pwd)'"
-foreach d in tmp tmp/independent-before tmp/independent-after tmp/fresh-before tmp/fresh-after {
-    capture mkdir "`repo'/`d'"
-}
-do "`repo'/examples/independent-workflow/before.do" "`repo'/tmp/independent-before"
-do "`repo'/examples/independent-workflow/after.do" "`repo'/tmp/independent-after"
-do "`repo'/examples/fresh-session-workflow/before.do" "`repo'/tmp/fresh-before"
-do "`repo'/examples/fresh-session-workflow/after.do" "`repo'/tmp/fresh-after"
-cd "`repo'"
-```
-
-Stata 18에서 실행을 확인했습니다. 공개본은 원본과 출력 경로 처리만 다르며, fresh-session after 스크립트는 codebook을 영어로 옮겼습니다. 자세한 내용은 각 예제의 기록을 보세요.
+`examples/union-premium/before`나 `examples/union-premium/after`를 아무 폴더에 복사하고, 그 폴더에서 Stata를 열어 `do main.do`를 실행합니다. 각 판은 자료, 추정치, 표, 그림을 그 폴더의 하위 폴더에 씁니다. Stata 내장 자료와 내장 명령만 쓰며, Stata 18 MP로 실행을 확인했습니다.
 
 </details>
-
 ## 모든 수정은 diff로, 한 줄씩 검사받고 돌아옵니다
 
 에이전트가 `.do` 파일을 고치면, 답변이 오기 전에 `Stop` 훅이 바뀐 줄을 읽습니다. 연구 판단은 하지 않고, 꼼꼼한 공저자라면 남기지 않을 코드를 짚습니다. 아래는 이벤트 스터디 반복문의 첫 초안입니다. 고정효과를 `$main_fe`로 빼고, 회귀를 `quietly`로 감싸고, 같은 저장 이름을 두 반복문에서 다시 계산하고, 추정치를 메모리에만 두고, `///`를 들쭉날쭉하게 남겼습니다. 훅이 돌려보낸 내용을 경로만 줄여 그대로 옮깁니다.
@@ -480,6 +500,58 @@ $stata-replication-workflow
 
 </details>
 
+## 1분 설치
+
+Node.js와 아래 실행 환경 중 하나가 필요합니다. 세 환경 모두 `plugins/stata-research-guard`의 같은 묶음을 사용합니다.
+
+**Claude Code**
+
+```powershell
+claude plugin marketplace add Plokies-2-2/stata-research-guard
+claude plugin install stata-research-guard@stata-research-guard-team
+```
+
+세션 안에서는 `/plugin marketplace add Plokies-2-2/stata-research-guard`와 `/plugin install stata-research-guard@stata-research-guard-team`로 같은 일을 할 수 있습니다.
+
+**Codex** (PowerShell)
+
+```powershell
+codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
+codex plugin add stata-research-guard@stata-research-guard-team
+```
+
+**Google Antigravity**
+
+```powershell
+git clone https://github.com/Plokies-2-2/stata-research-guard.git
+cd stata-research-guard
+agy plugin install ./plugins/stata-research-guard
+```
+
+Antigravity 빌드에는 Stata 스킬 두 개, 명령 도움말용 MCP 서버, 유지 대상 `.do` 파일의 수정을 추적하는 훅이 들어 있습니다. [Antigravity 플러그인 설치 안내](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
+
+**연결 확인:** 새 대화를 열고 `get_stata_command_evidence`로 `regress`의 공식 도움말을 가져오라고 요청하세요. 도움말이 오면 Guard MCP 서버가 연결된 것입니다. 설치가 성공했다는 것만으로는 연결을 확인할 수 없습니다.
+
+<details>
+<summary>Codex: 경로, 훅 신뢰, 문제 해결</summary>
+
+Windows에서는 일반 PowerShell 터미널에서 설치하세요. Codex 기본 사용자 폴더(`%USERPROFILE%\.codex`)를 쓰고, `CODEX_HOME`을 따로 지정했다면 캐시 활성화와 경로 길이 오류를 피하도록 동기화 폴더 밖의 짧은 로컬 경로를 고르세요. 이 명령은 [Codex CLI 공식 문서](https://learn.chatgpt.com/docs/developer-commands#codex-plugin-marketplace)를 따릅니다.
+
+검토와 diff 알림을 켜려면 **Settings → Hooks** 또는 CLI의 `/hooks`에서 플러그인의 `PreToolUse`, `PostToolUse`, `Stop` 훅을 검토하고 신뢰하세요. 플러그인을 갱신할 때마다 다시 신뢰하세요. 훅 파일이 바뀌어도 Codex는 경고하지 않고, 다시 신뢰할 때까지 훅을 건너뜁니다. 편집 뒤 훅 안내가 오지 않으면 에이전트가 그 사실을 알리고 검사를 직접 돌립니다. `PreToolUse` 항목은 Claude Code에서 쓰며, Codex에서는 아무것도 반환하지 않습니다. [Codex 훅 신뢰](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+플러그인을 업데이트한 뒤에는 Codex를 새로 고치고 새 작업에서 도구를 호출하세요. 그래도 연결되지 않으면 앱 시작 로그를 확인하고 재시작한 뒤 다시 시도하세요.
+
+</details>
+
+<details>
+<summary>Claude Code: MCP 실행과 훅</summary>
+
+Claude Code 매니페스트(`.claude-plugin/plugin.json`)는 `node`로 MCP 서버를 직접 실행합니다. 실시간 도움말에 특정 Stata 실행 파일을 쓰려면 `STATA_PATH`를 지정하세요. 훅은 `Edit`, `Write`, `MultiEdit`로 바꾼 유지 대상 `.do`와, `Bash`나 `PowerShell` 명령으로 다시 쓴 `.do`(명령 전후 수정 시각 비교)를 감지합니다. 훅 상태는 플러그인 데이터 폴더에 저장됩니다. [Claude Code 플러그인](https://code.claude.com/docs/en/plugins)
+
+</details>
+
+**Stata:** 분석 실행과 실시간 도움말은 사용자의 Stata를 씁니다(Stata 18로 개발). 특정 Stata 연동은 필요하지 않습니다. 에이전트는 기존 실행기, Stata batch mode, 공식 Python 연동처럼 쓸 수 있는 경로를 고릅니다. 실행 경로가 전혀 없어도 코드를 쓰고 검토할 수 있으며, 무엇을 실행하지 못했는지 밝힙니다. 설치와 MCP 실행기는 Windows에서 확인했고, macOS는 아직 확인하지 않았습니다.
+
 ## 문서
 
 | 목적 | 읽을 문서 |
@@ -510,7 +582,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-버전 0.6.0은 Node.js 테스트 107개와 플러그인 번들 파일 357개의 검증을 통과했습니다.
+버전 0.6.0은 Node.js 테스트 108개와 플러그인 번들 파일 357개의 검증을 통과했습니다.
 
 도구 호출, 원자료 전달, 묶음 구조를 점검합니다. Stata를 실행하거나 연구 표를 채점하지 않으며, 가독성과 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 

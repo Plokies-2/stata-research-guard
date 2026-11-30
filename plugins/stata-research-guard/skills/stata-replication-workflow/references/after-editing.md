@@ -89,17 +89,17 @@ local fig_`y' = subinstr("`y'", "raw_", "", 1)       // a lookup name per outcom
 local min_`y' = r(min)                                  // a macro named from the outcome: compute it where the figure uses it
 ```
 
-Only after reading the ranges, put this line on its own in the final reply, followed by the ranges you actually read, by file and line: `수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다. (build_analysis_panel.do 260-380행, controls 정의 12-18행)`
+Only after reading the ranges, put one line on its own in the final reply, in the language of the reply, saying that you read the edited regions and related definitions and checked for duplicate implementations. End it with the ranges you actually read, by file and line, in parentheses that start with a `.do` file: `Read the edited regions and related definitions and checked for duplicate implementations. (build_analysis_panel.do 260-380, controls definition 12-18)`. The Stop hook looks for that closing range list, not for particular words.
 
 ## Show the edits in the final reply
 
 For small Stata code changes, include the actual before/after changes in the final reply in a separate fenced `diff` block for each changed `.do` file (`-` removed, `+` added). Include the blocks even when the reply also summarizes the changes or links to the files. Show every changed part with only enough unchanged context to locate it; do not reproduce whole files or invent a before version. Briefly describe the role of any accompanying Python preprocessing or other non-Stata files. Include diffs for those files when the user asks for them.
 
-Under each `.do` diff, or under the `diff 생략:` line, give the file's line count as `file.do: +added -removed (net N)`, for example `calibrate.do: +12 -30 (net -18)`. The Stop hook compares it with the counts of the turn's edits where it knows them.
+Under each `.do` diff, or under the `diff omitted:` line, give the file's line count as `file.do: +added -removed (net N)`, for example `calibrate.do: +12 -30 (net -18)`. The Stop hook compares it with the counts of the turn's edits where it knows them.
 
 - Count added and deleted lines only in maintained `.do` files changed for the current request. Count a one-line replacement as two lines and omit unchanged context, pre-existing edits, scratch files, and reverted changes.
 - Small means fewer than 200 changed `.do` lines with no overhaul of the Stata workflow. Large means 200 or more changed `.do` lines. A rewrite that replaces a workflow usually creates new files, which need no diff. Choose evidence and peer review based on the research question.
 - A newly created `.do` file needs no diff; name it and summarize its stages.
-- For a large edit (200 or more changed `.do` lines), put a line starting with `diff 생략:` and the reason (for example, `diff 생략: .do 변경 240줄`), summarize the changes and link the affected files or commit. Do not silently omit it or present a few excerpts as the complete diff.
+- For a large edit (200 or more changed `.do` lines), put a line starting with `diff`, the word for omitted in the language of the reply, a colon and the reason (for example, `diff omitted: 240 .do lines changed`), summarize the changes and link the affected files or commit. Do not silently omit it or present a few excerpts as the complete diff.
 - Describe generated tables, figures, data and logs by their actual updates instead of printing their contents as a text diff. If the before text is unavailable, say so and show only the verified addition or resulting text.
 - An explicit user request for a full diff or a different reporting format takes precedence over these defaults.

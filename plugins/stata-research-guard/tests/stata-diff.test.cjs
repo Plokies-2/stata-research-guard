@@ -8,10 +8,11 @@ const path = require("node:path");
 const test = require("node:test");
 
 const script = path.join(__dirname, "..", "hooks", "stata-diff.cjs");
-const reviewConfirmation = "수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다.";
+const reviewConfirmation = "Read the edited regions and related definitions and checked for duplicate implementations.";
+const koreanConfirmation = "수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다.";
 const legacyConfirmation = "수정 코드 주변 50줄을 읽어 중복 구현을 확인했다.";
 const diffReply = "Changed model.do.\n```diff\n-* Before\n+* After\n```\nmodel.do: +1 -1 (net 0)";
-const confirmedLine = `${reviewConfirmation} (model.do 1-60행, controls 정의 3-5행)`;
+const confirmedLine = `${reviewConfirmation} (model.do 1-60, controls definition 3-5)`;
 const goodReply = `${diffReply}\n\n${confirmedLine}`;
 
 function fixture(t, args = []) {
@@ -78,8 +79,10 @@ test("Stop asks for a fresh local review even when the diff is already present",
   assert.match(result.reason, /stata-replication-workflow edited-region review/);
   assert.match(result.reason, /supported command already does the same work/);
   // The full procedure lives in the skill, so the hook text stays short.
-  assert.ok(result.reason.length < 1200);
+  assert.ok(result.reason.length < 1300);
   assert.ok(result.reason.includes(reviewConfirmation));
+  // The reply after a block is final, so it must report the whole turn again.
+  assert.match(result.reason, /rewrite the whole final reply for the turn/);
   assert.match(result.reason, /where the macros and variables it uses are defined/);
   assert.doesNotMatch(result.reason, /missing \.do file diffs/);
   assert.match(run({ hook_event_name: "Stop", last_assistant_message: confirmedLine }).reason,
@@ -93,15 +96,34 @@ test("the review confirmation needs the line ranges that were read", (t) => {
   assert.equal(bare.decision, "block");
   assert.match(bare.reason, /ranges you read/);
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply }), {});
-  writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
-  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: `${diffReply}\n\n${legacyConfirmation} (model.do 1-60행)` }), {});
+  // The line may be in the language of the reply; the closing range list is what counts.
+  for (const line of [
+    `${koreanConfirmation} (model.do 1-60행, controls 정의 3-5행)`,
+    `${legacyConfirmation} (model.do 1-60행)`,
+    "Geänderte Bereiche und zugehörige Definitionen gelesen. (model.do Zeilen 1-60)",
+  ]) {
+    writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
+    assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: `${diffReply}\n\n${line}` }), {}, line);
+  }
+  // A range mentioned mid-sentence or without a .do file is not the review line.
+  for (const line of ["Lines (model.do 12-30) changed only the labels.", `${reviewConfirmation} (1-60)`]) {
+    writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
+    assert.equal(run({ hook_event_name: "Stop", last_assistant_message: `${diffReply}\n\n${line}` }).decision, "block", line);
+  }
 });
 
 test("a large edit that states the omitted diff is not asked for diff blocks", (t) => {
   const { dir, run, writeTranscript } = fixture(t);
   writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
-  const reply = `Rewrote model.do.\n\ndiff 생략: .do 변경 240줄\nmodel.do: +200 -40 (net +160)\n\n${confirmedLine}`;
-  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: reply }), {});
+  for (const omission of ["diff omitted: 240 .do lines changed", "diff 생략: .do 변경 240줄"]) {
+    writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
+    const reply = `Rewrote model.do.\n\n${omission}\nmodel.do: +200 -40 (net +160)\n\n${confirmedLine}`;
+    assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: reply }), {}, omission);
+  }
+  // A git header line is not an omission line.
+  writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
+  const header = `Rewrote model.do.\n\ndiff --git a/C:/p/model.do b/C:/p/model.do\n\n${confirmedLine}`;
+  assert.match(run({ hook_event_name: "Stop", last_assistant_message: header }).reason, /missing \.do file diffs/);
 });
 
 test("a review-only Stop preserves a separate diff reminder preference", (t) => {
@@ -349,7 +371,7 @@ test("Codex measures a shell edit against the text saved before the turn's first
 test("diff omission is refused below 200 changed lines and new files need no diff", (t) => {
   const { dir, run } = claudeFixture(t);
   const file = path.join(dir, "model.do");
-  const omitted = `Rewrote model.do.\n\ndiff 생략: .do 변경 240줄\n\n${confirmedLine}`;
+  const omitted = `Rewrote model.do.\n\ndiff omitted: 240 .do lines changed\n\n${confirmedLine}`;
   const edit = (newString) => run({ hook_event_name: "PostToolUse", tool_name: "Edit",
     tool_input: { file_path: file, old_string: "* old", new_string: newString } });
 
@@ -378,7 +400,7 @@ test("Codex patches count their changed lines before a diff can be omitted", (t)
   const patch = (body) => run({ hook_event_name: "PostToolUse", tool_name: "apply_patch",
     tool_input: `*** Begin Patch\n*** Update File: model.do\n@@\n${body}\n*** End Patch`,
     tool_response: "Success. Updated the following files:\nM model.do\n" });
-  const omitted = `Rewrote model.do.\n\ndiff 생략: 큰 변경\n\n${confirmedLine}`;
+  const omitted = `Rewrote model.do.\n\ndiff omitted: large edit\n\n${confirmedLine}`;
   patch("-* old\n+* new");
   assert.match(run({ hook_event_name: "Stop", last_assistant_message: omitted }).reason, /only 2 \.do lines changed/);
   patch(Array.from({ length: 210 }, (_, i) => `+* line ${i}`).join("\n"));

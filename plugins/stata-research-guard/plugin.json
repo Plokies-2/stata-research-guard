@@ -1,7 +1,7 @@
 {
   "name": "stata-research-guard",
   "displayName": "Stata Research Guard",
-  "version": "0.6.0+gemini.2026112902",
+  "version": "0.6.0+gemini.2026113002",
   "description": "AI-written Stata that reads like a careful coauthor wrote it: visible specifications, real command help, reviewed edits.",
   "author": {
     "name": "Plokies-2-27"

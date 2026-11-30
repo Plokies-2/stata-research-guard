@@ -71,6 +71,25 @@ keep if inrange(cycle, 1, 12)
   assert.deepEqual(twoItems.map((finding) => finding.lines), [[1, 2]]);
 });
 
+test("saving and checking each fitted model is not a repeated command run", () => {
+  const text = String.raw`
+regress ln_wage union, vce(robust)
+estimates save "$ster_dir/ln_wage_main.ster", replace
+assert e(N) == _N
+regress ln_wage union age grade, vce(robust)
+estimates save "$ster_dir/ln_wage_main.ster", append
+assert e(N) == _N
+regress ln_wage union age grade tenure, vce(robust)
+estimates save "$ster_dir/ln_wage_main.ster", append
+assert e(N) == _N
+`;
+  assert.deepEqual(findRepeats(text).filter((finding) => finding.kind === "repeated commands"), []);
+  // Work done again after the save is still reported.
+  const redone = `${text}summarize ln_wage if e(sample)\ncollapse (mean) ln_wage, by(union)\n` +
+    "regress hours union, vce(robust)\nsummarize ln_wage if e(sample)\ncollapse (mean) ln_wage, by(union)\n";
+  assert.ok(findRepeats(redone).some((finding) => finding.kind === "repeated commands"));
+});
+
 test("a macro that only holds another macro is reported", () => {
   const findings = findRepeats('global financial "trip_minutes late_minutes"\nlocal y_list "$financial"\nforeach y of local y_list {\n}\n');
   assert.deepEqual(findings.map((finding) => [finding.kind, finding.lines]), [["second name for a macro", [2]]]);

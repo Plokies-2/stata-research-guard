@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.6.0+codex.2026112902"
+    "version": "0.6.0+codex.2026113002"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
       "bytes": 648,
-      "sha256": "a25e296fc7c770611304c924ff75406484ba96437ae4950839250fb02ff2f378"
+      "sha256": "bd6b8679cd364661c894f157b90731a384f3f2632fae8c9c78cbcafacc47c213"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 1066,
-      "sha256": "cb8bd936ae57de9e986bc19f9abced729842ec5c5de443b3051eb6e4cb36c197"
+      "sha256": "5f969b5251582fc45fd4dbea6c01ef5666f27149b100dfe5ad2a16fd4d5e0287"
     },
     {
       "path": ".mcp.json",
@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 51690,
-      "sha256": "23e61a52aecbbd9ff5387e305d0c3861f5055f76cd1fdebe2240be9e5e32b400"
+      "bytes": 52707,
+      "sha256": "db66ee2c6928b8fee763a9794649af0bbff714a845e0a27ad6c4a4aa177eec01"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1572,13 +1572,13 @@
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 38036,
-      "sha256": "f01bc7b70fe7228e89b506506d74fb4641bf33e7ea79a1b620fc1c87e45bde43"
+      "bytes": 39228,
+      "sha256": "7abfcb1fa6ad2fceae49df1c798d927232f7c7bd137b27de8c7a6f54b76e3c76"
     },
     {
       "path": "hooks/stata-repeats.cjs",
-      "bytes": 13002,
-      "sha256": "7e78c0272d7452216ee2ee5fb45a568f9550832f616679086da34e9d9663c5e0"
+      "bytes": 13365,
+      "sha256": "825920a7e819b5ece0af36d9cff6f2679734aaf5f853dd5cdac015b0177b17e2"
     },
     {
       "path": "hooks.json",
@@ -1643,12 +1643,12 @@
     {
       "path": "plugin.json",
       "bytes": 780,
-      "sha256": "39135cf6114088287321bda2be97b797a35d9cebb92a23dff7b0306c0efddb65"
+      "sha256": "59b47976eb774739d606fd7de37c7808726fc79b623ec13910dbbfd013c8f581"
     },
     {
       "path": "README.md",
-      "bytes": 23822,
-      "sha256": "dcb9c5fe6c77f1e1328a3a5cc4151802b56b55ba2522520fe211ea494e25d355"
+      "bytes": 23963,
+      "sha256": "8b856d25e195d705c065b1721d363e39a19ed8762fa63b4958ad87b1d0719b7f"
     },
     {
       "path": "scripts/build_command_help_guides.cjs",
@@ -1682,13 +1682,13 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/after-editing.md",
-      "bytes": 11865,
-      "sha256": "57fb1a3f1c2debe6472d93d4a97af708ae6b486c628ac97f336b1834d5230429"
+      "bytes": 12190,
+      "sha256": "ad84fdeeaa67fa98fa2fc20e8b96a2abd32dd44498a232f0dbafd463838d19bf"
     },
     {
       "path": "skills/stata-replication-workflow/references/code-examples.md",
-      "bytes": 11488,
-      "sha256": "824c0610d05b07785e87207087f097c3c93aee7e3caf8b3e34c0b6d7d8b3810c"
+      "bytes": 11479,
+      "sha256": "2abb84ada2365228627a238292df7a6c1f36265181acbeb9b7571c95fb8cc889"
     },
     {
       "path": "skills/stata-replication-workflow/references/codebook.md",
@@ -1777,13 +1777,13 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 28972,
-      "sha256": "f2e4359980091d495c3483d428d3b8091ef2f43ba25c241e344a9e5e54cc3129"
+      "bytes": 30568,
+      "sha256": "d7decb1c54e8a6e15dfbc17289645228bf4b28670f1a1cd32e9da8ac9c495b62"
     },
     {
       "path": "tests/stata-repeats.test.cjs",
-      "bytes": 9124,
-      "sha256": "fadba8eb5b9e613bd9ea059c7365307176251ecac468aee60d3d8615318a0273"
+      "bytes": 10042,
+      "sha256": "fe6e42478ff4796abc17a30e293c8d881e857eeecb964e53efd5a7a3af76b3a8"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -1804,7 +1804,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.6.0+codex.2026112902"
+      "value": "0.6.0+codex.2026113002"
     },
     {
       "id": "readme.heading",
