@@ -11,17 +11,20 @@ const alignScript = path.join(__dirname, "stata-align.cjs");
 // The full procedures live in stata-replication-workflow references/after-editing.md; hooks only point to them.
 const reviewLines = 50;
 const wholeFileLines = 300;
-const reviewConfirmation = "수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다.";
-// Earlier releases asked for this wording; it still counts.
-const legacyConfirmation = `수정 코드 주변 ${reviewLines}줄을 읽어 중복 구현을 확인했다.`;
-const reviewRule = `Run the stata-replication-workflow edited-region review (references/after-editing.md): read the whole file when it has ${wholeFileLines} lines or fewer, otherwise each changed region and the ${reviewLines} lines before and after it, plus where the macros and variables it uses are defined. Check whether existing code or a supported command already does the same work, such as a new global for what an existing global holds, a second collapse, or if/strpos() reclassifying a fixed list, and fix duplicates in scope. After the review, put this line on its own line in the final reply, followed by the ranges you read:\n${reviewConfirmation} (file.do 260-380행, controls 정의 12-18행)`;
+// Earlier releases asked for these Korean sentences; a line starting with one and giving ranges still counts.
+const legacyConfirmations = ["수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다.", `수정 코드 주변 ${reviewLines}줄을 읽어 중복 구현을 확인했다.`];
+const reviewRule = `Run the stata-replication-workflow edited-region review (references/after-editing.md): read the whole file when it has ${wholeFileLines} lines or fewer, otherwise each changed region and the ${reviewLines} lines before and after it, plus where the macros and variables it uses are defined. Check whether existing code or a supported command already does the same work, such as a new global for what an existing global holds, a second collapse, or if/strpos() reclassifying a fixed list, and fix duplicates in scope. After the review, put one line on its own in the final reply, in the language of the reply, saying that you read the edited regions and related definitions and checked for duplicate implementations, and end it with the ranges you read in parentheses, starting with a .do file, for example:\nRead the edited regions and related definitions and checked for duplicate implementations. (file.do 260-380, controls definition 12-18)`;
 const maxRepeats = 20;
 const repeatRule = "Define each repeat once and reuse it, or say in the final reply why the copies differ. Outcome groups become one global; a value derived per iteration is computed once; model and output options stay in each command. Check again with node hooks/stata-repeats.cjs <file>.";
 const largeEditLines = 200;
-const reportRule = `Show a fenced diff block for each changed .do file, following stata-replication-workflow references/after-editing.md, and under it the line count as \`file.do: +added -removed (net N)\`. For an edit of ${largeEditLines} or more changed .do lines, write a line starting with \`diff 생략:\` instead. Newly created files need no diff.`;
-// The confirmation counts only with at least one line range after it.
-const confirmedReview = (line) => [reviewConfirmation, legacyConfirmation].some((prefix) =>
+const reportRule = `Show a fenced diff block for each changed .do file, following stata-replication-workflow references/after-editing.md, and under it the line count as \`file.do: +added -removed (net N)\`. For an edit of ${largeEditLines} or more changed .do lines, write a line starting with \`diff omitted:\` (or \`diff\`, the same words in the language of the reply, and a colon) instead. Newly created files need no diff.`;
+// The review line may be in any language; it counts when it ends with the ranges read in parentheses,
+// the first naming a .do file, as in "(model.do 1-60, controls 3-5)" or "(model.do 1-60행)".
+const rangeList = /\(\s*[^()\s]+\.do\b[^()\n\d]{0,20}\d+\s*[-~–]\s*\d+[^()\n]*\)$/i;
+const confirmedReview = (line) => rangeList.test(line.trim()) || legacyConfirmations.some((prefix) =>
   line.trim().startsWith(prefix) && /\d+\s*[-~–]\s*\d+/.test(line.slice(line.indexOf(prefix) + prefix.length)));
+// "diff omitted:", "diff 생략:" and the like; a git header such as "diff --git" is not an omission line.
+const diffOmissionLine = (line) => /^diff(?!\s*--)\s*[^\s:：`][^:：\n`]{0,40}[:：]/i.test(line.trim());
 
 // Without a plugin data folder (for example a manual install), keep turn state in the system temp folder.
 function hookDataDir(...names) {
@@ -375,12 +378,12 @@ function stopReview(draft, changes) {
   if (unaligned.length) {
     reasons.push(`The /// markers of these edited commands are not in one column. Run the aligner, which changes only the spaces before ///, and show the result in the diff:\n${unaligned.join("\n")}`);
   }
-  // Large edits omit diffs by rule; the reply says so on a line starting with "diff 생략:".
+  // Large edits omit diffs by rule; the reply says so on a line such as "diff omitted:".
   // Omission counts only when the changed lines reach the threshold or could not be counted.
   const counts = [...byFile.values()];
   const countable = counts.every((entry) => entry.known);
   const changedLines = counts.reduce((sum, entry) => sum + (entry.lines ?? 0), 0);
-  const diffOmitted = lines.some((line) => line.trim().startsWith("diff 생략:"));
+  const diffOmitted = lines.some(diffOmissionLine);
   const omissionAllowed = !countable || changedLines >= largeEditLines;
   if (!process.argv.includes("--review-only")) {
     const needDiff = [...byFile].filter(([, entry]) => !entry.created).map(([file]) => file);
@@ -408,7 +411,12 @@ function stopReview(draft, changes) {
     }
   }
 
-  return reasons.length ? { decision: "block", reason: reasons.join("\n\n") } : {};
+  if (!reasons.length) return {};
+  // The reply written after this block is checked no further and becomes the final reply,
+  // so it must report the whole turn, not only the fixes made in response.
+  const diffs = process.argv.includes("--review-only") ? "" : ", each changed .do file's diff and line count";
+  reasons.push(`Then rewrite the whole final reply for the turn, since it replaces the earlier one: what changed${diffs} and the review line.`);
+  return { decision: "block", reason: reasons.join("\n\n") };
 }
 
 const claudeEditTools = ["Edit", "Write", "MultiEdit"];

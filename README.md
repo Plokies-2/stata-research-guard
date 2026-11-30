@@ -24,12 +24,12 @@
 </p>
 
 <p align="center">
-  <a href="#install-in-one-minute">Install</a> ·
   <a href="#see-the-difference">Before and after</a> ·
   <a href="#every-edit-comes-back-as-a-diff-checked-line-by-line">Diffs and checks</a> ·
   <a href="#how-it-decides">How it decides</a> ·
   <a href="#what-it-guards">What it guards</a> ·
   <a href="#try-it">Example requests</a> ·
+  <a href="#install-in-one-minute">Install</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="https://github.com/Plokies-2-2/stata-research-guard/issues">Issues</a>
 </p>
@@ -50,239 +50,259 @@ Stata Research Guard is a plugin for **Codex**, **Claude Code**, and **Google An
 
 Most agent tooling for Stata adds capability: more syntax, a way to run Stata, an automated method. Guard adds restraint. It keeps the agent from doing what you never asked for, and leaves every research decision where you can see it.
 
-## Install in one minute
-
-You need Node.js and one of the hosts below. All three use the bundle in `plugins/stata-research-guard`.
-
-**Claude Code**
-
-```powershell
-claude plugin marketplace add Plokies-2-2/stata-research-guard
-claude plugin install stata-research-guard@stata-research-guard-team
-```
-
-Inside a session, `/plugin marketplace add Plokies-2-2/stata-research-guard` and `/plugin install stata-research-guard@stata-research-guard-team` do the same.
-
-**Codex** (in PowerShell)
-
-```powershell
-codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
-codex plugin add stata-research-guard@stata-research-guard-team
-```
-
-**Google Antigravity**
-
-```powershell
-git clone https://github.com/Plokies-2-2/stata-research-guard.git
-cd stata-research-guard
-agy plugin install ./plugins/stata-research-guard
-```
-
-The Antigravity build includes both Stata skills, the command-help MCP server, and hooks that track edits to maintained `.do` files. [Antigravity plugin installation](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
-
-**Check it works:** start a new chat and ask for the official help for `regress` through `get_stata_command_evidence`. A help response means the Guard MCP server is connected; a successful install alone does not show that.
-
-<details>
-<summary>Codex: paths, hook trust, and troubleshooting</summary>
-
-On Windows, run installation in a regular PowerShell terminal. Use Codex's default user directory (`%USERPROFILE%\.codex`); if you set `CODEX_HOME` separately, choose a short local path outside synced folders to avoid cache-activation and path-length errors. These commands follow the [official Codex CLI documentation](https://learn.chatgpt.com/docs/developer-commands#codex-plugin-marketplace).
-
-To enable the review and diff reminders, review and trust the plugin's `PreToolUse`, `PostToolUse`, and `Stop` hooks in **Settings → Hooks** or with `/hooks` in the CLI. Trust them again after every plugin update: Codex does not warn when the hook files change, it skips them until they are trusted again. If an edit brings no hook reminder, the agent says so and runs the checks itself. The `PreToolUse` entry is used by Claude Code; in Codex it returns nothing. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
-
-After updating the plugin, refresh Codex and call the tool in a new task. If the connection still fails, inspect app startup logs and retry after a restart.
-
-</details>
-
-<details>
-<summary>Claude Code: MCP launch and hooks</summary>
-
-The Claude Code manifest (`.claude-plugin/plugin.json`) starts the MCP server with `node` directly; set `STATA_PATH` if live help should use a specific Stata executable. The hooks detect maintained `.do` changes made with `Edit`, `Write`, and `MultiEdit`, and `.do` files rewritten by `Bash` or `PowerShell` commands (by comparing modification times before and after). Hook state is kept in the plugin data directory. [Claude Code plugins](https://code.claude.com/docs/en/plugins)
-
-</details>
-
-**Stata:** running analyses and live help use your own Stata installation (developed with Stata 18). No particular Stata integration is required: the agent uses whatever route is available, such as an existing runner, Stata batch mode, or official Python integration. With no route at all, it can still write and review code and will say what it could not run. Installation and the MCP launcher are checked on Windows; macOS is not verified yet.
-
 ## See the difference
 
-Same task, two fresh AI sessions, one with Guard and one without: load `nlsw88`, fit two robust OLS specifications for three outcomes, and export a regression table per outcome with coefficients, SEs, N, R², and the outcome mean. The task also asked for a codebook, histograms, and saved estimates. Here are both complete scripts.
+Same task, two fresh Codex sessions, one with Guard and one without: prepare Stata's `nlsw88` data, estimate the union wage premium for two outcomes, three samples, and five nested OLS specifications, export one Excel table per outcome and sample, and plot the union coefficient for the main sample. A second request in the same session added a college-graduate sample and tenure squared. Both versions produce the same numbers: the same 1,848 observations, and all 40 pairs of saved models match in coefficients, robust variance matrices, N, and R² (largest relative difference 4.8e-17).
 
-### [Without Guard](examples/independent-workflow/before.do): every cell placed by hand (75 lines)
+What differs is how much a reader has to trace to check them.
 
-```stata
-version 18.0
-clear all
-set more off
-args output_dir
-cd "`output_dir'"
+| To check | Without Guard | With Guard |
+| --- | --- | --- |
+| Which regressors are in model (4) | Expand `spec4`, which is built from `spec3`, `spec2`, and `spec1`, then find where `` `spec`model'' `` runs, about 60 lines and three loops further down | Read the fourth `regress` line |
+| Where a coefficient cell comes from | A position in a term list, row arithmetic, `colnumb(e(b))`, then `putexcel` at the computed address | `etable` reads the stored models |
+| Which columns have fixed effects | A Yes/No label set by column number: ``cond(`model' == 5, "Yes", "No")`` | Read from each model: is `1b.industry` in `e(b)`? |
+| What the log shows | 30 commands run under `quietly`, including the model saves and the `lincom` behind the figure | Every command prints |
 
-* Keep one complete, positive-wage and positive-hours sample for every model.
-sysuse nlsw88, clear
-count
-local n_original = r(N)
-keep if !missing(wage, hours, age, grade, ttl_exp, tenure, union) ///
-    & wage > 0 & hours > 0
-generate double ln_wage = ln(wage)
-label variable ln_wage "Natural log of hourly wage"
-order wage ln_wage hours age grade ttl_exp tenure union
-count
-local n_analysis = r(N)
-display as text "Original observations: `n_original'"
-display as text "Common analysis observations: `n_analysis'"
-assert !missing(wage, ln_wage, hours, age, grade, ttl_exp, tenure, union)
-isid idcode
-summarize wage ln_wage hours age grade ttl_exp tenure union
-save "nlsw88_analysis.dta", replace
+### What is model (4)?
 
-* Record the derived variable and the input fields used to construct the sample.
-putexcel set "codebook.xlsx", replace
-putexcel A1=("Variable") B1=("Definition") C1=("Source") D1=("Unit") E1=("Missing-value treatment")
-putexcel A2=("wage") B2=("Hourly wage") C2=("Stata nlsw88.wage") D2=("US dollars per hour") E2=("Required observed and >0")
-putexcel A3=("ln_wage") B3=("Natural logarithm of wage") C3=("Generated as ln(wage) from nlsw88.wage") D3=("log US dollars per hour") E3=("Computed only after complete-case selection and wage>0; no missing values remain")
-putexcel A4=("hours") B4=("Hours worked per week") C4=("Stata nlsw88.hours") D4=("hours per week") E4=("Required observed and >0")
-putexcel A5=("age") B5=("Respondent age") C5=("Stata nlsw88.age") D5=("years") E5=("Required observed")
-putexcel A6=("grade") B6=("Highest grade completed") C6=("Stata nlsw88.grade") D6=("years of schooling") E6=("Required observed")
-putexcel A7=("ttl_exp") B7=("Total work experience") C7=("Stata nlsw88.ttl_exp") D7=("years") E7=("Required observed")
-putexcel A8=("tenure") B8=("Job tenure") C8=("Stata nlsw88.tenure") D8=("years") E8=("Required observed")
-putexcel A9=("union") B9=("Union membership") C9=("Stata nlsw88.union") D9=("indicator (0/1)") E9=("Required observed")
-putexcel A11=("Sample rule") B11=("Complete on all seven source variables, wage>0, hours>0")
-putexcel A12=("Original N") B12=(`n_original')
-putexcel A13=("Analysis N") B13=(`n_analysis')
-
-foreach outcome in wage ln_wage hours {
-    histogram `outcome', percent title("Distribution of `outcome'") ///
-        xtitle("`outcome'") ytitle("Percent") name(g_`outcome', replace)
-    graph export "`outcome'_distribution.pdf", replace
-    graph drop g_`outcome'
-
-    putexcel set "`outcome'_regression.xlsx", replace
-    putexcel A1=("Outcome: `outcome'")
-    putexcel A2=("Term") B2=("Model 1: age, grade") C2=("Model 2: age, grade, ttl_exp, tenure, union")
-    putexcel A3=("Coefficient followed by robust standard error")
-    putexcel A4=("age") A5=("Robust SE") A6=("grade") A7=("Robust SE")
-    putexcel A8=("ttl_exp") A9=("Robust SE") A10=("tenure") A11=("Robust SE")
-    putexcel A12=("union") A13=("Robust SE") A14=("Constant") A15=("Robust SE")
-    putexcel A16=("N") A17=("R-squared") A18=("Outcome mean in regression sample")
-
-    regress `outcome' age grade, vce(robust)
-    estimates save "`outcome'_m1.ster", replace
-    local model_n = e(N)
-    local model_r2 = e(r2)
-    quietly summarize `outcome' if e(sample)
-    local outcome_mean = r(mean)
-    putexcel B4=(_b[age]) B5=(_se[age]) B6=(_b[grade]) B7=(_se[grade])
-    putexcel B14=(_b[_cons]) B15=(_se[_cons])
-    putexcel B16=(`model_n') B17=(`model_r2') B18=(`outcome_mean')
-
-    regress `outcome' age grade ttl_exp tenure union, vce(robust)
-    estimates save "`outcome'_m2.ster", replace
-    local model_n = e(N)
-    local model_r2 = e(r2)
-    quietly summarize `outcome' if e(sample)
-    local outcome_mean = r(mean)
-    putexcel C4=(_b[age]) C5=(_se[age]) C6=(_b[grade]) C7=(_se[grade])
-    putexcel C8=(_b[ttl_exp]) C9=(_se[ttl_exp]) C10=(_b[tenure]) C11=(_se[tenure])
-    putexcel C12=(_b[union]) C13=(_se[union]) C14=(_b[_cons]) C15=(_se[_cons])
-    putexcel C16=(`model_n') C17=(`model_r2') C18=(`outcome_mean')
-}
-```
-
-### [With Guard](examples/independent-workflow/after.do): the table Stata already makes (63 lines)
+[Without Guard](examples/union-premium/before/main.do), each specification is built from the previous one, and the loop runs them by number:
 
 ```stata
-version 18.0
-clear all
-set more off
-capture log close _all
-args output_dir
-cd "`output_dir'"
-log using "run_details.log", text replace
+local spec1 "union"
+local spec2 "`spec1' age age_sq grade"
+local spec3 "`spec2' ttl_exp tenure tenure_sq"
+local spec4 "`spec3' ib1.race south smsa c_city"
+local spec5 "`spec4' i.industry i.occupation"
 
-* The same complete-case sample supports all three outcomes and both OLS specifications.
-sysuse nlsw88, clear
-describe wage hours age grade ttl_exp tenure union
-count
-keep if !missing(wage, hours, age, grade, ttl_exp, tenure, union) & wage > 0 & hours > 0
-count
-generate double ln_wage = ln(wage)
-label variable ln_wage "Natural log of hourly wage"
-assert !missing(ln_wage)
-save "nlsw88_analysis.dta", replace
-
-* Record the derived variable and its original Stata source in a five-column codebook.
-putexcel set "codebook.xlsx", sheet("Variables") replace open
-putexcel A1 = "varname"
-putexcel B1 = "Item"
-putexcel C1 = "Item Name"
-putexcel D1 = "format / unit"
-putexcel E1 = "note"
-putexcel A2 = "ln_wage"
-putexcel C2 = "Natural logarithm of hourly wage"
-putexcel D2 = "Natural log of wage's original hourly monetary unit"
-putexcel E2 = "Source: Stata sysuse nlsw88, wage. Generated as ln(wage) after retaining observations with nonmissing wage, hours, age, grade, ttl_exp, tenure and union, wage>0, hours>0. No missing ln_wage remains in the saved analysis data."
-putexcel A1:E1, bold font("Malgun Gothic", 11)
-putexcel A2:E2, font("Malgun Gothic", 10) txtwrap
-putexcel save
-* Set readable widths after Stata has written the five codebook fields.
-shell python -c "from openpyxl import load_workbook; p='codebook.xlsx'; w=load_workbook(p); s=w.active; s.column_dimensions['A'].width=17; s.column_dimensions['B'].width=12; s.column_dimensions['C'].width=38; s.column_dimensions['D'].width=55; s.column_dimensions['E'].width=95; s.row_dimensions[2].height=62; s.freeze_panes='A2'; w.save(p)"
-
-* Each outcome uses the identical saved sample; its mean is attached to each fitted model.
-foreach y in wage ln_wage hours {
-    regress `y' age grade, vce(robust)
-    quietly summarize `y' if e(sample), meanonly
-    local mean_y = r(mean)
-    estimates store `y'_short
-    estimates save "`y'_short.ster", replace
-
-    regress `y' age grade ttl_exp tenure union, vce(robust)
-    assert e(N) == _N
-    estimates store `y'_full
-    estimates save "`y'_full.ster", replace
-
-    etable, estimates(`y'_short `y'_full) column(estimates) ///
-        mstat(N, label("N")) mstat(r2, label("R-squared")) ///
-        mstat(mean_y=`mean_y', label("Outcome mean")) ///
-        title("`y': OLS with robust standard errors") ///
-        note("Common complete-case sample; standard errors in parentheses.") ///
-        export("table_`y'.xlsx", replace)
-
-    histogram `y', frequency bins(30) ///
-        title("Distribution of `y'") xtitle("`y'") ytitle("Number of observations") ///
-        xsize(8) ysize(5)
-    graph export "distribution_`y'.pdf", replace
-}
-
-log close
+local sample_if_main "1"
+local sample_if_married "married == 1"
+local sample_if_never_married "never_married == 1"
+local sample_if_college_grad "collgrad == 1"
 ```
 
-<sub>Both scripts in full, as published. [Task and run notes](examples/independent-workflow/README.md)</sub>
-
-Add a control to the left version and you renumber rows by hand in two columns. On the right you add it to the `regress` line. The numbers are the same: both picked the same 1,865 observations, and all six pairs of saved estimates matched in coefficients, robust SEs, N, and R² to 15 significant digits.
-
-**It holds at larger scale.** A second run with 3 outcomes × 2 samples × 3 specifications (18 regressions) showed the same pattern: controls listed in each `regress` line instead of numbered macros, Stata's own table exported with `putexcel A3=etable` instead of cell-by-cell writes, and all 18 estimate pairs matching. [Full before](examples/fresh-session-workflow/before.do) · [Full after](examples/fresh-session-workflow/after.do) · [Task and run notes](examples/fresh-session-workflow/README.md)
-
-These are two observed cases, not a guarantee about every generated script.
+> [!WARNING]
+> **⋮ 57 lines skipped! ⋮** Model (4) is defined above, but it runs only at line 115, inside three nested loops. In between come titles, the table row layout, and the outcome, sample, and model loops.
 
 <details>
-<summary>Run the examples yourself</summary>
-
-From the repository root in Stata. Both pairs use Stata's bundled data. The independent-workflow after script also calls `python` with `openpyxl` to set codebook column widths.
+<summary>Show the 57 skipped lines (58-114)</summary>
 
 ```stata
-local repo "`c(pwd)'"
-foreach d in tmp tmp/independent-before tmp/independent-after tmp/fresh-before tmp/fresh-after {
-    capture mkdir "`repo'/`d'"
-}
-do "`repo'/examples/independent-workflow/before.do" "`repo'/tmp/independent-before"
-do "`repo'/examples/independent-workflow/after.do" "`repo'/tmp/independent-after"
-do "`repo'/examples/fresh-session-workflow/before.do" "`repo'/tmp/fresh-before"
-do "`repo'/examples/fresh-session-workflow/after.do" "`repo'/tmp/fresh-after"
-cd "`repo'"
-```
+local sample_title_main "All women"
+local sample_title_married "Married women"
+local sample_title_never_married "Never-married women"
+local sample_title_college_grad "College graduates"
+local outcome_title_ln_wage "Log hourly wage"
+local outcome_title_hours "Hours worked"
+local figure_title_ln_wage "Union coefficient for log hourly wage"
+local figure_title_hours "Union coefficient for hours worked"
+local figure_ticks_ln_wage "0(0.05)0.30"
+local figure_ticks_hours "0(0.50)2.50"
 
-Execution was checked with Stata 18. The published scripts differ from the originals only in output-path handling and, for the fresh-session after script, an English codebook; see each example's notes.
+local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
+local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
+local first_row 4
+local term_count : word count `terms'
+local industry_row = `first_row' + 2 * `term_count'
+local occupation_row = `industry_row' + 1
+local n_row = `industry_row' + 2
+local r2_row = `industry_row' + 3
+local mean_row = `industry_row' + 4
+
+frame create union_effects str8 outcome byte specification ///
+    double coefficient double ci_low double ci_high
+tempname b V
+
+foreach outcome in ln_wage hours {
+    local outcome_title "`outcome_title_`outcome''"
+
+    foreach sample in main married never_married college_grad {
+        local condition "`sample_if_`sample''"
+        local sample_title "`sample_title_`sample''"
+        quietly count if `condition'
+        local sample_n = r(N)
+
+        local workbook "output/tables/`outcome'_`sample'.xlsx"
+        putexcel set "`workbook'", sheet("OLS estimates") replace open
+        quietly putexcel A1:F1, merge
+        quietly putexcel A2:F2, merge
+        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
+        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
+        quietly putexcel A3 = ("Regressor")
+        quietly putexcel A3:F3, bold border(bottom, thin)
+
+        forvalues index = 1/`term_count' {
+            local row = `first_row' + 2 * (`index' - 1)
+            local label : word `index' of `row_labels'
+            quietly putexcel A`row' = ("`label'")
+        }
+        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
+            A`occupation_row' = ("Occupation fixed effects") ///
+            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
+            A`mean_row' = ("Outcome mean")
+        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
+
+        forvalues model = 1/5 {
+            local column : word `model' of B C D E F
+            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
+```
 
 </details>
 
+Line 115, where model (4) finally runs:
+
+```stata
+            regress `outcome' `spec`model'' if `condition', vce(robust)
+```
+
+[With Guard](examples/union-premium/after/estimate_models.do), each model is written where it runs, once the sample has been kept at the top of the loop (`keep if married == 1`):
+
+```stata
+        regress `outcome' union, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", replace
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
+            ib1.race south smsa c_city, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+
+        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
+            ib1.race south smsa c_city ib1.industry ib1.occupation, vce(robust)
+        estimates save "$ster_dir/`outcome'_`sample'.ster", append
+        assert e(N) == _N
+```
+
+### Where does each table cell come from?
+
+Without Guard, rows are laid out from a term list, and each coefficient is looked up in `e(b)` and written to a computed address:
+
+```stata
+local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
+local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
+local first_row 4
+local term_count : word count `terms'
+local industry_row = `first_row' + 2 * `term_count'
+local occupation_row = `industry_row' + 1
+local n_row = `industry_row' + 2
+local r2_row = `industry_row' + 3
+local mean_row = `industry_row' + 4
+```
+
+**⋮ 52 lines skipped! ⋮** (lines 78-129: workbook setup, row labels, the model loop, and the N, R², and mean cells)
+
+<details>
+<summary>Show the 52 skipped lines (78-129)</summary>
+
+```stata
+frame create union_effects str8 outcome byte specification ///
+    double coefficient double ci_low double ci_high
+tempname b V
+
+foreach outcome in ln_wage hours {
+    local outcome_title "`outcome_title_`outcome''"
+
+    foreach sample in main married never_married college_grad {
+        local condition "`sample_if_`sample''"
+        local sample_title "`sample_title_`sample''"
+        quietly count if `condition'
+        local sample_n = r(N)
+
+        local workbook "output/tables/`outcome'_`sample'.xlsx"
+        putexcel set "`workbook'", sheet("OLS estimates") replace open
+        quietly putexcel A1:F1, merge
+        quietly putexcel A2:F2, merge
+        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
+        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
+        quietly putexcel A3 = ("Regressor")
+        quietly putexcel A3:F3, bold border(bottom, thin)
+
+        forvalues index = 1/`term_count' {
+            local row = `first_row' + 2 * (`index' - 1)
+            local label : word `index' of `row_labels'
+            quietly putexcel A`row' = ("`label'")
+        }
+        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
+            A`occupation_row' = ("Occupation fixed effects") ///
+            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
+            A`mean_row' = ("Outcome mean")
+        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
+
+        forvalues model = 1/5 {
+            local column : word `model' of B C D E F
+            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
+            regress `outcome' `spec`model'' if `condition', vce(robust)
+            assert e(sample) == (`condition')
+            assert e(N) == `sample_n'
+            quietly estimates save "output/estimates/`outcome'_`sample'_`model'.ster", replace
+
+            quietly summarize `outcome' if e(sample), meanonly
+            local outcome_mean = r(mean)
+            local fixed_effects = cond(`model' == 5, "Yes", "No")
+            quietly putexcel `column'3 = ("(`model')"), hcenter
+            quietly putexcel `column'`industry_row' = ("`fixed_effects'") ///
+                `column'`occupation_row' = ("`fixed_effects'"), hcenter
+            quietly putexcel `column'`n_row' = (e(N)), nformat("#,##0")
+            quietly putexcel `column'`r2_row' = (e(r2)) ///
+                `column'`mean_row' = (`outcome_mean'), nformat("0.000")
+```
+
+</details>
+
+```stata
+            matrix `b' = e(b)
+            matrix `V' = e(V)
+            forvalues index = 1/`term_count' {
+                local term : word `index' of `terms'
+                local position = colnumb(`b', "`term'")
+                if `position' < . {
+                    local row = `first_row' + 2 * (`index' - 1)
+                    local se_row = `row' + 1
+                    quietly putexcel `column'`row' = (`b'[1, `position']), nformat("0.0000")
+                    quietly putexcel `column'`se_row' = (sqrt(`V'[`position', `position'])), ///
+                        nformat("(0.0000)") italic
+                }
+            }
+```
+
+With Guard, Stata builds the table from the five stored models, and the fixed-effect rows are read from the estimates:
+
+```stata
+        etable, estimates(spec1 spec2 spec3 spec4 spec5) column(index)                 ///
+            keep(union age age_sq grade ttl_exp tenure tenure_sq                       ///
+                2.race 3.race south smsa c_city _cons)                                 ///
+            cstat(_r_b, nformat(%9.4f)) cstat(_r_se, nformat(%9.4f))                   ///
+            mstat(industry_fe = !missing(colnumb(e(b), "1b.industry")),                ///
+                label("Industry fixed effects") nformat(%1.0f))                        ///
+            mstat(occupation_fe = !missing(colnumb(e(b), "1b.occupation")),            ///
+                label("Occupation fixed effects") nformat(%1.0f))                      ///
+            mstat(N) mstat(r2, nformat(%6.3f))                                         ///
+            mstat(outcome_mean = `outcome_mean', label("Outcome mean") nformat(%9.3f)) ///
+            title("`outcome_label' for `sample_label'")                                ///
+            note("Heteroskedasticity-robust standard errors in parentheses.")          ///
+            note("The race reference is White. Fixed effects use 1 for included.")     ///
+            export("$table_dir/`outcome'_`sample'.xlsx", replace)
+```
+
+**What it costs.** Writing every model out means more places to edit: when the second request added tenure squared to specifications 3 to 5, the version without Guard changed one macro and the Guard version changed three `regress` lines. Guard takes that trade so that each column's specification can be read where it runs. The Guard version is not polished either: it reloads the five saved models before `etable`, where storing each one as it is fitted would do.
+
+<sub>Both versions in full, unchanged: [without Guard](examples/union-premium/before/main.do) · [with Guard](examples/union-premium/after/main.do) ([data preparation](examples/union-premium/after/prepare_data.do), [estimation and tables](examples/union-premium/after/estimate_models.do), [figure](examples/union-premium/after/plot_union.do)). [Task and run notes](examples/union-premium/README.md)</sub>
+
+This is one observed pair, not a guarantee about every generated script.
+
+<details>
+<summary>Run the example yourself</summary>
+
+Copy `examples/union-premium/before` or `examples/union-premium/after` to any folder, start Stata there, and run `do main.do`. Each version writes its data, estimates, tables, and figures into subfolders of that folder. Only Stata's bundled data and built-in commands are used; execution was checked with Stata 18 MP.
+
+</details>
 ## Every edit comes back as a diff, checked line by line
 
 When the agent edits a `.do` file, a `Stop` hook reads the lines it changed before the reply reaches you. It does not judge your research; it points at code a careful coauthor would not leave behind. Here the agent's first draft of an event-study loop moved the fixed effects into `$main_fe`, wrapped the regression in `quietly`, computed the same stored-estimate name in two loops, kept the estimates only in memory, and left the `///` markers ragged. This is what the hook sent back, unedited except for shortened paths:
@@ -326,7 +346,7 @@ And this is the final reply: a diff of exactly what changed, its line count, and
 
 event_study.do: +6 -8 (net -2)
 
-> 수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다. (event_study.do 1-13행)
+> Read the edited regions and related definitions and checked for duplicate implementations. (event_study.do 1-13)
 
 Run on the fixed file, the hook returns nothing. Both outputs above come from running the shipped hooks on this short example; the aligner changed only the spaces before `///`. The hook reports only lines edited in the current turn, so old code you did not touch stays quiet.
 
@@ -385,7 +405,7 @@ The skill tells the agent what to do, the hooks check that it did, and an indepe
 | 🔍 **Edited-region review** | After the final edit, the agent rereads the whole file (300 lines or fewer) or each changed region with 50 lines on either side, plus where the macros and variables used there are defined. It looks for code that already does the same work, such as a new global for what an existing global holds or a second `collapse`, and ends with a line listing the ranges it read. If that line is missing, a `Stop` hook sends it back for one more pass. [Details](plugins/stata-research-guard/README.md#설치와-개발) |
 | 🔁 **Line-level checks** | On lines edited in the turn, `hooks/stata-repeats.cjs` flags values computed twice, repeated command runs, retyped or renamed outcome lists, `if` lookups of group membership, `quietly`, fixed effects or clustering moved into globals, models kept for tables or figures without `estimates save`, saved models copied into `e(b)`/`e(V)` matrices, macros named from a loop item, samples chosen inside `use`, `merge m:m`, `keep if _merge == 3`, package probes, and loops or `if` blocks nested too deep. `hooks/stata-align.cjs` lines up `///` markers by changing only the spaces before them. Options that legitimately repeat across commands are left alone. [See it in action](#every-edit-comes-back-as-a-diff-checked-line-by-line) |
 | 🏷️ **Named globals, reused throughout (house style)** | Each outcome group gets one `global` named for what it holds (`$employment`, `$pay`, `$financial`), defined once at the top and reused wherever the group is estimated, summarized, plotted, or tabulated, so the name tells you what is inside without scrolling up. The arguments that build the model and the output (controls, `absorb()` fixed effects, `vce()`, sample conditions, `keep()` ranges, axis options) stay written in each command, so reading `reghdfe` or `coefplot` shows the core implementation. Locals are kept for loop iterators, per-iteration values, tempfiles, and saved returned results. This is the author's preference; change it to your taste in the `Globals for outcome groups` and `Keep what a command does inside the command` rules of [general-rules.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md) and the matching examples in [SKILL.md](plugins/stata-research-guard/skills/stata-replication-workflow/SKILL.md) and [code-examples.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/code-examples.md). |
-| 🧾 **Diffs you can check** | Each reply shows file-by-file before/after diffs for maintained `.do` files. Edits of 200+ changed lines or whole-workflow overhauls state the omission on a `diff 생략:` line and link the changes instead. Each diff carries its `+added -removed (net N)` line count; hooks track the edits so a missing diff or a wrong count gets flagged. |
+| 🧾 **Diffs you can check** | Each reply shows file-by-file before/after diffs for maintained `.do` files. Edits of 200+ changed lines or whole-workflow overhauls state the omission on a `diff omitted:` line and link the changes instead. Each diff carries its `+added -removed (net N)` line count; hooks track the edits so a missing diff or a wrong count gets flagged. |
 | 📚 **Guard MCP: real command evidence** | `get_stata_command_evidence` returns Stata-rendered official and maintainer help, expanded Stata 18 manual entries, and original code blocks from published papers, so options and stored results come from the source, not from memory. |
 | 🗂️ **Project layouts from AEA replication packages** | When you start or restructure a whole project, the agent offers two or three of four layouts drawn from AEA replication packages (numbered stages, build/analysis, one file per exhibit, nested masters), recommends one, and lets you choose before creating files. |
 | 🧑‍🔬 **Independent peer review** | `stata-peer-audit` reads your code and results in a separate, read-only context, like a colleague, and returns concrete file/line findings without editing anything. |
@@ -481,6 +501,58 @@ For research tables, the agent chooses a documented table/export interface that 
 
 </details>
 
+## Install in one minute
+
+You need Node.js and one of the hosts below. All three use the bundle in `plugins/stata-research-guard`.
+
+**Claude Code**
+
+```powershell
+claude plugin marketplace add Plokies-2-2/stata-research-guard
+claude plugin install stata-research-guard@stata-research-guard-team
+```
+
+Inside a session, `/plugin marketplace add Plokies-2-2/stata-research-guard` and `/plugin install stata-research-guard@stata-research-guard-team` do the same.
+
+**Codex** (in PowerShell)
+
+```powershell
+codex plugin marketplace add Plokies-2-2/stata-research-guard --ref main
+codex plugin add stata-research-guard@stata-research-guard-team
+```
+
+**Google Antigravity**
+
+```powershell
+git clone https://github.com/Plokies-2-2/stata-research-guard.git
+cd stata-research-guard
+agy plugin install ./plugins/stata-research-guard
+```
+
+The Antigravity build includes both Stata skills, the command-help MCP server, and hooks that track edits to maintained `.do` files. [Antigravity plugin installation](https://antigravity.google/docs/marketplace?tab=cli#install-from-your-shell-agy-plugin)
+
+**Check it works:** start a new chat and ask for the official help for `regress` through `get_stata_command_evidence`. A help response means the Guard MCP server is connected; a successful install alone does not show that.
+
+<details>
+<summary>Codex: paths, hook trust, and troubleshooting</summary>
+
+On Windows, run installation in a regular PowerShell terminal. Use Codex's default user directory (`%USERPROFILE%\.codex`); if you set `CODEX_HOME` separately, choose a short local path outside synced folders to avoid cache-activation and path-length errors. These commands follow the [official Codex CLI documentation](https://learn.chatgpt.com/docs/developer-commands#codex-plugin-marketplace).
+
+To enable the review and diff reminders, review and trust the plugin's `PreToolUse`, `PostToolUse`, and `Stop` hooks in **Settings → Hooks** or with `/hooks` in the CLI. Trust them again after every plugin update: Codex does not warn when the hook files change, it skips them until they are trusted again. If an edit brings no hook reminder, the agent says so and runs the checks itself. The `PreToolUse` entry is used by Claude Code; in Codex it returns nothing. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+After updating the plugin, refresh Codex and call the tool in a new task. If the connection still fails, inspect app startup logs and retry after a restart.
+
+</details>
+
+<details>
+<summary>Claude Code: MCP launch and hooks</summary>
+
+The Claude Code manifest (`.claude-plugin/plugin.json`) starts the MCP server with `node` directly; set `STATA_PATH` if live help should use a specific Stata executable. The hooks detect maintained `.do` changes made with `Edit`, `Write`, and `MultiEdit`, and `.do` files rewritten by `Bash` or `PowerShell` commands (by comparing modification times before and after). Hook state is kept in the plugin data directory. [Claude Code plugins](https://code.claude.com/docs/en/plugins)
+
+</details>
+
+**Stata:** running analyses and live help use your own Stata installation (developed with Stata 18). No particular Stata integration is required: the agent uses whatever route is available, such as an existing runner, Stata batch mode, or official Python integration. With no route at all, it can still write and review code and will say what it could not run. Installation and the MCP launcher are checked on Windows; macOS is not verified yet.
+
 ## Documentation
 
 | Goal | Read |
@@ -511,7 +583,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Version 0.6.0 passed all 107 Node.js tests and verification of the 357-file plugin bundle.
+Version 0.6.0 passed all 108 Node.js tests and verification of the 357-file plugin bundle.
 
 These check tool calls, source delivery, and bundle structure. They do not run Stata or score research tables; judge readability and validity by reading actual code, logs, tables, and figures.
 

@@ -90,6 +90,10 @@ function repeatedGroups(lines) {
   return kept;
 }
 
+// Saving, storing or checking the model just fitted; the rules ask for this after every model,
+// so the same lines after different models are not a repeat.
+const postEstimation = /^(?:est(?:imates)?\s+(?:save|sto(?:re)?)\b|eststo\b|estadd\b|assert\b.*\be\(\w+\))/;
+
 // Two or more consecutive commands written again elsewhere in the same order.
 function repeatedRuns(lines) {
   const runs = [];
@@ -100,6 +104,7 @@ function repeatedRuns(lines) {
       let length = 1;
       while (i + length < j && j + length < lines.length && same(i + length, j + length)) length += 1;
       if (length < 2) continue;
+      if (lines.slice(i, i + length).every(({ text }) => postEstimation.test(text))) continue;
       runs.push({ kind: "repeated commands", text: lines[i].text,
         lines: [lines[i].line, lines[j].line], spans: [[lines[i].line, lines[i + length - 1].line], [lines[j].line, lines[j + length - 1].line]] });
     }

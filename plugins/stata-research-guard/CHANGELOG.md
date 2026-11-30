@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 build 2026113002 (2026-11-30)
+
+Builds are `0.6.0+codex.2026113002` for Codex, `0.6.0+claude.2026113002` for Claude Code, and `0.6.0+gemini.2026113002` for Google Antigravity.
+
+- The review line and the diff-omission line follow the language of the reply. The Stop hook accepts any review line that ends with the ranges read in parentheses, starting with a `.do` file (`(model.do 1-60, controls definition 3-5)`), and any omission line that starts with `diff`, a word and a colon (`diff omitted:`). The earlier Korean sentences and `diff 생략:` still count.
+- When the Stop hook blocks, it asks for the whole final reply to be written again. The reply after a block is not checked again and replaces the earlier one, so it must still list every changed `.do` file's diff and line count, not only the fixes made after the block.
+- Saving and checking each fitted model (`estimates save`, `estimates store`, `eststo`, `estadd`, and `assert` on `e()` results) is no longer reported as a repeated command run.
+
 ## 0.6.0 (2026-11-29)
 
 Builds are `0.6.0+codex.2026112902` for Codex, `0.6.0+claude.2026112902` for Claude Code, and `0.6.0+gemini.2026112902` for Google Antigravity.
