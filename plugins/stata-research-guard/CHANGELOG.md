@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 build 2026113003 (2026-11-30)
+
+Builds are `0.6.0+codex.2026113003` for Codex, `0.6.0+claude.2026113003` for Claude Code, and `0.6.0+gemini.2026113003` for Google Antigravity.
+
+- Fix shell calls blocked by the Antigravity `PreToolUse` hook. Antigravity handles tool permissions directly. The plugin tracks `.do` edits after tools run and requests a final review at `Stop`.
+
 ## 0.6.0 build 2026113002 (2026-11-30)
 
 Builds are `0.6.0+codex.2026113002` for Codex, `0.6.0+claude.2026113002` for Claude Code, and `0.6.0+gemini.2026113002` for Google Antigravity.
@@ -27,14 +33,14 @@ Codex build `0.5.1+codex.2026112709`, Claude Code build `0.5.1+claude.2026112709
 - `stata-peer-audit` runs the detector and the aligner check on the whole files under review, so a request to clean up, polish or refactor a whole `.do` file, which now starts with one peer review, also covers code older than the current edit. Its loop guidance now follows the outcome-group global rule, and it reads the dirty-code patterns in `after-editing.md` and, for figures and tables, `descriptive-outputs.md`.
 - SKILL.md: when a `.do` edit made with `apply_patch`, `Edit` or `Write` brings no hook reminder, the model tells the user the hooks did not run, asks them to trust the hooks again, and runs the detector and aligner itself. It skips files with `#delimit`, code with tabs, comment lines and `/* */` blocks, and `///` inside strings. The Stop hook names the exact command when an edited command is not aligned.
 - In Codex, the Stop hook also finds `.do` files rewritten by shell or Code Mode commands: when a tool call in the turn names a `.do` file, it checks modification times since the turn started.
-- General rules, SKILL.md and code examples: each outcome group gets one `global` with a short name for its contents (`$employment`, `$financial`), defined in one block at the top and used wherever the group is estimated, summarized, plotted or tabulated, so its name tells the reader what it holds. Model and output arguments (controls, `absorb()`, `vce()`, sample conditions, `keep()`, `relocate()`, axis options) stay written in each command, and the detector does not report them. Locals stay for iterators, per-iteration values, tempfiles and kept returned results. Numbered, generic or figure-only group names and locals that copy a global are listed as dirty code. The detector also reports a macro that only holds another macro.
+- General rules, SKILL.md and code examples: each outcome group gets one `global` with a short name for its contents, defined in one block at the top and used wherever the group is estimated, summarized, plotted or tabulated, so its name tells the reader what it holds. Model and output arguments (controls, `absorb()`, `vce()`, sample conditions, `keep()`, `relocate()`, axis options) stay written in each command, and the detector does not report them. Locals stay for iterators, per-iteration values, tempfiles and kept returned results. Numbered, generic or figure-only group names and locals that copy a global are listed as dirty code. The detector also reports a macro that only holds another macro.
 - SKILL.md dirty-code examples: hand-built axis tick spacing is replaced by `yscale(range())` with `ylabel(#5)`.
 - General rules: every model whose results feed a maintained table or figure is saved with `estimates save` right after it is fitted, into the project's existing estimates folder (a `$ster_dir`-style global, an existing `ster` or `estimates` folder, or what the project names), or a new `ster` folder beside the other outputs; `estimates store` alone keeps results only for the run. In a file that keeps models for output (`estimates store`, `eststo`, `esttab`, `estout`, `outreg2`, `coefplot`, `etable`, `collect`), the detector reports each fitted model with no `estimates save` before the next model is fitted; a save after `estimates restore`, as in a closing loop that saves every stored model, covers all of them.
 - General rules: tables and figures read saved models back with `estimates use` instead of keeping them with `estimates store` after fitting; one model per figure is plotted as the active result, and only an output that combines several models loads each and stores it under its specification name right before that output. Saved models are never rebuilt as `e(b)`/`e(V)` matrices. Output files take the variable name, with folders separating kinds of output, and group globals hold only variables some output uses.
 - General rules: load a dataset whole and select with `keep if` and `keep` on the next lines. Comments name nothing a new reader cannot know (data versions, folder nicknames, draft names), skip cosmetic settings, and the path block sits under a `YOUR PATH HERE` banner with one global per folder.
 - The detector also reports `use ... if ... using`, macros named from a loop item (`` local min_`y' ``), and `e(b)`/`e(V)` copied into matrices. Findings of the same forbidden pattern are listed once with all their lines.
 - Each `.do` diff in the final reply carries its line count as `file.do: +added -removed (net N)`. The Stop hook counts the turn's `apply_patch`, `Edit` and `Write` changes per file and asks for the line, with the right numbers, when it is missing or wrong.
-- Claude Code shell edits: a Git Bash path such as `/cC:/analysis/project` is read as `C:/analysis/project`, and a `.do` file a command names is also looked up in the folders the command changes into, so a script that edits a `.do` file outside the session folder is found. A file edited by shell has an unknown line count, and the hook no longer asks for a count taken from the `Edit` calls alone.
+- Claude Code shell edits: a Git Bash path such as `/c/Users/...` is read as `C:/Users/...`, and a `.do` file a command names is also looked up in the folders the command changes into, so a script that edits a `.do` file outside the session folder is found. A file edited by shell has an unknown line count, and the hook no longer asks for a count taken from the `Edit` calls alone.
 - Shell edits are measured, not guessed: before a shell command that names a `.do` file, the hook saves the text of the `.do` files it names and of the `.do` files in cwd and the folders it names (Codex keeps the text from before the turn's first such command; the PreToolUse matcher now includes `exec_command` and `exec`). After the command it compares the saved text with the file, so a shell edit reports only findings on the lines it changed and an exact line count. A file with no saved text is still checked as a whole.
 - SKILL.md: change maintained `.do` content with `apply_patch` or `Edit`; use a shell script only for a mechanical change across a file and say so in the reply.
 - General rules: plan for name limits (27 characters for `estimates store`, 31 for locals). Store models under the outcome name without a prefix, and for names over 27 characters skip `estimates store` and plot the saved `.ster` with `estimates use` and `coefplot .`.
@@ -55,7 +61,7 @@ Codex build `0.5.1+codex.2026112709`, Claude Code build `0.5.1+claude.2026112709
 - Shorten the tool description and parameter text, and the hook reminders. The edited-region review procedure now lives once in `stata-replication-workflow`.
 - In Claude Code, time shell commands only when they name a `.do` file, so ordinary commands skip the folder scan.
 - Describe the independent-review subagent without a Codex-specific option.
-- Widen the edited-region review: besides the 50 lines around each change, read where the macros, variables, and saved data it uses are defined. Add grouped Stata examples of dirty code drawn from user corrections and common Stata advice: rebuilding what exists, needless branching, unused machinery, mixed stages, and manual work Stata already does.
+- Widen the edited-region review: besides the 50 lines around each change, read where the macros, variables, and saved data it uses are defined. Add grouped Stata examples of rebuilding what exists, needless branching, unused machinery, mixed stages, and manual work Stata already does.
 - The review confirmation now lists the line ranges read, and the Stop hook asks again when they are missing.
 - Omit diffs from 200 changed `.do` lines (was 100). A reply that states `diff 생략:` is not asked for diff blocks.
 - Trim repeated wording from the general rules and command evidence.
@@ -88,7 +94,7 @@ Codex build `0.5.0+codex.2026112501`, Claude Code build `0.5.0+claude.2026112501
 ## 0.4.0+codex.2026111701 — 2026-11-17
 
 - Show file-by-file before/after diffs for small text edits. Omit them explicitly for changes totaling 100 or more added/deleted lines or workflow overhauls; explain the reason and link the changed files. Honor explicit full-diff requests and describe generated outputs separately.
-- Add dedicated minimal codebook guidance based on the five-column variable dictionary. Require a creation question before a project's first research run when codebook context is absent, honor prior decisions, allow blank fields and restrict notes to essential definitions. Use plain Excel formatting without blue Office-style headers or decorative table themes; align workflow, peer and command references.
+- Add dedicated guidance for a five-column codebook. Require a creation question before a project's first research run when codebook context is absent, honor prior decisions, allow blank fields and restrict notes to essential definitions. Use plain Excel formatting without blue Office-style headers or decorative table themes; align workflow, peer and command references.
 
 ## 0.4.0+codex.2026110102 — 2026-11-01
 
@@ -171,7 +177,7 @@ Codex build `0.5.0+codex.2026112501`, Claude Code build `0.5.0+claude.2026112501
 - Repair 47 original excerpt boundaries and 60 profiles without rewriting the source papers. Keep research-specific and legacy uses explicitly limited.
 - Preserve five original problematic examples and provide separately labeled editorial adaptations with changes and assumptions. Add a conditional migration-moment illustration; original paper logs remain original-run evidence.
 - Record paper-code licenses and authors for 34 packages, preserve five original MIT/BSD notices, and deliver applicable license information with selected paper code. Keep the non-paper legacy formatter snapshot out of paper-source navigation without deleting it.
-- Check original/adapted source and license-notice transport, and observe the changed returned-result and failure-handling interfaces in a separate small Stata session. No original paper or example workflow was rerun; public redistribution rights for Stata manuals/help are outside this paper-code check.
+- Check original/adapted source and license-notice transport, and observe the changed returned-result and failure-handling interfaces in a separate small Stata session. No original paper or end-to-end research workflow was rerun; public redistribution rights for Stata manuals/help are outside this paper-code check.
 
 ## 0.4.0 — 2026-09-07
 
@@ -226,11 +232,11 @@ Codex build `0.5.0+codex.2026112501`, Claude Code build `0.5.0+claude.2026112501
 - Added reviewed original-boundary maps and automatic intact foundation sections; retained whole source units when a current reviewed internal map is unavailable.
 - Kept raw source text unchanged and added transport checks for full coverage, required-section delivery, stale maps, and live-source navigation. These checks do not judge section semantics or research quality.
 
-## 2026-09-05 — feedback from the workflow research run
+## 2026-09-05 — postfile help resolution
 
-- Resolved `postfile`, `postclose`, and `postutil` to their documented official `post` help topic while retaining the requested command labels. An actual research task had incorrectly received unavailable help for `postfile`.
+- Resolved `postfile`, `postclose`, and `postutil` to their documented official `post` help topic while retaining the requested command labels.
 - Clarified that an absent exact help filename is not itself evidence that a command lacks documented syntax; follow an identified official topic cross-reference before stopping the affected branch.
-- Added one focused alias/source-delivery test. The next research refactoring run remains a separate user-controlled task.
+- Added one focused alias/source-delivery test.
 
 ## 2026-09-05 — direct research flow and original-source navigation
 

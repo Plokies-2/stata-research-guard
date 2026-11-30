@@ -39,43 +39,44 @@ The loop iterator remains useful. Copying both model blocks once per outcome wou
 
 ## Name each outcome group once and reuse it everywhere
 
-Suppose an event study estimates board, financial and employment outcomes, summarizes them in 2019, and plots each estimate. The prepared panel is loaded.
+In this synthetic example, some sensors are assigned to a calibration after week 3. The analysis summarizes accuracy and operation measures in week 3, saves a model for each outcome, and plots the three accuracy outcomes. The prepared sensor-week panel is loaded, and the estimates and figure directories exist.
 
-**Harder to follow:** the same members are retyped for each use, and the figure step keeps its own names for parts of the groups.
+The first version repeats the outcome list and defines the accuracy outcomes again for the plots.
 
 ```stata
-summarize trip_minutes late_minutes parcel_count emp ln_emp if year == 2019
-foreach y in trip_minutes late_minutes parcel_count emp ln_emp {
-    reghdfe `y' ib4.cycle##i.pilot, absorb(firm year industry#year) vce(cluster firm)
-    estimates store m_`y'
+summarize temp_error pressure_error flow_error battery_pct uptime_pct if week == 3
+foreach y in temp_error pressure_error flow_error battery_pct uptime_pct {
+    reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
+    estimates save "$ster_dir/calibration/`y'.ster", replace
 }
-local axis_returns "trip_minutes late_minutes"
-local axis_emp "emp ln_emp"
-foreach y of local axis_returns {
-    coefplot m_`y', keep(2017.year#1.treated 2018.year#1.treated 2020.year#1.treated)
+local plot_outcomes "temp_error pressure_error flow_error"
+foreach y of local plot_outcomes {
+    estimates use "$ster_dir/calibration/`y'.ster"
+    coefplot ., keep(1.week#1.assigned 2.week#1.assigned 4.week#1.assigned 5.week#1.assigned)
+    graph export "$output_dir/figure/calibration/`y'.pdf", replace
 }
 ```
 
-**Easier to follow:** one block names the outcome groups; every later step reads them by name, so `$financial` says what is estimated, summarized or plotted without scrolling up. The fixed effects, clustering and the exported coefficient range stay in the commands that use them.
+In the second version, a researcher can add an accuracy outcome once. The summary, estimation and figures all pick it up. The fixed effects, clustering and plotted coefficients remain visible in the commands that use them.
 
 ```stata
-global financial "trip_minutes late_minutes parcel_count"
-global employment "emp ln_emp"
-global outcomes "$financial $employment"
+global accuracy "temp_error pressure_error flow_error"
+global operation "battery_pct uptime_pct"
+global outcomes "$accuracy $operation"
 
-summarize $outcomes if year == 2019
+summarize $outcomes if week == 3
 foreach y of global outcomes {
-    reghdfe `y' ib4.cycle##i.pilot, absorb(firm year industry#year) vce(cluster firm)
-    estimates save "$ster_dir/event/`y'.ster", replace
+    reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
+    estimates save "$ster_dir/calibration/`y'.ster", replace
 }
-foreach y of global financial {
-    estimates use "$ster_dir/event/`y'.ster"
-    coefplot ., keep(2017.year#1.treated 2018.year#1.treated 2020.year#1.treated)
-    graph export "$output_dir/figure/event/`y'.pdf", replace
+foreach y of global accuracy {
+    estimates use "$ster_dir/calibration/`y'.ster"
+    coefplot ., keep(1.week#1.assigned 2.week#1.assigned 4.week#1.assigned 5.week#1.assigned)
+    graph export "$output_dir/figure/calibration/`y'.pdf", replace
 }
 ```
 
-Moving `absorb()` into `$main_fe` or the `keep()` list into `$event_terms` would shorten the lines but make the reader leave the command to learn the specification and the plotted range. Each model is saved right after it is fitted and read back by the figure, so the figure can be redrawn without re-estimating, and the outcome name serves as both file name and figure name without a second name to look up. `y` stays a local because it only lives inside its loop. A group used for a shared y-axis is the same `$financial`, not a second macro. When one figure genuinely needs a different subset, name that subset for its contents and build it from the existing globals.
+The reader can see the model's fixed effects in `absorb()` and the plotted range in `keep()`. The figure reloads the saved model so it can be redrawn without re-estimating. The outcome name also identifies both the estimates file and the figure. The local `y` lives inside its loop. When a figure genuinely needs a different subset, name that subset for its contents and build it from the existing groups where possible.
 
 ## Use native predictions while preserving the requested sample
 
@@ -152,4 +153,4 @@ Stata grammar and returned-state behavior are supported by the bundled official 
 
 The presentation borrows the idea of a bounded comparison from [OpenCode's TypeScript guidance](https://github.com/anomalyco/opencode/blob/dev/AGENTS.md) and [ECC's Python patterns](https://github.com/affaan-m/ECC/blob/main/skills/python-patterns/SKILL.md). [Posit's R style skill](https://github.com/posit-dev/skills/blob/main/r-lib/r-tidyverse-style/SKILL.md) usefully separates style cleanup from behavior changes and preserves meaningful intermediates. All Stata snippets above were written for this reference; no foreign-language code or blanket restrictions on loops, helpers, or error handling were copied.
 
-For original research workflows, use [paper-workflow-reading.md](paper-workflow-reading.md). The public repository's [union-premium comparison](https://github.com/Plokies-2-2/stata-research-guard/tree/main/examples/union-premium) is a separate observed authoring case. Its scripts and execution account show concrete differences, not a universal improvement estimate or an answer template.
+For original research workflows, use [paper-workflow-reading.md](paper-workflow-reading.md). The public repository's [union-premium comparison](https://github.com/Plokies-2/stata-research-guard/tree/main/examples/union-premium) is a separate observed authoring case. Its scripts and execution account show concrete differences, not a universal improvement estimate or an answer template.

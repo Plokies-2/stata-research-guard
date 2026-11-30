@@ -1,6 +1,6 @@
 # Minimal Excel Codebook
 
-Read this reference before creating or updating a project codebook, regardless of the language used to change the data. Follow the user's existing workbook and explicit choices. Use the compact variable-list structure of `variable_dictionary.xlsx`; its incidental highlights are not a theme to copy.
+Use this guide to create or maintain the project's variable dictionary, whichever language changed the data. Follow the designated workbook and the researcher's choices. For a new workbook, the five columns below are sufficient.
 
 ## Establish whether a codebook is wanted
 
@@ -21,7 +21,7 @@ Use these five columns in this order unless the user requires another existing l
 | `format / unit` | Unit, identifier pattern or category coding needed to read the values. Leave blank when unnecessary. |
 | `note` | Only an essential formula, non-obvious source/merge distinction, or definition-changing treatment. Otherwise leave blank. |
 
-- One variable per row. A short topic heading and blank separator row may group related variables as in the reference. Start with the column header; do not add a cover, dashboard, introduction or sheet explaining how to read the codebook.
+- One variable per row. A short topic heading and blank separator row may group related variables. Start with the column header.
 - Keep source-variable rows as short as their name, item code, definition and unit allow. **Blank cells are valid. Do not fill every field or require a note for every variable.**
 - For a derived variable, give the shortest formula needed to reproduce its definition. Add a condition only when it changes the defined values, such as the denominator restriction, log domain, price base year or special missing-value treatment. Keep these facts; remove surrounding explanations and generic cautions. Do not repeat the definition and unit in the note.
 - Keep the scope to the relevant dataset's substantive variables. Do not list scratch variables, loop state or every intermediate representation. Reuse existing definitions; clarify a dataset/stage distinction only when the same name would otherwise be ambiguous.
@@ -29,13 +29,13 @@ Use these five columns in this order unless the user requires another existing l
 - Use actual code and source documentation. Leave unavailable source codes blank. Ask about a consequential unresolved definition rather than inventing one; a necessary unresolved point belongs once beside the affected definition, not in repeated disclaimers.
 - Update changed definitions and essential rename/removal notes in place. Preserve unrelated entries. Do not append a second dictionary, full variable inventory or revision log.
 
-Examples of the intended level of detail (illustrative definitions, not research specifications):
+These synthetic sensor variables illustrate the intended level of detail.
 
 | varname | Item | Item Name | format / unit | note |
 | --- | --- | --- | --- | --- |
-| station_id | | 관측소 식별자 | S001 | 합성 예시 |
-| reading_day | | 관측 일자 | 2026-01-01 | 일별 기록 |
-| avg_temp_c | | 평균 기온 | 18.4 | 섭씨 |
+| sensor_id | | 센서 식별자 | S000 | |
+| battery_pct | BATT_PCT | 배터리 잔량 | % | |
+| ln_uptime_hours | | 가동 시간의 로그 | 자연로그 | 가동 시간이 양수일 때 ln(uptime_hours). |
 
 ## Plain worksheet formatting
 

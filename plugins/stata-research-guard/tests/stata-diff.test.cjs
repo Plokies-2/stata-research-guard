@@ -76,10 +76,11 @@ test("Stop asks for a fresh local review even when the diff is already present",
   assert.equal(result.decision, "block");
   assert.ok(result.reason.includes(file));
   assert.match(result.reason, /300 lines or fewer/);
-  assert.match(result.reason, /stata-replication-workflow edited-region review/);
-  assert.match(result.reason, /supported command already does the same work/);
-  // The full procedure lives in the skill, so the hook text stays short.
-  assert.ok(result.reason.length < 1300);
+  const reviewInstructions = result.reason.split("\n\n").find((part) =>
+    part.startsWith("Run the stata-replication-workflow edited-region review"));
+  assert.match(reviewInstructions, /supported command already does the same work/);
+  // The full procedure lives in the skill, so the review instructions stay short.
+  assert.ok(reviewInstructions.length < 1300);
   assert.ok(result.reason.includes(reviewConfirmation));
   // The reply after a block is final, so it must report the whole turn again.
   assert.match(result.reason, /rewrite the whole final reply for the turn/);
@@ -297,11 +298,17 @@ test("Claude Code Stop checks a final reply sent only through a tool call", (t) 
   assert.deepEqual(finish(goodReply), {});
 });
 
-test("Claude Code shell commands that edit .do files through a wildcard in another folder are detected", (t) => {
-  const { dir, run } = claudeFixture(t);
-  // Outside the temp folder, whose name marks scratch work.
-  const other = fs.mkdtempSync(path.join(os.homedir(), "stata-diff-other-"));
+function externalDoDir(t) {
+  // Outside the system temp folder, whose name marks scratch work to the hook.
+  const root = process.env.STATA_GUARD_TEST_FIXTURE_ROOT || os.homedir();
+  const other = fs.mkdtempSync(path.join(root, "stata-diff-other-"));
   t.after(() => fs.rmSync(other, { recursive: true, force: true }));
+  return other;
+}
+
+test("Claude Code shell commands that edit .do files through a wildcard in another folder are detected", (t) => {
+  const { run } = claudeFixture(t);
+  const other = externalDoDir(t);
   const command = `Get-ChildItem "${other}" -Filter "1_*.do" | Add-Content -Value "* note"`;
   run({ hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command } });
   fs.writeFileSync(path.join(other, "1_cleaning.do"), "* note\n");
@@ -312,8 +319,7 @@ test("Claude Code shell commands that edit .do files through a wildcard in anoth
 
 test("a Git Bash cd into another folder finds the .do file a script names and counts its lines", { skip: process.platform !== "win32" }, (t) => {
   const { run } = claudeFixture(t);
-  const other = fs.mkdtempSync(path.join(os.homedir(), "stata-diff-other-"));
-  t.after(() => fs.rmSync(other, { recursive: true, force: true }));
+  const other = externalDoDir(t);
   const file = path.join(other, "calibrate.do");
   fs.writeFileSync(file, "regress y x\n* b\n");
   run({ hook_event_name: "PostToolUse", tool_name: "Edit",
@@ -480,17 +486,73 @@ test("Antigravity edit_file, write_file, and apply_edits track maintained .do fi
   // New file via write_file needs no diff, only review confirmation.
   const newDo = path.join(dir, "new_model.do");
   assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "write_file", args: { Path: newDo, Content: "* created\n" } } }), {});
-  assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: `Created new_model.do.\n\n${confirmedLine}` }), {});
+  const missingReview = run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Created new_model.do." });
+  assert.equal(missingReview.decision, "continue");
+  assert.ok(missingReview.reason.includes(newDo));
+  assert.doesNotMatch(missingReview.reason, /missing \.do file diffs/);
+  for (const toolCall of [
+    { name: "write_file", args: { Path: maintained, Content: "* overwritten\n", Overwrite: true } },
+    { name: "mcp_agy-fast_fast_apply_edits", args: { edits: [{ path: "model.do", hunks: [{ target: "* a", replacement: "* b" }] }] } },
+  ]) {
+    assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall }), {});
+    const result = run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Updated model.do." });
+    assert.equal(result.decision, "continue", toolCall.name);
+    assert.ok(result.reason.includes(maintained));
+    assert.match(result.reason, /missing \.do file diffs/);
+  }
 });
 
-test("Antigravity run_command PreToolUse/PostToolUse detects .do file modifications", (t) => {
-  const { dir, run } = antigravityFixture(t);
-  const file = path.join(dir, "model.do");
-  fs.writeFileSync(file, "regress y x\n* a\n");
-  assert.deepEqual(run({ hookEventName: "PreToolUse", toolCall: { name: "run_command", args: { CommandLine: "python fix.py model.do" } } }), {});
-  fs.writeFileSync(file, "regress y x\n* b\n");
-  assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "run_command", args: { CommandLine: "python fix.py model.do" } } }), {});
-  const blocked = run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Updated model.do." });
-  assert.equal(blocked.decision, "continue");
-  assert.ok(blocked.reason.includes(file));
+test("Antigravity ordinary shell calls have no post-hook decision or review state", (t) => {
+  const { dir, run, transcript } = antigravityFixture(t);
+  const calls = [
+    ...["python --version", "where.exe python", "xelatex"].map((CommandLine) => ({ name: "run_command", args: { CommandLine } })),
+    { name: "mcp_agy-fast_fast_run_checks", args: { commands: [{ command: "python --version" }] } },
+  ];
+  fs.writeFileSync(transcript, JSON.stringify({ type: "PLANNER_RESPONSE", step_index: 1,
+    created_at: new Date(Date.now() - 5000).toISOString(), tool_calls: calls }) + "\n");
+  fs.writeFileSync(path.join(dir, "model.do"), "* unrelated recent edit\n");
+  for (const [index, toolCall] of calls.entries()) {
+    assert.deepEqual(run({ hookEventName: "PostToolUse", stepIdx: index + 2, toolCall }), {});
+  }
+  assert.equal(fs.existsSync(path.join(dir, "data")), false);
+  assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Checked tool versions." }), {});
+});
+
+test("Antigravity shell post hooks track .do changes since the matching planner step", (t) => {
+  const { dir, run, transcript } = antigravityFixture(t);
+  const runDir = path.join(dir, "code");
+  fs.mkdirSync(runDir);
+  const changed = path.join(runDir, "model.do");
+  const unchanged = path.join(runDir, "read_only.do");
+  const calls = [
+    { name: "run_command", args: { Cwd: runDir, CommandLine: "python fix.py model.do read_only.do" } },
+    { name: "mcp_agy-fast_fast_run_checks", args: { cwd: dir, commands: [
+      { command: "python --version" }, { cwd: "code", command: "python fix.py model.do read_only.do" },
+    ] } },
+  ];
+  const since = new Date(Date.now() - 5000);
+  const old = new Date(since.getTime() - 60000);
+  fs.writeFileSync(unchanged, "* read-only model\n");
+  fs.utimesSync(unchanged, old, old);
+  const stop = () => run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Updated model.do." });
+
+  for (const toolCall of calls) {
+    fs.writeFileSync(transcript, [
+      { type: "PLANNER_RESPONSE", step_index: 1, created_at: old.toISOString(), tool_calls: [toolCall] },
+      { type: "PLANNER_RESPONSE", step_index: 4, created_at: since.toISOString(), tool_calls: [toolCall] },
+      { type: "GENERIC", step_index: 5, created_at: new Date().toISOString() },
+      { type: "PLANNER_RESPONSE", step_index: 6, created_at: new Date().toISOString() },
+    ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+    fs.writeFileSync(changed, "regress y x\n* updated\n");
+    fs.utimesSync(changed, since.getTime() / 1000 + 1, since.getTime() / 1000 + 1);
+    const post = { hookEventName: "PostToolUse", stepIdx: 5, toolCall };
+    assert.deepEqual(run({ ...post, error: "exit status 1" }), {});
+    assert.deepEqual(stop(), {});
+    assert.deepEqual(run(post), {});
+    const result = stop();
+    assert.equal(result.decision, "continue", toolCall.name);
+    assert.ok(result.reason.includes(changed));
+    assert.ok(!result.reason.includes(unchanged));
+    assert.deepEqual(stop(), {});
+  }
 });

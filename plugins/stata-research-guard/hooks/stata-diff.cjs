@@ -601,13 +601,46 @@ const antigravityEditTools = ["edit_file", "write_file", "mcp_agy-fast_fast_appl
 const antigravityShellTools = ["run_command", "mcp_agy-fast_fast_run_checks"];
 
 function antigravityShellCommands(name, args, cwd) {
-  if (name === "run_command") return [{ command: String(args?.CommandLine ?? ""), cwd }];
+  if (name === "run_command") {
+    const commandCwd = typeof args?.Cwd === "string" ? path.resolve(cwd, args.Cwd) : cwd;
+    return [{ command: String(args?.CommandLine ?? ""), cwd: commandCwd }];
+  }
   if (name === "mcp_agy-fast_fast_run_checks") {
-    const baseCwd = typeof args?.cwd === "string" && args.cwd ? args.cwd : cwd;
+    const baseCwd = typeof args?.cwd === "string" ? path.resolve(cwd, args.cwd) : cwd;
     return (Array.isArray(args?.commands) ? args.commands : []).map((item) => ({
       command: String(item?.command ?? ""),
-      cwd: typeof item?.cwd === "string" && item.cwd ? item.cwd : baseCwd,
+      cwd: typeof item?.cwd === "string" ? path.resolve(baseCwd, item.cwd) : baseCwd,
     }));
+  }
+  return [];
+}
+
+function antigravityShellChanges(event, toolName, args, cwd) {
+  const commands = antigravityShellCommands(toolName, args, cwd).filter(({ command }) => /\.do\b/i.test(command));
+  if (commands.length === 0 || !Number.isInteger(event.stepIdx) || typeof event.transcriptPath !== "string") return [];
+
+  // The planner recorded this call before it ran. Use that timestamp as the lower bound
+  // for file changes because this host's PreToolUse can affect tool permissions.
+  const lines = readOptionalFile(event.transcriptPath).split(/\r?\n/);
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    let entry;
+    try {
+      entry = JSON.parse(lines[index]);
+    } catch {
+      continue;
+    }
+    if (!Number.isInteger(entry?.step_index) || entry.step_index > event.stepIdx) continue;
+    if (entry.type === "USER_INPUT") break;
+    if (entry.type !== "PLANNER_RESPONSE") continue;
+    const since = Date.parse(entry.created_at);
+    if (!Number.isFinite(since) || !Array.isArray(entry.tool_calls) ||
+        !entry.tool_calls.some((call) => call?.name === toolName)) break;
+
+    const files = new Map();
+    for (const item of commands) {
+      for (const file of doFilesModifiedSince(since, item.cwd, item.command)) files.set(fileKey(file), file);
+    }
+    return [...files.values()].map((file) => shellChange(file));
   }
   return [];
 }
@@ -718,56 +751,19 @@ function handleAntigravity(event) {
   const dataDir = hookDataDir("PLUGIN_DATA", "CLAUDE_PLUGIN_DATA");
   const stateDir = path.join(dataDir, "stata-diff-turns");
   const turnFile = path.join(stateDir, createHash("sha256").update(event.conversationId).digest("hex"));
-  const startFile = `${turnFile}.shell-start`;
   const cwd = event.cwd || (Array.isArray(event.workspacePaths) && event.workspacePaths[0]) || process.cwd();
   const hookName = event.hookEventName;
   const toolCall = event.toolCall ?? {};
   const toolName = toolCall.name;
   const toolArgs = toolCall.args ?? {};
 
-  if (hookName === "PreToolUse") {
-    if (!antigravityShellTools.includes(toolName)) return {};
-    const commands = antigravityShellCommands(toolName, toolArgs, cwd).filter((item) => /\.do\b/i.test(item.command));
-    if (commands.length === 0) return {};
-    fs.mkdirSync(stateDir, { recursive: true });
-    const entries = commands.map((item) => ({
-      cwd: item.cwd,
-      command: item.command,
-      files: snapshotDoFiles(item.cwd, item.command),
-    }));
-    fs.writeFileSync(startFile, JSON.stringify({ since: Date.now(), entries }), "utf8");
-    return {};
-  }
-
   if (hookName === "PostToolUse") {
-    const isShell = antigravityShellTools.includes(toolName);
-    if (event.error) {
-      if (isShell) fs.rmSync(startFile, { force: true });
-      return {};
-    }
+    if (event.error) return {};
     let changes = [];
     if (antigravityEditTools.includes(toolName)) {
       changes = antigravityEditChanges(toolName, toolArgs, cwd);
-    } else if (isShell) {
-      let start = {};
-      try {
-        start = JSON.parse(readOptionalFile(startFile) || "{}");
-      } catch {}
-      fs.rmSync(startFile, { force: true });
-      if (start.since && Array.isArray(start.entries)) {
-        const seen = new Set();
-        for (const entry of start.entries) {
-          for (const file of doFilesModifiedSince(start.since - 2000, entry.cwd, entry.command)) {
-            const key = fileKey(file);
-            if (seen.has(key)) continue;
-            const change = shellChange(file, entry.files);
-            if (change) {
-              seen.add(key);
-              changes.push(change);
-            }
-          }
-        }
-      }
+    } else if (antigravityShellTools.includes(toolName)) {
+      changes = antigravityShellChanges(event, toolName, toolArgs, cwd);
     }
     changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
     if (changes.length === 0) return {};
@@ -778,7 +774,6 @@ function handleAntigravity(event) {
   if (hookName !== "Stop") return {};
   const remembered = rememberedChanges(turnFile);
   if (remembered.length) fs.rmSync(turnFile, { force: true });
-  fs.rmSync(startFile, { force: true });
   if (event.continuationActive || remembered.length === 0) return {};
   if (event.terminationReason && event.terminationReason !== "NO_TOOL_CALL") return {};
   const draft = lastAntigravityAssistantText(event);

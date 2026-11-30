@@ -28,7 +28,7 @@ Apply the general rules' defaults-first check, starting from what the consumer n
 
 ### Discoveries that should change the implementation
 
-- **Unit of observation.** A firm-level descriptive figure built from one row per disclosure gives firms with more disclosures more weight. Decide from the request and source whether that is intended; if the figure describes firms, fix the aggregation where the unit changes, otherwise keep it and make the interpretation clear. Do not merge distinct research objects into one common dataset.
+- **Unit of observation.** A figure built from one row per sensor reading gives sensors with more readings more weight. Decide from the request and source whether that is intended. If each sensor should have equal weight, aggregate to the sensor level first. If readings are the intended unit, label the figure accordingly. Keep distinct research objects in separate datasets when their inputs and definitions differ.
 - **Statistic ownership.** A row labeled as the regression-sample outcome mean may come from the full sample, a later model's sample, or an overwritten returned value. Keep a deliberate different population with its label; otherwise fix the producer/consumer handoff. If the exporter accepts the statistic, use that interface instead of rebuilding rows and strings.
 - **Hand-assembled plots.** Check what the plotting interface can take from stored results while keeping coefficient identity, uncertainty, omitted/base state and positions. Remove duplicated statistical calculations; keep a small step only for a genuine transformation or layout need.
 

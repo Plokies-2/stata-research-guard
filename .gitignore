@@ -13,3 +13,19 @@ Thumbs.db
 .env.*
 *.pem
 *.key
+
+# Local research inputs, model outputs and unpublished work
+/work/
+/validation/
+/corpus/
+/archives/
+/catalog/
+*.dta
+*.ster
+*.gph
+*.xlsx
+*.csv
+*.zip
+*.tar
+*.gz
+*.docx

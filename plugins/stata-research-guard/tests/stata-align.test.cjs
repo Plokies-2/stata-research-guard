@@ -9,7 +9,7 @@ const squash = (text) => text.replace(/\s+/g, " ");
 test("the markers of one command line up one space after its longest line", () => {
   const before = 'reghdfe y x, ///\n    absorb(hub cycle) ///\n    vce(cluster hub)\nsummarize y ///\n  , detail\n';
   const { text, changed } = alignContinuations(before);
-  assert.equal(text, `reghdfe y x,${" ".repeat(9)}///\n    absorb(hub cycle) ///\n    vce(cluster hub)\nsummarize y ///\n  , detail\n`);
+  assert.equal(text, `reghdfe y x,${" ".repeat(10)}///\n    absorb(hub cycle) ///\n    vce(cluster hub)\nsummarize y ///\n  , detail\n`);
   assert.deepEqual(changed, [[1, 2]]);
   assert.equal(squash(text), squash(before));
   assert.deepEqual(alignContinuations(text).changed, []);

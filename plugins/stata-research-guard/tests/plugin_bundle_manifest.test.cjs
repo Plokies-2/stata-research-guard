@@ -116,8 +116,6 @@ test("Codex, Claude Code, and Gemini manifests describe the same plugin release"
   const claude = readManifest(".claude-plugin/plugin.json");
   const gemini = readManifest("plugin.json");
   const geminiMcp = readManifest("mcp_config.json");
-  const geminiHooks = readManifest("hooks.json");
-  const marketplace = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "..", "..", ".claude-plugin", "marketplace.json"), "utf8"));
   const coreVersion = (version) => version.split("+")[0];
   assert.equal(claude.name, codex.name);
   assert.equal(claude.description, codex.description);
@@ -125,14 +123,31 @@ test("Codex, Claude Code, and Gemini manifests describe the same plugin release"
   assert.equal(gemini.name, codex.name);
   assert.equal(gemini.description, codex.description);
   assert.equal(coreVersion(gemini.version), coreVersion(codex.version));
-  assert.deepEqual(marketplace.plugins.map((plugin) => plugin.name), [codex.name]);
   assert.equal(claude.mcpServers.stataResearchGuard.args[0], "${CLAUDE_PLUGIN_ROOT}/mcp/server.cjs");
   assert.equal(geminiMcp.mcpServers.stataResearchGuard.args[0], "${PLUGIN_ROOT}/mcp/server.cjs");
   assert.equal(geminiMcp.mcpServers.stataResearchGuard.env.STATA_GUARD_HOST, "gemini");
-  assert.ok(Array.isArray(geminiHooks["stata-research-guard"].PreToolUse));
-  assert.ok(Array.isArray(geminiHooks["stata-research-guard"].PostToolUse));
-  assert.ok(Array.isArray(geminiHooks["stata-research-guard"].Stop));
-  assert.equal(geminiHooks["stata-research-guard"].Stop[0].command, "node ./hooks/stata-diff.cjs");
+});
+
+const repositoryRoot = path.resolve(PLUGIN_ROOT, "..", "..");
+const marketplacePath = [repositoryRoot, path.join(repositoryRoot, "release", "stata-research-guard")]
+  .map((root) => path.join(root, ".claude-plugin", "marketplace.json")).find((file) => fs.existsSync(file));
+
+test("the Claude Code marketplace lists Stata Research Guard", { skip: !marketplacePath }, () => {
+  const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
+  assert.deepEqual(marketplace.plugins.map((plugin) => plugin.name), ["stata-research-guard"]);
+});
+
+test("Antigravity registers edit tracking only after tools run and at Stop", () => {
+  const config = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks.json"), "utf8"));
+  const groups = Object.values(config);
+  assert.ok(groups.every((group) => !Object.hasOwn(group, "PreToolUse")));
+  const guard = config["stata-research-guard"];
+  const command = "node ./hooks/stata-diff.cjs";
+  for (const name of ["run_command", "mcp_agy-fast_fast_run_checks", "edit_file", "write_file", "mcp_agy-fast_fast_apply_edits"]) {
+    assert.ok(guard.PostToolUse.some((group) => new RegExp(group.matcher).test(name) &&
+      group.hooks.some((hook) => hook.command === command)), name);
+  }
+  assert.ok(guard.Stop.some((hook) => hook.command === command));
 });
 
 test("the MCP server reports the build of the host that started it", () => {
