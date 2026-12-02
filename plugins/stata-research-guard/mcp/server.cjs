@@ -36,11 +36,22 @@ const LIVE_HELP_TOPIC_ALIASES = new Map([
   ["postfile", "post"],
   ["postclose", "post"],
   ["postutil", "post"],
+  ["confirm_file", "confirm"],
+  ["confirm_variable", "confirm"],
+  ["confirm_numeric_variable", "confirm"],
+  ["confirm_string_variable", "confirm"],
+  ["_rc", "capture"],
   // Identity entries also admit the known spaced command spelling.
   ["estimates_save", "estimates_save"],
   ["estimates_use", "estimates_save"],
+  ["estimates_esample", "estimates_save"],
   ["estimates_store", "estimates_store"],
   ["estimates_restore", "estimates_store"],
+  ["estimates_query", "estimates_store"],
+  ["estimates_dir", "estimates_store"],
+  ["estimates_drop", "estimates_store"],
+  ["estimates_clear", "estimates_store"],
+  ["estimates_table", "estimates_table"],
   ["graph_export", "graph_export"],
   ["matrix_rownames", "matrix_rownames"],
 ]);
@@ -101,6 +112,7 @@ const expandedSectionsByCommand = new Map(readJson(path.join(DATA_ROOT, "expande
 const paperProfiles = readJsonl(PAPER_PROFILES_PATH);
 const profilesById = new Map(paperProfiles.map((row) => [row.block_id, row]));
 const profilesByCommand = groupBy(paperProfiles, "focus_command");
+const paperFlows = new Map(Object.entries(readJson(path.join(DATA_ROOT, "paper_flows.json"))));
 const paperLicensesByDoi = new Map(readJson(path.join(DATA_ROOT, "paper_source_licenses.json")).sources
   .map((source) => [source.repository_doi.toLowerCase(), source]));
 let blocksById, occurrencesById, executionContextsByBlock;
@@ -254,7 +266,7 @@ function validateArguments(args) {
   const allowed = phase === "discovery"
     ? new Set(["request", "known_rules_sha256"])
     : phase === "selected_command_evidence"
-      ? new Set(["request", "selected_commands", "known_rules_sha256", "known_help_foundations", "help_view", "help_sections", "refresh_live_help", "include_paper_catalog", "deduplicate_help", "help_source", "execution_sources", "workflow_notes"])
+      ? new Set(["request", "selected_commands", "known_rules_sha256", "known_help_foundations", "help_view", "help_sections", "refresh_live_help", "include_paper_catalog", "include_paper_flow", "deduplicate_help", "help_source", "execution_sources", "workflow_notes"])
       : new Set(["request", "selected_commands", "expanded", "expanded_commands", "selected_block_ids", "known_rules_sha256", "known_help_foundations", "help_view", "expanded_sections", "deduplicate_help"]);
   const unexpected = Object.keys(args).filter((key) => !allowed.has(key));
   if (unexpected.length > 0) {
@@ -280,7 +292,10 @@ function validateArguments(args) {
   if (args.help_view !== undefined && !["catalog", "full"].includes(args.help_view)) throw new Error("help_view must be catalog or full");
   if (args.help_source !== undefined && !["bundled", "installed"].includes(args.help_source)) throw new Error("help_source must be bundled or installed");
   if (args.refresh_live_help !== undefined && typeof args.refresh_live_help !== "boolean") throw new Error("refresh_live_help must be boolean");
-  for (const option of ["include_paper_catalog", "deduplicate_help"]) {
+  if (args.include_paper_catalog !== undefined && ![false, true, "brief"].includes(args.include_paper_catalog)) {
+    throw new Error('include_paper_catalog must be boolean or "brief"');
+  }
+  for (const option of ["include_paper_flow", "deduplicate_help"]) {
     if (args[option] !== undefined && typeof args[option] !== "boolean") throw new Error(`${option} must be boolean`);
   }
   for (const key of ["execution_sources", "workflow_notes"]) {
@@ -364,6 +379,20 @@ function commandHelp(command, args) {
     helpSectionsByCommand.get(command), args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command]);
 }
 
+function paperStepText([, command, fragment]) {
+  if (!fragment) return command;
+  const gap = fragment.startsWith(",") ? " …" : " … ";
+  return command + gap + fragment;
+}
+
+function paperCatalog(mode, profiles = []) {
+  if (!mode) return { paper_example_catalog_omitted: true };
+  if (mode === "brief") {
+    return { paper_example_catalog: profiles.map(({ block_id, variant_label }) => ({ block_id, variant_label })) };
+  }
+  return { paper_example_catalog: profiles };
+}
+
 async function dynamicCommandEvidence(command, liveHelpLookup, args) {
   const helpTopic = LIVE_HELP_TOPIC_ALIASES.get(command) || command;
   const bundled = args.help_source !== "installed" && helpGuidesByCommand.get(helpTopic);
@@ -387,7 +416,7 @@ async function dynamicCommandEvidence(command, liveHelpLookup, args) {
       source_relation_to_help: null,
       limitations: ["Out-of-dictionary exact help topics do not have bundled expanded documentation."],
     },
-    ...(args.include_paper_catalog !== true ? { paper_example_catalog_omitted: true } : { paper_example_catalog: [] }),
+    ...paperCatalog(args.include_paper_catalog),
   };
 }
 
@@ -400,9 +429,7 @@ async function commandEvidence(command, liveHelpLookup, args) {
     help_status: entry.help_status,
     command_help: commandHelp(command, args),
     expanded_documentation: expandedDocumentationSummary(command),
-    ...(args.include_paper_catalog !== true
-      ? { paper_example_catalog_omitted: true }
-      : { paper_example_catalog: profilesByCommand.get(command) || [] }),
+    ...paperCatalog(args.include_paper_catalog, profilesByCommand.get(command)),
   };
 }
 
@@ -434,9 +461,7 @@ async function installedCommandEvidence(command, liveHelpLookup, args) {
       ...expansion,
       source_relation_to_help: "Bundled documentation; its version may differ from the selected installed help and execution source.",
     },
-    ...(args.include_paper_catalog !== true
-      ? { paper_example_catalog_omitted: true }
-      : { paper_example_catalog: profilesByCommand.get(command) || [] }),
+    ...paperCatalog(args.include_paper_catalog, profilesByCommand.get(command)),
   };
 }
 
@@ -578,6 +603,7 @@ function paperCard(blockId) {
   if (!block) {
     throw new Error(`invalid_argument: paper_block_not_in_catalog: ${JSON.stringify(blockId)}`);
   }
+  const readingNote = profilesById.get(blockId)?.guard_reading_note;
   return {
     block_id: block.block_id,
     focus_command: block.focus_command,
@@ -586,10 +612,10 @@ function paperCard(blockId) {
     source_file_sha256: block.source_file_sha256,
     source_line_span: { start: block.block_span_start, end: block.block_span_end },
     paper_code: block.block_code,
+    ...(readingNote ? { guard_reading_note: readingNote } : {}),
     paper_code_sha256: block.block_code_sha256,
     target_spans: block.target_spans,
     paper_log_contexts: (executionContextsByBlock.get(blockId) || []).map(projectedExecutionContext),
-    ...(block.editorial_adaptation ? { editorial_adaptation: block.editorial_adaptation } : {}),
   };
 }
 
@@ -650,11 +676,12 @@ async function buildCommandEvidence(args, options = {}) {
     topicNormalizations,
   } = validateArguments(args);
   const liveHelpLookup = options.liveHelpLookup || lookupLiveStataHelp;
+  const knownRulesSha256 = options.forceRules ? undefined : args.known_rules_sha256;
 
   if (phase === "discovery") {
     return {
       phase: "discovery",
-      main_rules: mainRules(args.known_rules_sha256),
+      main_rules: mainRules(knownRulesSha256),
       command_dictionary: compactCommandDictionary(),
     };
   }
@@ -662,7 +689,7 @@ async function buildCommandEvidence(args, options = {}) {
   if (phase === "selected_command_evidence") {
     const result = {
       phase: "selected_command_evidence",
-      main_rules: mainRules(args.known_rules_sha256),
+      main_rules: mainRules(knownRulesSha256),
       selected_commands: selectedCommands,
       command_evidence: await Promise.all(selectedCommands.map((command) => args.help_source === "installed"
         ? installedCommandEvidence(command, liveHelpLookup, args)
@@ -677,6 +704,18 @@ async function buildCommandEvidence(args, options = {}) {
     }
     if (topicNormalizations.length > 0) result.topic_normalizations = topicNormalizations;
     finishHelpDelivery(result, "command_evidence", "command_help", args, helpSectionsByCommand);
+    // A paper example must never displace the help body requested by the caller.
+    if (args.include_paper_flow !== false) {
+      for (const row of result.command_evidence) {
+        const flow = paperFlows.get(row.command);
+        if (flow) {
+          row.paper_flow = {
+            block_id: flow.block_id,
+            steps: flow.steps.map(paperStepText).join(" → "),
+          };
+        }
+      }
+    }
     return result;
   }
 
@@ -690,7 +729,7 @@ async function buildCommandEvidence(args, options = {}) {
   }
   const result = {
     phase: "expanded_context",
-    main_rules: mainRules(args.known_rules_sha256),
+    main_rules: mainRules(knownRulesSha256),
     selected_commands: selectedCommands,
     expanded_commands: expandedCommands,
     selected_block_ids: selectedBlockIds,
@@ -708,6 +747,15 @@ async function buildCommandEvidence(args, options = {}) {
 // Per-phase shapes document the call; the server enforces them at runtime.
 // Clients such as Claude Code require one top-level object schema, so the
 // tool advertises their union of properties.
+const RULES_INPUT_PROPERTIES = {
+  include_rules: { type: "boolean", description: "True always resends the complete rules, including after context loss." },
+  known_rules_sha256: {
+    type: "string",
+    pattern: "^[a-f0-9]{64}$",
+    description: "SHA-256 of the complete rules still visible in this context. A match skips the body unless include_rules is true. Omit after context loss.",
+  },
+};
+
 const PHASE_INPUT_SCHEMAS = [
         {
           title: "Phase 1 compact command index",
@@ -716,7 +764,7 @@ const PHASE_INPUT_SCHEMAS = [
           required: ["request"],
           properties: {
             request: { type: "string", minLength: 1, description: "The current question. It does not rank commands." },
-            include_rules: { type: "boolean", description: "Resend the complete rules after context loss." },
+            ...RULES_INPUT_PROPERTIES,
           },
         },
         {
@@ -727,7 +775,7 @@ const PHASE_INPUT_SCHEMAS = [
           properties: {
             request: { type: "string", minLength: 1, description: "The current question. It does not rank commands." },
             selected_commands: { type: "array", description: "Exact Stata commands chosen by the model.", minItems: 1, items: { type: "string", minLength: 1 } },
-            include_rules: { type: "boolean", description: "Resend the complete rules after context loss." },
+            ...RULES_INPUT_PROPERTIES,
             known_help_foundations: { type: "object", minProperties: 1, additionalProperties: { type: "string", pattern: "^[a-f0-9]{64}$" }, description: "Command to foundation_sha256 of foundation text still visible; skips only unrequested duplicate foundations. Omit after context loss." },
             help_view: { type: "string", enum: ["catalog", "full"], description: "catalog for navigation, full for the complete source. Not with section selections." },
             help_sections: { type: "object", description: "Command to section IDs from its help catalog.", minProperties: 1, additionalProperties: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 } } },
@@ -745,7 +793,11 @@ const PHASE_INPUT_SCHEMAS = [
               },
             },
             workflow_notes: { type: "object", minProperties: 1, description: "Exact note IDs: import_delimited input-variable-names; did_multiplegt_dyn control-learning-sample, comparison-sample, effect-interpretation, output-recovery. Omitted by default.", additionalProperties: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 } } },
-            include_paper_catalog: { type: "boolean", description: "Default false. True only when choosing per-command paper examples." },
+            include_paper_catalog: {
+              anyOf: [{ type: "boolean" }, { type: "string", enum: ["brief"] }],
+              description: "Default false. Use brief for block IDs and labels, true for detailed paper examples.",
+            },
+            include_paper_flow: { type: "boolean", description: "Default true. Include selected commands in source order from one indexed paper. Set false to skip a repeated example." },
             deduplicate_help: { type: "boolean", description: "True replaces repeated help bodies in this response with content_ref pointers." },
           },
         },
@@ -762,12 +814,12 @@ const PHASE_INPUT_SCHEMAS = [
             request: { type: "string", minLength: 1, description: "The current question. It does not rank commands." },
             selected_commands: { type: "array", description: "Exact Stata commands chosen by the model.", minItems: 1, items: { type: "string", minLength: 1 } },
             expanded: { type: "boolean", const: true, description: "Phase 3: request longer documents, paper blocks, or both." },
-            include_rules: { type: "boolean", description: "Resend the complete rules after context loss." },
+            ...RULES_INPUT_PROPERTIES,
             known_help_foundations: { type: "object", minProperties: 1, additionalProperties: { type: "string", pattern: "^[a-f0-9]{64}$" }, description: "Command to foundation_sha256 of expanded foundation text still visible. Omit after context loss." },
             help_view: { type: "string", enum: ["catalog", "full"], description: "catalog for navigation, full for the complete source. Not with section selections." },
             expanded_sections: { type: "object", description: "Command to section IDs from its expanded catalog.", minProperties: 1, additionalProperties: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 } } },
             expanded_commands: { type: "array", description: "selected_commands that need longer documents.", items: { type: "string", minLength: 1 } },
-            selected_block_ids: { type: "array", description: "Paper block IDs from the selected commands' catalogs.", items: { type: "string", minLength: 1 } },
+            selected_block_ids: { type: "array", description: "Block IDs from a selected command's paper_flow or paper catalog.", items: { type: "string", minLength: 1 } },
             deduplicate_help: { type: "boolean", description: "True replaces repeated bodies in this response with content_ref pointers." },
           },
         },
@@ -784,7 +836,7 @@ function advertisedInputSchema(phases) {
 const TOOL_DEFINITIONS = [
   {
     name: "get_stata_command_evidence",
-    description: "Original Stata help and paper usage for commands the model selected; not command selection or research judgment. Basic control syntax needs no lookup. Phase 2: help for selected_commands. Phase 3 (expanded: true): longer manuals and exact paper blocks. Long help returns a section catalog; pick help_sections or help_view full. Complete rules come once per session; set include_rules after context loss. Details: command-evidence.md.",
+    description: "Read original Stata help for selected_commands. A curated paper_flow shows selected commands in source order. Other original examples may be available through include_paper_catalog. Open an original with expanded: true and selected_block_ids. Long help returns a section catalog. Basic control syntax needs no lookup. Rules come once per session; set include_rules after context loss. Details: command-evidence.md.",
     inputSchema: advertisedInputSchema(PHASE_INPUT_SCHEMAS),
   },
 ];
@@ -795,7 +847,7 @@ const PROVENANCE_KEYS = new Set([
   "record_type", "source_files", "source_sha256", "content_file", "content_sha256", "source_content_sha256",
   "renderer", "renderer_options", "source_url", "source_path", "source_file_sha256", "paper_code_sha256",
   "text_sha256", "source_span_sha256", "source_archive_provenance", "log_provenance", "occurrence_id",
-  "original_path", "article_url", "repository_url", "version", "paper_authors", "code_license", "license_url",
+  "article_url", "repository_url", "version", "paper_authors", "code_license", "license_url",
   "attribution_notice", "license_notices", "third_party_notice", "source_version_markers",
 ]);
 
@@ -824,7 +876,7 @@ async function evidenceForSession(rawArgs) {
   if (includeRules !== undefined && typeof includeRules !== "boolean") throw new Error("include_rules must be a boolean");
   const reuse = !includeRules && deliveredRulesSha256 && args.known_rules_sha256 === undefined;
   if (reuse) args.known_rules_sha256 = deliveredRulesSha256;
-  const result = await buildCommandEvidence(args);
+  const result = await buildCommandEvidence(args, { forceRules: includeRules });
   if (typeof result.main_rules?.content === "string") deliveredRulesSha256 = result.main_rules.sha256;
   // A host may share one server across conversations, so a caller without the rules can ask again.
   else if (reuse) result.main_rules.note = "Sent earlier in this session. If they are not in your context, call again with include_rules: true.";

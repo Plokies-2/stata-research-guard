@@ -1,0 +1,338 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { test } = require("node:test");
+
+const script = path.join(__dirname, "../scripts/stata-equivalence.cjs");
+
+function fixture(t) {
+  const scratch = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "stata-check-tests-"));
+  t.after(() => {
+    assert.equal(fs.realpathSync(scratch), scratch);
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 2 });
+  });
+  const project = path.join(scratch, "paper project");
+  const temporary = path.join(scratch, "temp");
+  fs.mkdirSync(project);
+  fs.mkdirSync(temporary);
+  const before = path.join(project, "model with spaces.do");
+  const entry = path.join(project, "run all.do");
+  const instructions = `do "model with spaces.do" "sensor inputs.csv"\n`;
+  fs.writeFileSync(entry, instructions);
+  fs.writeFileSync(path.join(project, "sensor inputs.csv"), "x,y\n1,3\n2,4\n3,8\n4,9\n5,12\n");
+  return { project, temporary, before, entry, instructions };
+}
+
+function run(f, source, proposed, extra = [], runner = {}) {
+  fs.writeFileSync(f.before, source);
+  const projectEntries = fs.readdirSync(f.project, { recursive: true });
+  const result = spawnSync(process.execPath, [script, "--json", "--before", f.before, "--after", "-",
+    "--project", f.project, "--entry", "run all.do", "--target", "model with spaces.do",
+    "--include", "sensor inputs.csv", ...extra], {
+    input: proposed,
+    encoding: "utf8",
+    env: { ...process.env, TMPDIR: f.temporary, TMP: f.temporary, TEMP: f.temporary, ...runner },
+    timeout: 180000,
+  });
+  assert.ifError(result.error);
+  const receipt = JSON.parse(result.stdout);
+  assert.equal(fs.readFileSync(f.before, "utf8"), source);
+  assert.equal(fs.readFileSync(f.entry, "utf8"), f.instructions);
+  assert.deepEqual(fs.readdirSync(f.project, { recursive: true }), projectEntries);
+  assert.deepEqual(fs.readdirSync(f.temporary), []);
+  return { code: result.status, receipt };
+}
+
+const base = `version 18
+clear all
+args input_file
+quietly import delimited using "\`input_file'", clear
+quietly regress y x
+estimates store trend
+quietly estimates save "stored model.ster", replace
+quietly scatter y x, title("Sensor readings")
+quietly graph export "sensor plot.png", replace width(400)
+quietly export delimited using "result table.csv", replace
+`;
+
+test("matches original caller, graph, returned data, named and saved estimates", t => {
+  const f = fixture(t);
+  const { code, receipt } = run(f, base, `* Existing analysis.\n${base}`);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 0, JSON.stringify(receipt));
+  assert.equal(receipt.status, "equivalent");
+  assert.deepEqual(receipt.inspected.before, {
+    exports: ["result table.csv", "sensor plot.png"],
+    estimates: ["active", "file:stored model.ster", "memory:trend"],
+    deleted: [], data: { rows: 5, columns: 3 },
+  });
+  assert.deepEqual(receipt.inspected.after, receipt.inspected.before);
+});
+
+
+test("detects a changed saved fit and graph while comparing unchanged active state", t => {
+  const f = fixture(t);
+  const edited = base
+    .replace('quietly estimates save "stored model.ster", replace', [
+      "preserve",
+      "quietly replace y = y + 2 * x in 1",
+      "quietly regress y x",
+      'quietly estimates save "stored model.ster", replace',
+      "restore",
+      "quietly estimates restore trend",
+    ].join("\n"))
+    .replace("Sensor readings", "Alternate title");
+  const { code, receipt } = run(f, base, edited);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.equal(receipt.status, "different");
+  assert.ok(receipt.differences.includes("estimate file:stored model.ster: e(b) values differ"));
+  assert.ok(receipt.differences.includes("estimate file:stored model.ster: e(V) values differ"));
+  assert.ok(receipt.differences.includes("export sensor plot.png: bytes differ"));
+  assert.ok(!receipt.differences.some(line => line.includes("active") || line.includes("returned data")));
+});
+
+const postedEstimate = `version 18
+clear all
+program define example_fit, eclass
+    tempname b v
+    matrix \`b' = (1, 2)
+    matrix colnames \`b' = x _cons
+    matrix \`v' = (1, 0 \\ 0, 1)
+    matrix rownames \`v' = x _cons
+    matrix colnames \`v' = x _cons
+    ereturn post \`b' \`v', obs(5)
+    ereturn local cmd "example_fit"
+    ereturn scalar table_stat = 27
+    ereturn scalar missing_stat = .a
+    ereturn scalar removed_stat = 3
+end
+quietly example_fit
+estimates store trend
+quietly estimates save "stored model.ster", replace
+`;
+
+const postedModels = ["active", "memory:trend", "file:stored model.ster"];
+
+test("detects a changed eclass scalar in the active, stored and saved estimates", t => {
+  const f = fixture(t);
+  const proposal = postedEstimate.replace("table_stat = 27", "table_stat = 28");
+  const { code, receipt } = run(f, postedEstimate, proposal);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, postedModels.map(name => `estimate ${name}: e(table_stat) differs (27 → 28)`));
+});
+
+test("distinguishes absent, ordinary-missing and extended-missing stored scalars", t => {
+  const f = fixture(t);
+  const proposal = postedEstimate.replace("missing_stat = .a", "missing_stat = .b").replace("removed_stat = 3", "added_stat = .");
+  const { code, receipt } = run(f, postedEstimate, proposal);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, postedModels.flatMap(name => [
+    `estimate ${name}: e(added_stat) differs (absent → .)`,
+    `estimate ${name}: e(missing_stat) differs (.a → .b)`,
+    `estimate ${name}: e(removed_stat) differs (3 → absent)`,
+  ]));
+});
+
+test("detects coefficient changes below the covariance tolerance", t => {
+  const f = fixture(t);
+  const proposal = postedEstimate.replace("= (1, 2)", "= (1.0000000000005, 2)")
+    .replace("= (1, 0 \\ 0, 1)", "= (1.0000000000005, 0 \\ 0, 1)");
+  const { code, receipt } = run(f, postedEstimate, proposal);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, postedModels.map(name => `estimate ${name}: e(b) values differ`));
+});
+
+test("detects returned metadata and excludes project logs", t => {
+  const f = fixture(t);
+  const logSource = 'clear\nquietly set obs 2\ngenerate x = _n\nlog using "commands.log", text replace\nlist x\nlog close\n';
+  const edited = logSource.replace("log close", 'label variable x "Measurement"\nlog close');
+  const { code, receipt } = run(f, logSource, edited);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.ok(receipt.differences.includes("returned data values or metadata differ"));
+  assert.equal(receipt.logsCompared, false);
+  assert.ok(!receipt.differences.some(line => line.includes("commands.log")));
+  assert.ok(!receipt.differences.some(line => line.startsWith("export ")));
+});
+
+test("does not approve an empty run or hide the original entry error", t => {
+  const f = fixture(t);
+  const empty = run(f, "clear all\n", "clear all\n");
+  if (empty.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(empty.receipt.reason);
+  assert.equal(empty.code, 2, JSON.stringify(empty.receipt));
+  assert.match(empty.receipt.reason, /No exported files, file deletions, estimates or returned data/);
+  const failed = run(f, "clear all\n", "error 111\n");
+  assert.equal(failed.code, 1, JSON.stringify(failed.receipt));
+  assert.equal(failed.receipt.status, "different");
+  assert.match(failed.receipt.reason, /r\(0\) before and r\(111\) after/);
+});
+
+
+test("identifies an analysis with only logs and display as unmeasured", t => {
+  const f = fixture(t);
+  const source = 'file open out using "paper.log", write text replace\nfile write out "27" _n\nfile close out\n';
+  const runResult = run(f, source, source.replace('"27"', '"28"'));
+  if (runResult.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(runResult.receipt.reason);
+  assert.equal(runResult.code, 2, JSON.stringify(runResult.receipt));
+  assert.equal(runResult.receipt.logsCompared, false);
+});
+
+test("detects changed returned values and extended missing codes with identical metadata", t => {
+  const f = fixture(t);
+  const source = "clear\nquietly set obs 2\nquietly generate double rating = 1\nquietly replace rating = .a in 2\n";
+  const { code, receipt } = run(f, source, source.replace(".a in 2", ".b in 2"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, ["returned data values or metadata differ"]);
+});
+
+test("refuses visible external writes and incomplete setup", t => {
+  const f = fixture(t);
+  const external = run(f, "clear all\n", 'save "C:/outside/project.dta", replace\n');
+  assert.equal(external.code, 2, JSON.stringify(external.receipt));
+  assert.match(external.receipt.reason, /External path/);
+  const traversal = run(f, "clear all\n", 'save "../outside.dta", replace\n');
+  assert.equal(traversal.code, 2);
+  assert.match(traversal.receipt.reason, /External path/);
+  const missing = run(f, "clear all\n", "clear all\n", [], { STATA_EXE: path.join(f.project, "missing.exe") });
+  assert.equal(missing.code, 2);
+  assert.match(missing.receipt.reason, /Stata executable unavailable/);
+});
+
+test("a failing relative entry selects repair and reports file names", t => {
+  const f = fixture(t);
+  const proposal = 'clear\nquietly set obs 2\ngenerate byte reading = _n\nexport delimited using "results table.csv", replace\n';
+  const { code, receipt } = run(f, 'use "unavailable.dta", clear\n', proposal);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 0, JSON.stringify(receipt));
+  assert.equal(receipt.status, "failure-cleared");
+  assert.deepEqual(receipt.runs.before, { rc: 601, artifacts: [] });
+  assert.deepEqual(receipt.runs.after, { rc: 0, artifacts: ["results table.csv"] });
+  assert.equal(receipt.stataLaunches, 2);
+});
+
+test("entries start with independent session and ado settings", t => {
+  const f = fixture(t);
+  const source = 'clear all\nquietly set obs 1\ngenerate long original_width = c(linesize)\nset linesize 211\nadopath ++ "not-shared-across-entrypoints"\n';
+  const { code, receipt } = run(f, source, source);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 0, JSON.stringify(receipt));
+  assert.equal(receipt.status, "equivalent");
+  assert.equal(receipt.stataLaunches, 2);
+});
+
+test("repair distinguishes unchanged failure, absent failure, and an unaliased path", t => {
+  const f = fixture(t);
+  const persistent = run(f, "error 111\n", "error 111\n", ["--repair"]);
+  if (persistent.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(persistent.receipt.reason);
+  assert.equal(persistent.code, 1, JSON.stringify(persistent.receipt));
+  assert.equal(persistent.receipt.status, "still-fails");
+  assert.match(persistent.receipt.reason, /Both entries returned r\(111\)/);
+  const noFailure = run(f, "clear all\n", "clear all\n", ["--repair"]);
+  assert.equal(noFailure.code, 1);
+  assert.equal(noFailure.receipt.status, "failure-not-reproduced");
+  const refused = run(f, 'cd "C:/external/old-project"\n', "clear all\n", ["--repair"]);
+  assert.equal(refused.code, 2);
+  assert.match(refused.receipt.reason, /External path/);
+});
+
+test("accepts identical DTA contents with different native header timestamps", t => {
+  const f = fixture(t);
+  const source = `clear
+quietly set obs 2
+quietly generate long id = _n
+sort id
+quietly save "snapshot.dta"
+local yr = year(daily(c(current_date), "DMY"))
+quietly filefilter "snapshot.dta" "published.dta", from("\`yr'") to("1981")
+assert r(occurrences) == 1
+erase "snapshot.dta"
+clear
+`;
+  const { code, receipt } = run(f, source, source.replace('"1981"', '"1982"'));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 0, JSON.stringify(receipt));
+  assert.deepEqual(receipt.inspected.before.exports, ["published.dta"]);
+});
+
+test("compares each saved DTA's values, schema, sorted-by state and label definitions", t => {
+  const f = fixture(t);
+  const edits = {
+    values: "replace reading = .b in 1",
+    order: "order grade",
+    names: "rename reading score",
+    type: "recast double id",
+    format: "format reading %12.5f",
+    sort: "sort grade",
+    unit: 'label variable reading "Seconds"',
+    binding: "label values grade .",
+    labelmap: 'label define codes 2 "Other", modify',
+    characteristic: 'char reading[units] "seconds"',
+  };
+  const make = change => [
+    "clear",
+    "input long id double reading byte grade",
+    "1 .a 1",
+    "2 5.75 2",
+    "end",
+    'label define codes 1 "Low" 2 "High"',
+    "label values grade codes",
+    "sort id",
+    ...Object.entries(edits).flatMap(([name, command]) =>
+      ["preserve", ...(change ? [command] : []), `quietly save "${name}.dta"`, "restore"]),
+    "clear", "",
+  ].join("\n");
+  const { code, receipt } = run(f, make(false), make(true));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences.sort(), Object.keys(edits).map(name => `export ${name}.dta: data values or metadata differ`).sort());
+});
+
+
+test("compares columns and labels in zero-observation DTA files", t => {
+  const f = fixture(t);
+  const source = 'clear\ngenerate long id = .\nlabel variable id "Group"\nquietly save "empty.dta"\nclear\n';
+  const same = run(f, source, source);
+  if (same.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(same.receipt.reason);
+  assert.equal(same.code, 0, JSON.stringify(same.receipt));
+  const changed = run(f, source, source.replace('"Group"', '"Region"'));
+  assert.equal(changed.code, 1, JSON.stringify(changed.receipt));
+  assert.deepEqual(changed.receipt.differences, ["export empty.dta: data values or metadata differ"]);
+});
+
+test("does not certify matching invalid DTA files", t => {
+  const f = fixture(t);
+  const source = 'clear\nfile open report using "bad.dta", write text\nfile write report "invalid"\nfile close report\n';
+  const { code, receipt } = run(f, source, source);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 2, JSON.stringify(receipt));
+  assert.match(receipt.reason, /Stata did not complete the result snapshot/);
+});
+
+test("runs the original absolute-root master in two copies and reports the rewritten line", t => {
+  const f = fixture(t);
+  const root = f.project.replaceAll("\\", "/");
+  f.instructions = `global root "${root}"\ncd "$root"\ndo "model with spaces.do"\n`;
+  fs.writeFileSync(f.entry, f.instructions);
+  const model = 'clear\nset obs 1\ngenerate byte value = 7\nsave "output.dta", replace\n';
+  const refused = run(f, model, model);
+  assert.equal(refused.receipt.status, "not-measured");
+  assert.equal(refused.receipt.stataLaunches, 0);
+  assert.ok(refused.receipt.reason.includes(`--root-alias "${root}"`));
+  const { receipt } = run(f, model, "* Same results\n" + model, ["--root-alias", root]);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+  assert.equal(receipt.stataLaunches, 2);
+  assert.deepEqual(receipt.rewrites.map(({ side, file, line, from }) => [side, file, line, from]),
+    [["before", "run all.do", 1, root], ["after", "run all.do", 1, root]]);
+  assert.notEqual(receipt.rewrites[0].to, receipt.rewrites[1].to);
+  assert.equal(fs.existsSync(path.join(f.project, "output.dta")), false);
+});

@@ -4,8 +4,8 @@ Read this reference when writing or revising descriptive figures or tables: tren
 
 ## Build the plotted data next to the figure
 
-- Prepare what a figure plots immediately before it, inside `preserve` and `restore`: one `collapse` with the statistics and groups the figure needs, then the graph and its export. Save the collapsed data only when another step reads it.
-- Let the graph command compute the statistic when it can. `graph bar (mean) wage, over(collgrad) over(race)` averages by group without a `collapse`.
+- Prepare the plot beside its export, preserving the source rows for later commands. Calculate statistics at the same level together. Save grouped data only when another step reads them.
+- `graph bar (mean) wage, over(collgrad) over(race)` gives each observed wage one contribution. If a dataset has repeated wage measurements and the target weights workers equally, first form one mean per worker within the plotted group. Workers with more measurements would otherwise contribute more rows.
 - For one series per group, `separate wage, by(collgrad)` creates `wage0` and `wage1` with labels that name the group; plot them as separate layers.
 
 ## Figures that differ only by a group
@@ -25,6 +25,8 @@ Read this reference when writing or revising descriptive figures or tables: tren
 
 ## Descriptive tables
 
+- Count what the heading names. On unweighted rows, `(count) n=x` counts observed values of `x`. A nonmissing numeric ID or row indicator can count all eligible records. Use the variable's own observations for its mean unless the report requires a common sample.
+- For a total over reported values, distinguish observed zero from no reports. When the report calls for missing in the latter case, carry `(sum) amount=x (count) observed=x` in the same `collapse` and set `amount` to missing where `observed == 0`. Keep an explicitly defined structural zero. [Stata collapse manual](https://www.stata.com/manuals/dcollapse.pdf)
 - Use the statistics and formats a table command offers (`table`, `dtable`, `tabstat`, or `estpost` with `estout`) instead of assembling rows by hand. Prefer a format option per statistic or per variable over a long positional list of formats.
 - List table variables from the outcome-group globals in table order; when the table interleaves members of several groups, write that order once in its own global and say why.
 
@@ -62,4 +64,16 @@ foreach m in 0 1 {
 restore
 ```
 
-The same comparison as one file with panels: `twoway connected wage grade, by(married, rows(1) note(""))` after a `collapse` by `grade` and `married`. Both versions and the panel figure were run in Stata on `sysuse nlsw88` (after `preserve`, with `$figures` set to an output folder).
+For one figure with marital-status panels, keep college degree in the grouping and draw both series in each panel.
+
+```stata
+preserve
+collapse (mean) wage, by(grade collgrad married)
+twoway (connected wage grade if collgrad == 0, sort)                   ///
+       (connected wage grade if collgrad == 1, sort),                  ///
+    by(married, rows(1) note(""))                                      ///
+    xtitle("Years of schooling") ytitle("Mean hourly wage")            ///
+    legend(order(1 "No college degree" 2 "College degree"))
+graph export "$figures/wage_by_degree.pdf", replace
+restore
+```

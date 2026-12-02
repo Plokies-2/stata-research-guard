@@ -1,16 +1,21 @@
 # After Editing a Maintained .do File
 
-Read this reference after the final edit to maintained `.do` files and before the final reply. The Stop hook checks what it can read mechanically (repeated code, group membership looked up with `if`, `quietly`, model arguments in globals, `merge m:m`, `keep if _merge == 3`, installation probes, conditions inside variable-list globals, a third nested loop, an `if` block inside another, models kept for output without `estimates save`, macros named from a loop item, `e(b)`/`e(V)` copied into matrices, `use ... if ... using`, unaligned `///`, the review line, the diffs and their line counts) and names the lines; the review below covers what text matching cannot see.
+The writing skill gives the final checks for a local repair. Use the examples here for a broader readability review, a specific finding or an unusual diff. The Stop hook locates repeated code, hidden options, storage patterns and misaligned `///` lines, and checks the response format.
 
 ## Review the edited region
+
+Trace a group statistic to the records and unit that form its denominator. For legacy `xi:` terms, follow generated indicator and coefficient names through stored estimates, tests and tables before changing the fit. Check the existing display settings and use an output command's own options when its labels are unreadable.
 
 After the final edit to maintained `.do` files, locate each changed region in the actual diff. Read the whole file when it has 300 lines or fewer; otherwise read each changed region and the 50 lines before and after it, clipped at file boundaries, and merge overlapping ranges. For a deletion, inspect the surviving context, or the before version if the whole file was removed. Then find and read where the globals, locals, variables, and saved files used in the changed region are defined, even when the definition is far above or in another do-file; a new macro or variable that duplicates an existing one is usually visible only there.
 
 - Review every changed operation by its purpose, inputs, effects, and consumers. Ask whether existing code already does the work, an existing command can do it through its default or a supported option, the needed choice or value is already known and can be written directly, or an existing macro, variable, or saved dataset already holds what the new code builds.
 - Look for overlapping responsibilities through the affected flow, from inputs to saved and displayed outputs. Follow directly connected producers and consumers outside the nearby lines when needed. Work can be redundant even when it uses different syntax, is split across commands or files, or sits before or after an existing step.
 - Name the concrete step that could be removed or reused and check that removing it preserves the required behavior: inputs, sample, group definitions, weights, missing values, execution order, state, side effects, and outputs. Separate operations are justified when they produce distinct required results, apply real conditions, or protect a meaningful invariant.
-- Scan the changed files for two common misses: a literal that repeats an existing global or local (a path, varlist or value), and a variable in a `keep`, `drop`, `if` or `missing()` condition that no later code uses, which shrinks the sample for nothing. Use the macro; drop the condition unless the restriction is a stated research choice.
-- Run `node hooks/stata-repeats.cjs <changed .do files>` from the plugin root (the Stop hook runs it where hooks are enabled). Define each listed repeat once and reuse it, or say in the final reply why the copies differ. It compares text only, so the checks above still cover repeats in different syntax.
+- Before combining two group averages, check whether the second one weights each first-stage group equally. Trace the units and counts into the output. [Grouped figures and tables](descriptive-outputs.md#build-the-plotted-data-next-to-the-figure)
+- Check whether a repeated path or outcome list already has a meaningful name. Before removing a variable used only in a row filter, trace who enters the resulting table or model. A baseline-eligibility or common-sample variable can serve its entire purpose in that one line. Remove a filter when the intended population and the producer or saved result establish that it is extraneous. Preserve the existing population while an unexplained difference is unresolved.
+- An adjacent match-only filter can move into `merge, keep(match)` if the same rows survive and nobody needs the full merge report. Keep a separate filter when earlier diagnostics count unmatched rows or when retention also depends on an observation's characteristics. [Stata merge manual](https://www.stata.com/manuals/dmerge.pdf)
+- Follow a captured command to the first place its success matters. If `capture append using ...` fails, a later save may publish an incomplete dataset or overwrite the only accumulated copy. Let a required append fail visibly. For an optional input, check what can be absent and run the calculation openly. If two distinct failures both need handling, branch on each at its check or save the first return code before the second `capture`. [Stata capture manual](https://www.stata.com/manuals/pcapture.pdf)
+- Run `node hooks/stata-repeats.cjs <changed .do files>` from the plugin root. Reuse genuine duplicates and explain copies that serve distinct purposes. For a storage advisory, trace the indicated fit to the actual exhibit and saved specification. Conditional saves and names constructed in loops need a source check.
 - Align the `///` markers of each edited command in one column with `node hooks/stata-align.cjs <file.do> --lines <edited ranges>`; the Stop hook names the command when an edited block is not aligned.
 - Fix duplicates within the requested scope and reread the affected ranges. Report what changed or any duplicate that remains. If a range cannot be read, report the range and reason instead of claiming completion.
 
@@ -20,9 +25,10 @@ Most dirty code comes from two habits: an `if` where a plain list would do, and 
 * A. Rebuilding what already exists
 global accuracy2 "$accuracy voltage_error"             // add the outcome to $accuracy where it is defined
 cap mkdir "$root/derived"                              // $derived already names it: cap mkdir "$derived"
-gen byte lab_unit = location == 2 if !missing(location) // reuse the existing lab indicator in the saved data
-use "sensor_panel_copy.dta", clear                     // read the canonical prepared panel
-summarize temp_error pressure_error flow_error        // the group already has a name: summarize $accuracy
+gen byte bench_run = inlist(run_mode, 2, 4) if !missing(run_mode)
+    // The saved panel already contains this flag. Rename bench_flag bench_run in its producer before save.
+use "sensor_panel_copy.dta", clear                       // read the canonical prepared panel
+summarize temp_error pressure_error flow_error          // the group already has a name: summarize $accuracy
 
 * B. Branching where a list or a block would do
 foreach v of varlist *_pct {
@@ -38,12 +44,12 @@ if `a' { if `b' { if `c' { ... } } }                    // keep nesting shallow;
 
 * C. Machinery nobody needs
 set varabbrev off                                       // drop settings that do not change the result
-quietly estpost summarize $accuracy                     // let the output reach the log
+quietly estpost summarize $accuracy                     // keep quietly when the table reads these posted results
 keep if !missing(battery_pct, sensor, rack)             // keep rack here if its coverage defines the intended sample
 gen double a = x * w
-gen double b = a / total                                // gen double share = 100 * x * w / total
+gen double b = a / total                                // if only b is used: gen double b = x * w / total
 * Generate share variable                               // comments that repeat the code; keep comments that explain a choice
-* Read the latest extract                              // describe the data itself
+* Read the latest extract                               // internal labels a new reader cannot know: describe the data itself
 * Minimum axis ranges and fixed ticks                   // no comments on cosmetic settings
 graph export "fig_unused.pdf"                           // outputs the canonical paper no longer uses: delete their code
 
@@ -64,33 +70,42 @@ forvalues g = 1/50 {
     replace group_mean = r(mean) if group == `g'
 }                                                       // bysort group: egen double group_mean = mean(y)
 gen byte region = 0
-replace region = 1 if inlist(state, 1, 2, 3)            // recode state (1/3 = 1) (4/5 = 2) (else = 0), gen(region)
-merge m:1 sensor using "sensor_inventory.dta"
-keep if _merge == 3                                     // merge m:1 sensor using "sensor_inventory.dta", assert(match master) keep(match)
-local ticks "0 .25 .50 .75 1"                           // use ylabel(#5) when the axis needs only automatic labels
-capture drop x                                          // use capture only where failure is expected; let errors stop the run
-merge m:m id using "x.dta"                              // fix the key or use joinby
-use sensor week temp_error if sample == 1 using "sensor_panel.dta", clear
-                                                        // load the panel whole, then select the sample and variables
-matrix main_b = e(b)                                    // estimates use "`y'.ster", number(1), then estimates store main
+replace region = 1 if inlist(state, 1, 2, 3)            // gen byte region = inlist(state, 1, 2, 3)
+summarize battery_pct, meanonly
+local gap = 5 * max(1, ceil(r(max) / 25))
+scatter battery_pct week, ylabel(0(`gap')100)           // use ylabel(#5) if approximate labels suffice and the endpoints are optional
+merge m:m id using "x.dta"                              // verify the key and cardinality; joinby is for intended within-key pairs
+use sensor week temp_error sample if sample == 1 using "sensor_panel.dta", clear
+drop sample
+    // Show the sample decision after loading the prepared panel.
+    // use "sensor_panel.dta", clear
+    // keep if sample == 1
+    // keep sensor week temp_error
+matrix main_b = e(b)                                    // a consumer needing the fitted model can use the intended stored fit
 
 * F. Outcome groups without one memorable global, and specifications moved out of the command
-local chart_outcomes "battery_pct uptime_pct"           // the same group already has a name: use $operation
-local outcomes1 "temp_error pressure_error flow_error"  // numbered names hide members: global accuracy temp_error pressure_error flow_error
-local y_list "$accuracy"                                // a second name for a global: use $accuracy itself
+local chart_outcomes "battery_pct uptime_pct"            // the same group already has a name: use $operation
+local outcomes1 "temp_error pressure_error flow_error"   // numbered names hide members: global accuracy temp_error pressure_error flow_error
+local y_list "$accuracy"                                 // a second name for a global: use $accuracy itself
 global main_fe "sensor rack#week"
 reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor) // show absorb(sensor rack#week) in the fit
 global event_axes "xlabel(1 2 3 4) xscale(range(.5 4.5))"
 coefplot m_`y', keep($event_coefficients) $event_axes   // write keep(...) and the axis options in the coefplot command
 local base = subinstr("`y'", "_pct", "", 1)             // computed again in each later loop: compute once per outcome and reuse
 estimates store m_`y'                                   // after fitting: estimates save "$ster_dir/`y'.ster"; the figure reads it with estimates use
-local fig_`y' = subinstr("`y'", "_pct", "", 1)          // a lookup name per outcome: export "figure/main/`y'.pdf"
+local fig_`y' = subinstr("`y'", "_pct", "", 1)           // a lookup name per outcome: export "figure/main/`y'.pdf"
 local min_`y' = r(min)                                  // a macro named from the outcome: compute it where the figure uses it
 ```
 
-Only after reading the ranges, put one line on its own in the final reply, in the language of the reply, saying that you read the edited regions and related definitions and checked for duplicate implementations. End it with the ranges you actually read, by file and line, in parentheses that start with a `.do` file: `Read the edited regions and related definitions and checked for duplicate implementations. (model.do 14-22, controls definition 3-8)`. The Stop hook looks for that closing range list, not for particular words.
+Only after reading the ranges, put one line on its own in the final reply, in the language of the reply, saying that you read the edited regions and related definitions and checked for duplicate implementations. End it with the ranges you actually read, by file and line, in parentheses that start with a `.do` file: `Read the edited regions and related definitions and checked for duplicate implementations. (model.do 1-60, controls definition 3-5)`. The Stop hook looks for that closing range list, not for particular words.
 
 ## Show the edits in the final reply
+
+In the user's language, report applied edits with before-and-after numbers for any result change. When no edit was needed, report what you checked. Name the entry point, outputs and sources you actually inspected, including any missing evidence that limits the comparison. Cite the specific command help, paper block or project source that informed a change. Follow the user's reporting format and close with the regions checked for duplication as described above.
+
+### Points to confirm
+
+Include this section in every final reply, including when the file needed no edit. Use “확인할 점” in Korean. From the code you read, pick up to five consequential choices the author could reasonably decide differently or plausible bugs you left unresolved. Look at which observations enter the results, how values are computed and which results are reported or saved. For each item, use one line with the file and line, what to change, why it matters and how it would affect the result. Keep proposals in the reply and leave the code as written. Include only substantive items. If none qualify, write “Points to confirm: None” (Korean: “확인할 점: 없음”).
 
 For small Stata code changes, include the actual before/after changes in the final reply in a separate fenced `diff` block for each changed `.do` file (`-` removed, `+` added). Include the blocks even when the reply also summarizes the changes or links to the files. Show every changed part with only enough unchanged context to locate it; do not reproduce whole files or invent a before version. Briefly describe the role of any accompanying Python preprocessing or other non-Stata files. Include diffs for those files when the user asks for them.
 

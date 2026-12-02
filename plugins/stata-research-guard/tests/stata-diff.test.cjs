@@ -175,6 +175,37 @@ test("Stop lists repeated code in the changed file even after a confirmed review
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply }), {});
 });
 
+test("estimate storage hints remain visible in the CLI and do not block Stop", (t) => {
+  const { dir, run, writeTranscript } = fixture(t);
+  const file = path.join(dir, "model.do");
+  fs.writeFileSync(file, "regress y x\nestimates store tested\ncoefplot tested\n");
+  const repeats = path.join(__dirname, "..", "hooks", "stata-repeats.cjs");
+  assert.match(execFileSync(process.execPath, [repeats, file], { encoding: "utf8" }),
+    /model\.do lines 1: estimate storage advisory.*\.ster coverage/);
+
+  writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(file)]);
+  const blocked = run({ hook_event_name: "Stop", last_assistant_message: diffReply });
+  assert.equal(blocked.decision, "block");
+  assert.doesNotMatch(blocked.reason, /Lines to fix|estimate storage advisory/);
+  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply }), {});
+});
+
+test("Stop accepts a reviewed merge-status filter after unmatched rows are counted", (t) => {
+  const { dir, run } = fixture(t);
+  const filter = "keep if _merge == 3 | _merge == 1";
+  const diff = `-keep if _merge == 3\n+${filter}`;
+  fs.writeFileSync(path.join(dir, "model.do"), `merge m:1 id using "x.dta"\ntabulate _merge\n${filter}\n`);
+  const posted = run({ hook_event_name: "PostToolUse", tool_name: "apply_patch",
+    tool_input: `*** Begin Patch\n*** Update File: model.do\n@@\n${diff}\n*** End Patch`,
+    tool_response: "Success. Updated the following files:\nM model.do\n" });
+  assert.equal(posted.hookSpecificOutput.hookEventName, "PostToolUse");
+  const reply = `Changed model.do.\n\`\`\`diff\n${diff}\n\`\`\`\nmodel.do: +1 -1 (net 0)\n\n` +
+    `${reviewConfirmation} (model.do 1-3)`;
+  const stopped = run({ hook_event_name: "Stop", last_assistant_message: reply });
+  assert.equal(stopped.decision, undefined);
+  assert.match(stopped.systemMessage, /sample keep if _merge == 3 → keep if _merge == 3 \| _merge == 1/);
+});
+
 test("Codex shell and Code Mode commands that rewrite a .do file are found at Stop", (t) => {
   const { dir, run } = fixture(t);
   const old = path.join(dir, "old.do");
@@ -350,10 +381,11 @@ test("a shell edit reports only repeats on the lines it changed", (t) => {
   fs.writeFileSync(file, `${base}\n${base}\nregress y x\n`);
   const command = "python fix.py model.do";
   run({ hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command } });
-  fs.appendFileSync(file, "quietly summarize y\n");
+  fs.appendFileSync(file, "quietly summarize y\nmerge m:m id using other\n");
   run({ hook_event_name: "PostToolUse", tool_name: "PowerShell", tool_input: { command } });
   const reason = run({ hook_event_name: "Stop", last_assistant_message: "Changed model.do." }).reason;
-  assert.match(reason, /quietly hides log output/);
+  assert.match(reason, /merge m:m/);
+  assert.doesNotMatch(reason, /quietly hides log output/);
   assert.doesNotMatch(reason, /repeated expression/);
 });
 

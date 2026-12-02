@@ -88,6 +88,10 @@ test("every bundled large help and manual has a current map preserving every sou
       }
       assert.equal(next, lines.length + 1);
       assert.ok((navigation.required_sections || []).every((id) => ids.has(id)));
+      for (const [sectionId, requirements] of Object.entries(navigation.required_sections_by_selection || {})) {
+        assert.ok(ids.has(sectionId), `${command}: requirements belong to a known section`);
+        assert.ok(requirements.every((id) => ids.has(id)), `${command}: requirements refer to known sections`);
+      }
       assert.equal(navigation.sections.map((s) => lines.slice(s.start - 1, s.end).join("")).join(""), content);
       const args = { request: "Read source navigation", selected_commands: [command],
         ...(expanded ? { expanded: true, expanded_commands: [command] } : {}),
@@ -162,6 +166,86 @@ test("MCP foundation reuse preserves explicit original sections in both help pha
   for (const value of [null, {}, [], { regress: "a".repeat(64) }, { estout: "not-a-hash" }]) {
     await assert.rejects(buildCommandEvidence({ ...args, known_help_foundations: value }), /known_help_foundations/);
   }
+});
+
+test("estout file-output selections use their own foundation and preserve wider requests", async () => {
+  const args = { request: "Check append and replace in an existing table", selected_commands: ["estout"] };
+  const call = async (arguments_) => {
+    const { result } = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "get_stata_command_evidence", arguments: { ...args, ...arguments_ } } });
+    assert.notEqual(result.isError, true);
+    return JSON.parse(result.content[0].text).command_evidence[0].command_help;
+  };
+  const catalog = await call({ help_view: "catalog" });
+  const outputSections = { estout: ["options-output"] };
+  const outputFoundation = ["syntax", "description", "options-defaults"];
+  assert.deepEqual(catalog.section_catalog.find((section) => section.id === "options-output").required_sections,
+    outputFoundation);
+
+  const output = await call({ help_sections: outputSections });
+  assert.deepEqual(output.required_sections, outputFoundation);
+  assert.deepEqual(output.selected_sections.map((section) => section.id),
+    ["syntax", "description", "options-output", "options-defaults"]);
+  assert.match(output.content, /append specifies that the output be appended to an existing file\./);
+  assert.match(output.content, /tab is the default export style/);
+
+  const mixed = await call({ help_sections: { estout: ["options-output", "numerical-formats"] },
+    known_help_foundations: { estout: output.foundation_sha256 } });
+  assert.equal(mixed.foundation_unchanged, undefined);
+  assert.deepEqual(mixed.required_sections, catalog.required_sections);
+  assert.deepEqual(mixed.selected_sections.map((section) => section.id), catalog.required_sections);
+  assert.match(mixed.content, /cells to report point estimates only/);
+
+  const original = fs.readFileSync(path.join(root, "command_help_guides/estout.txt"), "utf8");
+  assert.equal((await call({ help_view: "full" })).content, original);
+  assert.equal((await call({ help_sections: outputSections })).content, output.content);
+});
+
+test("graph bar aggregation and frequencies keep the source for defaults and denominators", async () => {
+  const args = { request: "Compare respondent-level shares with precomputed group percentages and category frequencies",
+    selected_commands: ["graph_bar"], include_paper_flow: false };
+  const call = async (view) => {
+    const { result } = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "get_stata_command_evidence", arguments: { ...args, ...view } } });
+    assert.notEqual(result.isError, true);
+    return JSON.parse(result.content[0].text).command_evidence[0].command_help;
+  };
+  const original = fs.readFileSync(path.join(root, "command_help_guides/graph_bar.txt"), "utf8");
+  const lines = original.match(/[^\n]*\n|[^\n]+$/g);
+  const catalog = await call({ help_view: "catalog" });
+  const foundation = ["syntax", "description", "group-options", "yvar-options", "treatment-of-bars"];
+  const requested = ["treatment-of-data", "frequencies"];
+  for (const sectionId of requested) {
+    const catalogSection = catalog.section_catalog.find((section) => section.id === sectionId);
+    assert.deepEqual(catalogSection.required_sections, foundation);
+    const other = requested.find((id) => id !== sectionId);
+    assert.ok(catalogSection.read_when.includes(other));
+    const help = await call({ help_sections: { graph_bar: [sectionId] } });
+    assert.deepEqual(help.selected_sections.map((section) => section.id), [...foundation, sectionId]);
+  }
+
+  const focused = await call({ help_sections: { graph_bar: requested } });
+  assert.deepEqual(focused.required_sections, foundation);
+  assert.deepEqual(focused.selected_sections.map((section) => section.id), [...foundation, ...requested]);
+  assert.equal(focused.content,
+    focused.selected_sections.map((section) => lines.slice(section.start - 1, section.end).join("")).join("\n"));
+  assert.match(focused.content, /mean is the default when varname or varlist is specified/);
+  assert.match(focused.content, /calculating the mean of one observation results in the number itself\./);
+  assert.match(focused.content, /To graph the percentage of observations in each category of division/);
+  assert.match(focused.content, /count means the number of nonmissing values/);
+  assert.match(focused.content, /missing specifies that missing values of the over\(\) variables be kept/);
+  assert.match(focused.content, /cw specifies casewise deletion/);
+  assert.match(focused.content, /100\*\( mean_ij \/ \(Sum_i mean_ij\) \)/);
+  assert.match(focused.content, /aweights, fweights, and pweights are allowed/);
+
+  const mixed = await call({ help_sections: { graph_bar: ["treatment-of-data", "axis-options"] },
+    known_help_foundations: { graph_bar: focused.foundation_sha256 } });
+  assert.equal(mixed.foundation_unchanged, undefined);
+  assert.deepEqual(mixed.required_sections, catalog.required_sections);
+  assert.deepEqual(mixed.selected_sections.map((section) => section.id), catalog.required_sections);
+  assert.match(mixed.content, /axis_scale_options specify how the numerical y axis is scaled/);
+  assert.match(mixed.content, /The default is to place the bars in the order of the yvars/);
+  assert.equal((await call({ help_view: "full" })).content, original);
 });
 
 test("combined automatic help uses catalogs while explicit full help retains every original byte", async () => {

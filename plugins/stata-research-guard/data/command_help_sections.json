@@ -942,7 +942,10 @@
         "numerical-formats",
         "special-characters",
         "saved-results"
-      ]
+      ],
+      "required_sections_by_selection": {
+        "options-output": ["syntax", "description", "options-defaults"]
+      }
     },
     {
       "command": "estpost",
@@ -1273,13 +1276,15 @@
           "id": "treatment-of-data",
           "title": "Treatment of data",
           "start": 651,
-          "end": 724
+          "end": 724,
+          "read_when": "Compare (asis) for already computed bar heights with statistics such as the default mean calculated from observation-level data. For percentages or counts with no yvar, also select frequencies."
         },
         {
           "id": "frequencies",
           "title": "Obtaining frequencies",
           "start": 725,
-          "end": 742
+          "end": 742,
+          "read_when": "Read for percentages or counts of observations by category with no yvar. For plotting already computed values or comparing this with the default mean of a yvar, also select treatment-of-data."
         },
         {
           "id": "multiple-bars",
@@ -1337,7 +1342,23 @@
         "treatment-of-bars",
         "treatment-of-data",
         "bar-order"
-      ]
+      ],
+      "required_sections_by_selection": {
+        "treatment-of-data": [
+          "syntax",
+          "description",
+          "group-options",
+          "yvar-options",
+          "treatment-of-bars"
+        ],
+        "frequencies": [
+          "syntax",
+          "description",
+          "group-options",
+          "yvar-options",
+          "treatment-of-bars"
+        ]
+      }
     },
     {
       "command": "gstats",

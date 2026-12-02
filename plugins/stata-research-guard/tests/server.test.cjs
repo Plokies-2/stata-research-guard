@@ -46,6 +46,79 @@ const COMMAND_HELP_INDEX = readJson("command_help_guides.json");
 const EXPANDED_GUIDE_INDEX = readJson("expanded_command_guides.json");
 const COMMAND_SOURCE_CATALOG = readJson("command_source_catalog.json");
 
+test("each paper flow points into a selectable original block, in source order", () => {
+  const flows = readJson("paper_flows.json");
+  for (const [command, flow] of Object.entries(flows)) {
+    const profile = PAPER_PROFILES.find(row => row.block_id === flow.block_id);
+    const block = PAPER_BLOCKS.find(row => row.block_id === flow.block_id);
+    assert.equal(profile.focus_command, command);
+    assert.equal(block.focus_command, command);
+    assert.equal(profile.source_block_sha256, block.block_code_sha256);
+    const lines = block.block_code.split(/\r?\n/);
+    let previous = block.block_span_start - 1;
+    for (const [line, name, fragment] of flow.steps) {
+      assert.ok(line > previous && line <= block.block_span_end, command);
+      const source = lines[line - block.block_span_start];
+      const offset = source.toLowerCase().indexOf(name.toLowerCase());
+      assert.ok(offset >= 0, command + " at line " + line);
+      if (fragment !== undefined) {
+        assert.ok(fragment.trim() && source.includes(fragment, offset + name.length), command + " at line " + line);
+      }
+      assert.doesNotMatch(source.trimStart(), /^(?:\*|\/\/)/);
+      previous = line;
+    }
+    assert.ok(flow.steps.some(([line]) => block.target_spans.some(span =>
+      line >= span.span_start && line <= span.span_end)), command);
+  }
+});
+
+test("ordinary help reveals one expandable source flow and callers can skip it on a follow-up", async () => {
+  const args = { request: "Find a school-level randomization example", selected_commands: ["ritest", "count"], help_view: "catalog" };
+  const result = await callTool(args);
+  const [ritest, count] = result.command_evidence;
+  assert.deepEqual(ritest.paper_flow, {
+    block_id: "ritest_school_permutation_figure_a6", steps: "keep → ritest → graph export",
+  });
+  assert.equal("paper_example_catalog" in ritest, false);
+  assert.equal("paper_flow" in count, false);
+  const hidden = await callTool({ ...args, include_paper_flow: false });
+  assert.equal("paper_flow" in hidden.command_evidence[0], false);
+  assert.deepEqual(hidden.command_evidence[0].command_help, ritest.command_help);
+  const original = await callTool({ request: "Read the source options and the chosen figure",
+    selected_commands: ["ritest"], expanded: true, selected_block_ids: [ritest.paper_flow.block_id] });
+  assert.match(original.paper_usage_cards[0].paper_code, /reps\(1000\) cluster\(school_id\)/);
+  assert.match(original.paper_usage_cards[0].paper_code, /AF6Permutation_graph\.pdf/);
+  await assert.rejects(buildCommandEvidence({ ...args, include_paper_flow: "false" }), /must be boolean/);
+});
+
+test("flow distinguishes residual prediction and full panel filling on the first call", async () => {
+  const { command_evidence: [prediction, panel] } = await callTool({
+    request: "Fix my prediction and panel filling code", selected_commands: ["predict", "tsfill"],
+  });
+  assert.match(prediction.paper_flow.steps, /predict …, residuals → reg → predict …, residuals/);
+  assert.match(panel.paper_flow.steps, /gen ADP=1 → xtset → tsfill, full → replace ADP=0 if ADP==\./);
+});
+
+test("a paper can remain discoverable without being presented as a default workflow", async () => {
+  const args = { request: "How did the authors pass event-study variances to the plot?",
+    selected_commands: ["eventstudyinteract"], help_view: "catalog" };
+  const [entry] = (await callTool({ ...args, include_paper_catalog: "brief" })).command_evidence;
+  assert.equal("paper_flow" in entry, false);
+  const candidate = entry.paper_example_catalog.find(row => row.block_id === "manual-block-054");
+  assert.ok(candidate);
+  assert.equal("guard_reading_note" in candidate, false);
+  const [card] = (await callTool({ request: args.request, selected_commands: args.selected_commands,
+    expanded: true, selected_block_ids: [candidate.block_id] })).paper_usage_cards;
+  const block = PAPER_BLOCKS.find(row => row.block_id === candidate.block_id);
+  assert.equal(card.paper_code, block.block_code);
+  assert.match(card.guard_reading_note, /covariances with the first coefficient/);
+  const originalPath = card.source_provenance[0].original_path;
+  assert.equal(originalPath, "corpus/packages/175582/Code/Analysis/Figures_MainText/Figures_MainText.do");
+  const archived = readJson("source_archive/index.json").sources[originalPath];
+  const lines = fs.readFileSync(path.join(ROOT, archived.archive_path), "utf8").split(/\r?\n/);
+  assert.equal(lines.slice(card.source_line_span.start - 1, card.source_line_span.end).join("\n"), card.paper_code);
+});
+
 test("paper catalogs are opt-in and omitting them leaves help and rules unchanged", async () => {
   const args = { request: "Read outreg2 syntax", selected_commands: ["outreg2"] };
   const full = await buildCommandEvidence({ ...args, include_paper_catalog: true });
@@ -55,6 +128,24 @@ test("paper catalogs are opt-in and omitting them leaves help and rules unchange
   expected.command_evidence[0].paper_example_catalog_omitted = true;
   assert.deepEqual(compact, expected);
   assert.deepEqual(await buildCommandEvidence(args), compact);
+});
+
+test("brief catalogs preserve each selectable ID and label and open a different original block", async () => {
+  const args = { request: "Choose another append example", selected_commands: ["append", "count", "postfile"], help_view: "catalog" };
+  const full = (await callTool({ ...args, include_paper_catalog: true })).command_evidence;
+  const brief = (await callTool({ ...args, include_paper_catalog: "brief" })).command_evidence;
+  const expected = full[0].paper_example_catalog.map(({ block_id, variant_label }) => ({ block_id, variant_label }));
+  assert.deepEqual(brief.map(row => row.paper_example_catalog), [expected, [], []]);
+  const other = brief[0].paper_example_catalog.find(row => row.block_id !== brief[0].paper_flow.block_id);
+  const source = await callTool({ request: "Read the selected original", selected_commands: ["append"],
+    expanded: true, selected_block_ids: [other.block_id] });
+  const block = PAPER_BLOCKS.find(row => row.block_id === other.block_id);
+  assert.equal(source.paper_usage_cards[0].paper_code, block.block_code);
+
+  const installed = await buildCommandEvidence({ ...args, help_source: "installed", include_paper_catalog: "brief" }, {
+    liveHelpLookup: async () => ({ status: "unavailable", help: null, limitations: [] }),
+  });
+  assert.deepEqual(installed.command_evidence.map(row => row.paper_example_catalog), [expected, [], []]);
 });
 
 test("duplicate help references restore the exact default response in both help phases", async () => {
@@ -98,6 +189,11 @@ test("compact help controls reject invalid types and unsupported phases", async 
     await assert.rejects(buildCommandEvidence({ ...args, [option]: "false" }), /must be boolean/);
     await assert.rejects(buildCommandEvidence({ request: "Discover", [option]: true }), /does not allow/);
   }
+  for (const value of ["full", "", null, 1, {}]) {
+    await assert.rejects(buildCommandEvidence({ ...args, include_paper_catalog: value }), /include_paper_catalog must be boolean or "brief"/);
+  }
+  await assert.rejects(buildCommandEvidence({ request: "Discover", include_paper_catalog: "brief" }), /does not allow/);
+  await assert.rejects(buildCommandEvidence({ ...args, expanded: true, expanded_commands: ["count"], include_paper_catalog: "brief" }), /does not allow/);
   await assert.rejects(buildCommandEvidence({ ...args, expanded: true, expanded_commands: ["count"], include_paper_catalog: false }), /does not allow/);
 });
 
@@ -287,7 +383,7 @@ test("Phase 3 expands only the exact requested command subset without requiring 
   assert.match(documentation.content, /regress depvar/);
 });
 
-test("Phase 3 keeps an editorial adaptation separate from the original source", async () => {
+test("Phase 3 returns the original paper code without the archived editorial rewrite", async () => {
   const result = await buildCommandEvidence({
     request: "Read an attributed editorial example",
     selected_commands: ["ivregress"],
@@ -297,8 +393,8 @@ test("Phase 3 keeps an editorial adaptation separate from the original source", 
   const card = result.paper_usage_cards[0];
   const stored = PAPER_BLOCKS.find((row) => row.block_id === card.block_id);
   assert.equal(card.paper_code, stored.block_code);
-  assert.deepEqual(card.editorial_adaptation, stored.editorial_adaptation);
-  assert.notEqual(card.paper_code, card.editorial_adaptation.code);
+  assert.ok(stored.editorial_adaptation.code);
+  assert.equal("editorial_adaptation" in card, false);
   assert.equal(card.source_provenance[0].code_license, "CC-BY-4.0");
   assert.ok(card.source_provenance[0].paper_authors.length > 0);
 });
@@ -358,7 +454,8 @@ test("out-of-dictionary exact topics use live help without a separate help tool"
 
 test("supplemental basic topics and aliases deliver the bundled originals without live lookup", async () => {
   const commands = ["estimates_save", "post", "macro", "estimates", "estimates_store",
-    "estimates_use", "estimates_restore", "postfile", "postclose", "postutil", "global", "local", "tempfile", "tempname"];
+    "estimates_use", "estimates_esample", "estimates_restore", "estimates_query", "estimates_dir", "estimates_drop", "estimates_clear",
+    "postfile", "postclose", "postutil", "global", "local", "tempfile", "tempname"];
   const result = await buildCommandEvidence({ request: "Read the selected basic help", selected_commands: commands,
     help_view: "full", include_paper_catalog: false }, {
     liveHelpLookup: () => { throw new Error("Bundled basic help must not launch Stata"); },
@@ -411,8 +508,8 @@ test("spaced, underscore and multiword spellings normalize to exact topics", asy
 
   const lookedUp = [];
   const live = await buildCommandEvidence({ request: "Read exact help topics",
-    selected_commands: ["graph export", "matrix rownames", "_ms_omit_info"] }, recordingLookup(lookedUp));
-  assert.deepEqual(lookedUp, ["graph_export", "matrix_rownames", "_ms_omit_info"]);
+    selected_commands: ["graph export", "matrix rownames", "_ms_omit_info", "estimates table"] }, recordingLookup(lookedUp));
+  assert.deepEqual(lookedUp, ["graph_export", "matrix_rownames", "_ms_omit_info", "estimates_table"]);
   assert.deepEqual(live.selected_commands, lookedUp);
 
   await assert.rejects(buildCommandEvidence({ request: "Wrong field names", phase: 2, commands: ["estout"] }),
@@ -431,11 +528,17 @@ test("spaced, underscore and multiword spellings normalize to exact topics", asy
 
 test("commands sharing an installed help topic keep their own labels", async () => {
   const cases = [
-    [["estimates save", "estimates use", "estimates store", "estimates restore"],
-      ["estimates_save", "estimates_use", "estimates_store", "estimates_restore"],
-      ["estimates_save", "estimates_save", "estimates_store", "estimates_store"]],
+    [["estimates save", "estimates use", "estimates esample", "estimates store", "estimates restore"],
+      ["estimates_save", "estimates_use", "estimates_esample", "estimates_store", "estimates_restore"],
+      ["estimates_save", "estimates_save", "estimates_save", "estimates_store", "estimates_store"]],
+    [["estimates query", "estimates dir", "estimates drop", "estimates clear"],
+      ["estimates_query", "estimates_dir", "estimates_drop", "estimates_clear"],
+      Array(4).fill("estimates_store")],
     [["global", "local", "tempfile", "tempname"], ["global", "local", "tempfile", "tempname"], ["macro", "macro", "macro", "macro"]],
     [["postfile", "postclose", "postutil"], ["postfile", "postclose", "postutil"], ["post", "post", "post"]],
+    [["confirm variable", "confirm_numeric_variable", "confirm string variable", "confirm file", "_rc"],
+      ["confirm_variable", "confirm_numeric_variable", "confirm_string_variable", "confirm_file", "_rc"],
+      ["confirm", "confirm", "confirm", "confirm", "capture"]],
   ];
   for (const [requested, commands, topics] of cases) {
     const lookedUp = [];
@@ -580,6 +683,15 @@ test("phase arguments and exact IDs fail closed", async () => {
 test("JSON-RPC transport lists and calls the lookup tool", async () => {
   const list = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list" });
   assert.equal(list.result.tools.length, 1);
+  const schema = JSON.parse(JSON.stringify(list.result.tools[0].inputSchema));
+  const knownRules = schema.properties.known_rules_sha256;
+  assert.equal(knownRules.type, "string");
+  assert.equal(knownRules.pattern, "^[a-f0-9]{64}$");
+  assert.match(knownRules.description, /complete rules still visible in this context/);
+  assert.equal(schema.required.includes("known_rules_sha256"), false);
+  for (const phase of PHASE_INPUT_SCHEMAS) {
+    assert.deepEqual(phase.properties.known_rules_sha256, knownRules);
+  }
 
   const call = await dispatch({
     jsonrpc: "2.0",
@@ -642,12 +754,62 @@ async function callTool(arguments_) {
 test("MCP sends the complete rules once per session and again on include_rules", async () => {
   const args = { request: "Read count help", selected_commands: ["count"], include_paper_catalog: false };
   const rules = fs.readFileSync(path.join(ROOT, "skills/stata-replication-workflow/references/general-rules.md"), "utf8");
-  assert.equal((await callTool({ ...args, include_rules: true })).main_rules.content, rules);
+  const first = (await callTool({ ...args, include_rules: true })).main_rules;
+  assert.equal(first.content, rules);
   const later = (await callTool(args)).main_rules;
   assert.equal(later.unchanged, true);
   assert.equal("content" in later, false);
   assert.match(later.note, /include_rules: true/);
-  assert.equal((await callTool({ ...args, include_rules: true })).main_rules.content, rules);
+  for (const phaseArgs of [
+    { request: "Discover a command" },
+    args,
+    { request: "Expand count", selected_commands: ["count"], expanded: true, expanded_commands: ["count"] },
+  ]) {
+    const reuseArgs = { ...phaseArgs, known_rules_sha256: first.sha256 };
+    const reused = (await callTool(reuseArgs)).main_rules;
+    assert.equal(reused.unchanged, true);
+    assert.equal("content" in reused, false);
+    assert.equal((await callTool({ ...reuseArgs, include_rules: true })).main_rules.content, rules);
+  }
+  assert.equal((await callTool({ ...args, known_rules_sha256: "0".repeat(64) })).main_rules.content, rules);
+
+  const invalid = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: "get_stata_command_evidence", arguments: { ...args, include_rules: true, known_rules_sha256: "invalid" } } });
+  assert.equal(invalid.result.isError, true);
+  assert.match(invalid.result.content[0].text, /known_rules_sha256 must be the SHA-256/);
+});
+
+test("concurrent MCP callers can reuse or request rules independently", async () => {
+  const first = (await buildCommandEvidence({ request: "Read rules" })).main_rules;
+  const calls = [
+    { request: "Read count with visible rules", selected_commands: ["count"], known_rules_sha256: first.sha256 },
+    { request: "Read predict in a fresh context", selected_commands: ["predict"] },
+    { request: "Recover lost rules and read estimates", selected_commands: ["estimates"], known_rules_sha256: first.sha256, include_rules: true },
+    { request: "Read regress in another fresh context", selected_commands: ["regress"] },
+  ];
+  const messages = calls.map((arguments_, id) => JSON.stringify({
+    jsonrpc: "2.0", id, method: "tools/call", params: { name: "get_stata_command_evidence", arguments: arguments_ },
+  }));
+  const client = childProcess.spawnSync(process.execPath, [SERVER_PATH], {
+    input: messages.join("\n") + "\n", encoding: "utf8",
+  });
+  assert.equal(client.status, 0, client.error?.message || client.stderr);
+  const responses = new Map(client.stdout.trim().split("\n").map((line) => {
+    const { id, result } = JSON.parse(line);
+    assert.equal(result.isError, undefined, result.content[0].text);
+    return [id, JSON.parse(result.content[0].text)];
+  }));
+  assert.equal(responses.size, calls.length);
+  const reused = responses.get(0).main_rules;
+  assert.equal(reused.unchanged, true);
+  assert.equal("content" in reused, false);
+  for (const id of [1, 2, 3]) {
+    assert.equal(responses.get(id).main_rules.content, first.content);
+  }
+  for (const [id, { selected_commands: selected }] of calls.entries()) {
+    assert.deepEqual(responses.get(id).selected_commands, selected);
+    assert.equal(typeof responses.get(id).command_evidence[0].command_help.content, "string");
+  }
 });
 
 test("MCP responses omit provenance and do not count rules toward the help threshold", async () => {

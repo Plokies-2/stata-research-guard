@@ -6,7 +6,7 @@ Use this reference when the user requests a paper comparison or when an example 
 
 Start from the current research problem: what data and sample feed which estimates and outputs, and what implementation choice needs improvement? Consider a direct documented-command approach before treating a paper's manual implementation as the starting point. Inspect plausible original-code alternatives for that question. Prefer a source whose relevant flow you can understand and whose technique addresses the current problem; explain the choice briefly. A familiar or bundled package can be the best fit, but its presence here, journal prestige, downloads, or code frequency do not establish that. Look beyond the existing collection when its examples are indirect, awkward, incomplete, or mismatched. Do not force a new search merely to replace a source that already fits and has been critically read.
 
-Start with one well-chosen workflow. Add a source when it offers a concrete competing technique or resolves a gap. Use maintainer help for command behavior and original paper files for the example's implementation.
+Start with one workflow that bears on the current code. A Phase 2 `paper_flow` shows selected commands in their original order and may skip intervening steps. Open its `block_id` with `expanded: true` and `selected_block_ids` to see what the authors passed from one step to the next. If the example does not fit the project's specification, use the [brief paper catalog](command-evidence.md#avoid-repeated-catalogs-and-help-bodies) to select a closer match yourself. Use maintainer help for command behavior and any original log for evidence of execution.
 
 ## Follow the code through the result
 

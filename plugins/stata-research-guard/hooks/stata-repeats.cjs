@@ -3,9 +3,9 @@
 // Finds text that a .do file writes more than once: a value computed again with the same expression,
 // runs of identical commands, and macro values that repeat another macro or appear again as literals.
 // It also lists loops that look up an item's group with if or a string match instead of looping over the group,
-// commands run under quietly, patterns the general rules forbid (model arguments in globals, merge m:m,
-// keep if _merge == 3, installation probes, if inside a variable-list global), a third nested loop,
-// an if block nested inside another, models kept for output without estimates save, a sample chosen inside use,
+// patterns the general rules forbid (model arguments in globals, merge m:m,
+// installation probes, if inside a variable-list global), a third nested loop,
+// an if block nested inside another, models to review for .ster storage, a sample chosen inside use,
 // macros named from a loop item, and saved models copied into matrices.
 // Options repeated across estimation or output commands are left alone: they belong in each command.
 // It reports locations only; whether to share one definition is the author's call.
@@ -90,10 +90,6 @@ function repeatedGroups(lines) {
   return kept;
 }
 
-// Saving, storing or checking the model just fitted; the rules ask for this after every model,
-// so the same lines after different models are not a repeat.
-const postEstimation = /^(?:est(?:imates)?\s+(?:save|sto(?:re)?)\b|eststo\b|estadd\b|assert\b.*\be\(\w+\))/;
-
 // Two or more consecutive commands written again elsewhere in the same order.
 function repeatedRuns(lines) {
   const runs = [];
@@ -104,7 +100,7 @@ function repeatedRuns(lines) {
       let length = 1;
       while (i + length < j && j + length < lines.length && same(i + length, j + length)) length += 1;
       if (length < 2) continue;
-      if (lines.slice(i, i + length).every(({ text }) => postEstimation.test(text))) continue;
+      if (lines.slice(i, i + length).every(({ text }) => isPostEstimation(text))) continue;
       runs.push({ kind: "repeated commands", text: lines[i].text,
         lines: [lines[i].line, lines[j].line], spans: [[lines[i].line, lines[i + length - 1].line], [lines[j].line, lines[j + length - 1].line]] });
     }
@@ -124,6 +120,22 @@ function macroDefinitions(lines) {
   return definitions;
 }
 
+// Keep model terms, factor groups and explicit options visible. Quoted paths and strings
+// can still reuse a literal fragment; bare lists must match complete Stata arguments.
+const quotedOrProtected = /"[^"]*"|(?:\b(?:absorb|a|vce|keep|drop|order|relocate)\s*|[.#])\((?:[^()"]|"[^"]*")*\)/g;
+
+function literalInCommand(text, literal, standalone) {
+  if (!text.includes(literal)) return false;
+  let quotedRepeat = false;
+  const bare = text.replace(quotedOrProtected, (part) => {
+    if (part.startsWith('"') && part.includes(literal)) quotedRepeat = true;
+    return "\0";
+  });
+  if (quotedRepeat) return true;
+  const command = estimateCommand(bare);
+  return !estimation.test(command.match(eststoFit)?.[2] ?? command) && standalone.test(bare);
+}
+
 function repeatedMacroValues(lines) {
   const findings = [];
   const definitions = macroDefinitions(lines);
@@ -141,7 +153,10 @@ function repeatedMacroValues(lines) {
         text: `${ref(a)} (${a.items.join(" ")}) ${equal ? "equals" : "is inside"} ${ref(b)}`, lines: [a.line, b.line] });
     }
     const literal = a.items.join(" ");
-    const elsewhere = lines.filter(({ line, text }) => line !== a.line && !/^(local|global)\s/.test(text) && text.includes(literal));
+    const escaped = literal.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
+    const standalone = new RegExp("(?:^| )" + escaped + "(?=$|[ ,])");
+    const elsewhere = lines.filter(({ line, text }) => line !== a.line && !/^(local|global)\s/.test(text) &&
+      literalInCommand(text, literal, standalone));
     if (elsewhere.length) {
       findings.push({ kind: "literal repeats a macro", text: `${literal} is written again instead of ${ref(a)}`,
         lines: [a.line, ...elsewhere.map(({ line }) => line)] });
@@ -157,17 +172,10 @@ function membershipBranches(lines) {
     .map(({ line, text }) => ({ kind: "membership looked up with if", text, lines: [line] }));
 }
 
-// quietly hides estimation and summary output from the log.
-function quietlyCommands(lines) {
-  return lines.filter(({ text }) => /^(?:qui|quie|quiet|quietl|quietly)\b/.test(text))
-    .map(({ line, text }) => ({ kind: "quietly hides log output", text, lines: [line] }));
-}
-
 // Patterns the general rules forbid outright, each recognizable from one command.
 const forbidden = [
   [/\b(?:absorb|a|vce|relocate)\(\s*\$\w+/, "model argument hidden in a global: write it in the command"],
-  [/\bmerge\s+m:m\b/, "merge m:m: fix the key or use joinby"],
-  [/^keep\s+if\s+_merge\s*==\s*3\b/, "keep if _merge == 3: use merge's keep(match) and assert()"],
+  [/\bmerge\s+m:m\b/, "merge m:m: inspect the intended key and unit of observation. Use joinby only if all pairs within each key are intended"],
   [/^(?:(?:cap|capt|captu|captur|capture|qui\w*|noi\w*)\s+)*(?:which|findfile|confirm\s+command|ado\s+dir)\b/, "installation probe: do not test for packages"],
   [/^(?:global|gl)\s+\w+\s+.*\bif\b/, "sample condition hidden in a variable-list global"],
   [/^use\b.*\bif\b.*\busing\b/, "sample chosen inside use: use the file, then keep if and keep"],
@@ -202,44 +210,77 @@ function deepNesting(lines) {
   return findings;
 }
 
-// Models whose results are kept for a table or figure but never written to a .ster file. A save covers the
-// model fitted before it; a save after estimates restore covers every stored model, as in a closing save loop.
-const prefixes = String.raw`^(?:(?:cap\w*|qui\w*|noi\w*|xi|svy|by\w*\s[^:]*|eststo(?:\s+\w+)?)\s*:?\s+)*`;
+// A source review hint for fits linked to stored estimates or an explicit active-result consumer.
+// Follow visible commands and literal names within a block. Runtime branches, macro expansions and
+// arbitrary e-class commands can change the active result, so this does not establish what was saved.
+const prefixes = String.raw`^(?:(?:cap\w*|qui\w*|noi\w*|xi|svy|by\w*\s[^:]*)\s*:?\s+)*`;
 const estimation = new RegExp(prefixes + String.raw`(?:reg|regr|regre|regres|regress|reghdfe|areg|xtreg|ivreg2|ivregress|ivreghdfe|` +
   String.raw`logit|logistic|probit|mlogit|ologit|oprobit|tobit|poisson|nbreg|ppmlhdfe|qreg|xtlogit|xtprobit|xtpoisson|` +
   String.raw`didregress|xtdidregress|csdid|jwdid|sdid|rdrobust)\b`);
-const keepsResults = /^(?:est\w*\s+sto\w*|eststo|esttab|estout|outreg2?|coefplot|etable|collect)\b/;
-const savesResults = /^(?:(?:qui\w*|cap\w*|noi\w*)\s+)*est\w*\s+sav\w*\b/;
-const restoresResults = /^(?:(?:qui\w*|cap\w*|noi\w*)\s+)*est\w*\s+res\w*\b/;
+const estimatePrefix = /^(?:(?:cap\w*|qui\w*|noi\w*)\s*:?\s+)+/;
+const estimatesAbbreviation = /^(?:est|esti|estim|estima|estimat|estimate)(?=\s)/;
+const eststoFit = /^eststo(?:\s+([^\s:,]+))?\s*:\s*(.+)$/;
+const estimateStore = /^(?:estimates\s+(?:sto|stor|store)|eststo)(?:\s+([^\s,]+))?\s*(?=,|$)/;
+const estimateRestore = /^estimates\s+(?:res|rest|resto|restor|restore)\s+([^\s,]+)/;
+const estimateSave = /^estimates\s+save\s+[^\s,]/;
+const activeConsumer = /^(?:(?:coefplot|esttab|estout)\s+\.(?=\s|,|$)|coefplot(?=,|$)|etable$)/;
+const literalEstimateName = /^[A-Za-z_]\w*$/;
 
-function unsavedEstimates(lines) {
-  if (!lines.some(({ text }) => keepsResults.test(text))) return [];
-  let unsaved = [];
-  let current = null;
-  let restored = false;
+function estimateCommand(text) {
+  return text.replace(estimatePrefix, "").replace(estimatesAbbreviation, "estimates");
+}
+
+// Distinct fits can share the same storage and result checks. A prefix fit runs the estimator.
+function isPostEstimation(text) {
+  const command = estimateCommand(text);
+  return estimateSave.test(command) || estimateStore.test(command) ||
+    /^(?:estadd\b|assert\b.*\be\(\w+\))/.test(command);
+}
+
+function estimateStorageHints(lines) {
+  const keptFits = new Set();
+  const namedFits = new Map();
+  let activeFit = null;
   for (const model of lines) {
-    if (estimation.test(model.text)) {
-      if (current) unsaved.push(current);
-      current = model;
-      restored = false;
-    } else if (restoresResults.test(model.text)) {
-      restored = true;
-    } else if (savesResults.test(model.text)) {
-      if (restored) unsaved = [];
-      current = null;
+    const command = estimateCommand(model.text);
+    const fit = command.match(eststoFit);
+    const store = command.match(estimateStore);
+    const restore = command.match(estimateRestore);
+    if (/^\}|\{$|^(?:#delimit|if|else|program|end|do|run|include|frame|clear)\b/.test(command)) {
+      activeFit = null;
+      namedFits.clear();
+    } else if (estimation.test(fit?.[2] ?? command)) {
+      activeFit = { model, saved: false };
+    } else if (fit || /^estimates\s+use\b|^ereturn\b|^margins\b.*,.*\bpost\b/.test(command)) {
+      activeFit = null;
+    } else if (restore) {
+      activeFit = namedFits.get(restore[1]) ?? null;
+    } else if (/^(?:estimates|eststo)\s+(?:clear|drop)\b/.test(command)) {
+      namedFits.clear();
+      continue;
+    } else if (activeFit && estimateSave.test(command)) {
+      activeFit.saved = true;
     }
+    if ((!fit && !store && !activeConsumer.test(command)) || command === "eststo dir") continue;
+    // A name may have been reassigned after loading an external fit. Forget its previous owner.
+    const name = fit?.[1] ?? store?.[1];
+    if (name && literalEstimateName.test(name)) {
+      if (activeFit) namedFits.set(name, activeFit);
+      else namedFits.delete(name);
+    }
+    if (activeFit) keptFits.add(activeFit);
   }
-  if (current) unsaved.push(current);
-  return unsaved.length ? [{ kind: "estimates kept only in memory: add estimates save after each model",
-    text: unsaved[0].text, lines: unsaved.map(({ line }) => line) }] : [];
+  const unsaved = [...keptFits].filter(({ saved }) => !saved).map(({ model }) => model);
+  return unsaved.length ? [{ kind: "estimate storage advisory (check .ster coverage for linked results)",
+    advisory: true, text: unsaved[0].text, lines: unsaved.map(({ line }) => line) }] : [];
 }
 
 // changed: physical line numbers edited in this turn, or null to report every finding.
 function findRepeats(text, changed = null) {
   const lines = logicalLines(text);
   const findings = [...repeatedGroups(lines), ...repeatedRuns(lines), ...repeatedMacroValues(lines),
-    ...membershipBranches(lines), ...quietlyCommands(lines), ...forbiddenCommands(lines), ...deepNesting(lines),
-    ...unsavedEstimates(lines)];
+    ...membershipBranches(lines), ...forbiddenCommands(lines), ...deepNesting(lines),
+    ...estimateStorageHints(lines)];
   if (!changed) return findings;
   const endOf = new Map(lines.map(({ line, end }) => [line, end]));
   const touched = (from, to) => [...changed].some((line) => line >= from && line <= to);

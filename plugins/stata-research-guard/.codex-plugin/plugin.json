@@ -1,6 +1,6 @@
 {
   "name": "stata-research-guard",
-  "version": "0.6.0+codex.2026113003",
+  "version": "0.7.0+codex.2026120302",
   "description": "AI-written Stata that reads like a careful coauthor wrote it: visible specifications, real command help, reviewed edits.",
   "author": {
     "name": "Plokies-2"
@@ -17,7 +17,7 @@
       "Skills"
     ],
     "defaultPrompt": [
-      "Use $stata-replication-workflow to work from the actual research project, preserve its requirements, and write Stata a researcher can follow."
+      "Fix this Stata do-file."
     ]
   },
   "mcpServers": "./.mcp.json",

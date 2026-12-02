@@ -2,6 +2,8 @@
 
 Read the section relevant to the current choice. These are small, authored illustrations, not original paper code or measured evidence of skill effectiveness. Apply them within the authorized block, using the project's actual specification and the command-evidence rules. A shorter version is useful only when the researcher can more easily follow or change the analysis.
 
+StataCorp's worked example fits a model, asks for predictions at specified ages, then plots those predictions. A researcher can change the ages at the command that uses them and follow that result directly to the figure. Use that same reading test on the project at hand. [Stata tutorial on predictions and margins plots](https://www.stata.com/links/stata-basics/margins-marginsplot-continuous-predictor/)
+
 ## Mechanical repetition, visible research specifications
 
 Suppose the requested analysis uses the already prepared common sample, outcomes `wage` and `hours`, and two OLS specifications with robust standard errors. The `estimates` output directory already exists; replacing these derived estimates is authorized.
@@ -19,18 +21,16 @@ foreach outcome in wage hours {
 }
 ```
 
-**More direct for this task:** the outcome is mechanical; the two research specifications remain visible beside their saved estimates, and each group is named once for what it holds.
+**More direct for this task:** the outcome varies within one group. Each regression shows its own controls beside its saved estimate.
 
 ```stata
 global labor "wage hours"
-global demographics "age grade"
-global work_history "$demographics ttl_exp tenure"
 
 foreach outcome of global labor {
-    regress `outcome' $demographics, vce(robust)
+    regress `outcome' age grade, vce(robust)
     estimates save "estimates/`outcome'_m1.ster", replace
 
-    regress `outcome' $work_history, vce(robust)
+    regress `outcome' age grade ttl_exp tenure, vce(robust)
     estimates save "estimates/`outcome'_m2.ster", replace
 }
 ```
@@ -39,7 +39,7 @@ The loop iterator remains useful. Copying both model blocks once per outcome wou
 
 ## Name each outcome group once and reuse it everywhere
 
-In this synthetic example, some sensors are assigned to a calibration after week 3. The analysis summarizes accuracy and operation measures in week 3, saves a model for each outcome, and plots the three accuracy outcomes. The prepared sensor-week panel is loaded, and the estimates and figure directories exist.
+In this synthetic example, some sensors are assigned to a calibration after week 3. The analysis summarizes accuracy and operation measures in week 3 and saves a model for each outcome. It plots the three accuracy outcomes. The prepared sensor-week panel is loaded, and the estimates and figure directories exist.
 
 The first version repeats the outcome list and defines the accuracy outcomes again for the plots.
 
@@ -76,7 +76,7 @@ foreach y of global accuracy {
 }
 ```
 
-The reader can see the model's fixed effects in `absorb()` and the plotted range in `keep()`. The figure reloads the saved model so it can be redrawn without re-estimating. The outcome name also identifies both the estimates file and the figure. The local `y` lives inside its loop. When a figure genuinely needs a different subset, name that subset for its contents and build it from the existing groups where possible.
+Each figure can be redrawn from its outcome's saved coefficients and covariance matrix. If the file appends a second specification, `number(2)` reads it and the default `number(1)` reads the first fit. Use a separate named group when a figure actually needs a different subset. Keep the `absorb()` and `keep()` arguments visible at the commands so the reader can change a fixed effect or plotted week there.
 
 ## Use native predictions while preserving the requested sample
 
@@ -95,9 +95,15 @@ generate double price_hat = _b[_cons] + _b[weight]*weight + ///
 predict double price_hat if e(sample)
 ```
 
-The prediction follows the active model, including its factor terms. `if e(sample)` is substantive: without it, `predict` can also predict for observations excluded from estimation. Do not add this restriction when the user wants out-of-sample predictions. Another estimator can have a different default statistic; consult that estimator's postestimation help. Compute sample-dependent quantities before another model replaces the active results. Loading a `.ster` with `estimates use` does not recover the original `e(sample)`.
+The prediction follows the active model, including its factor terms. `if e(sample)` limits it to the observations used in estimation. Omit that restriction for out-of-sample prediction and use the requested prediction data. Check the estimator's postestimation help for its default statistic. Create the predictions before another fit takes over, and keep their observation keys in the requested output.
+
+Only defer this calculation if a real dependency requires it. For example, when a later run adds data needed for prediction, record `generate byte price_sample = e(sample)` at fit time. With this dataset, check `isid make` and match the flag by `make` to the same analysis data. Verify key coverage. After loading the correct model slot, `predict ... if price_sample == 1` can use the verified flag directly. Commands that specifically require active membership may need `estimates esample: if price_sample == 1`.
 
 In a real project, keep the new variable's label with the authorized variable change and update its concise definition when the project maintains a codebook; follow [codebook.md](codebook.md) for the initial question and minimal entries. This fragment illustrates prediction, not a complete data-delivery workflow.
+
+## A scheduled period and a previous reading
+
+[Change over one scheduled period and change since the last reading](example-panel-time.md) shows the two calculations for a sensor with a missing scheduled reading.
 
 ## Keep returned results with their producer and lifetime
 
