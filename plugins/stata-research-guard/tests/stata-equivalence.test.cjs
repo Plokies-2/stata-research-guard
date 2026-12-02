@@ -27,10 +27,11 @@ function fixture(t) {
   return { project, temporary, before, entry, instructions };
 }
 
-function run(f, source, proposed, extra = [], runner = {}) {
+function run(f, source, proposed, extra = [], { preload, ...runner } = {}) {
   fs.writeFileSync(f.before, source);
   const projectEntries = fs.readdirSync(f.project, { recursive: true });
-  const result = spawnSync(process.execPath, [script, "--json", "--before", f.before, "--after", "-",
+  const nodeArgs = preload ? ["--require", preload] : [];
+  const result = spawnSync(process.execPath, [...nodeArgs, script, "--json", "--before", f.before, "--after", "-",
     "--project", f.project, "--entry", "run all.do", "--target", "model with spaces.do",
     "--include", "sensor inputs.csv", ...extra], {
     input: proposed,
@@ -39,6 +40,7 @@ function run(f, source, proposed, extra = [], runner = {}) {
     timeout: 180000,
   });
   assert.ifError(result.error);
+  assert.ok(result.stdout, result.stderr);
   const receipt = JSON.parse(result.stdout);
   assert.equal(fs.readFileSync(f.before, "utf8"), source);
   assert.equal(fs.readFileSync(f.entry, "utf8"), f.instructions);
@@ -117,6 +119,88 @@ quietly estimates save "stored model.ster", replace
 `;
 
 const postedModels = ["active", "memory:trend", "file:stored model.ster"];
+
+function appendedEstimate(slopes) {
+  const first = postedEstimate
+    .replace("    tempname b v", "    args slope\n    tempname b v")
+    .replace("= (1, 2)", "= (`slope', 2)")
+    .replace("quietly example_fit\n", `quietly example_fit ${slopes[0]}\n`);
+  const appended = slopes.slice(1).map(slope =>
+    `quietly example_fit ${slope}\nquietly estimates save "stored model.ster", append\n`);
+  return first + appended.join("") + "quietly estimates restore trend\n";
+}
+
+function mockSavedEstimateRunner() {
+  const assert = require("node:assert/strict");
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const modelsBySide = JSON.parse(process.env.SRG_TEST_SAVED_MODELS);
+  require("node:child_process").spawnSync = (_executable, [_mode, _do, driver], { cwd, env }) => {
+    const side = path.basename(cwd);
+    const evidence = env.STATATMP;
+    const write = (name, contents) => fs.writeFileSync(path.join(evidence, name), contents);
+    fs.writeFileSync(path.join(cwd, "stored model.ster"), side);
+    write("entry.txt", "0\t0\t0\n");
+    write("active.txt", "none\n");
+    write("stored.txt", "\n");
+    if (side === "after") {
+      const source = fs.readFileSync(path.join(cwd, driver), "utf8");
+      assert.match(source, /local saved_count = r\(nestresults\)/);
+      assert.match(source, /forvalues saved_position = 1\/`saved_count'/);
+      assert.match(source, /_p "`saved_stem'-`saved_position'\.txt"/);
+      const root = path.dirname(cwd);
+      for (const [snapshotSide, slopes] of Object.entries(modelsBySide)) {
+        const modelFile = path.join(root, snapshotSide, "stored model.ster").replaceAll("\\", "/");
+        assert.ok(source.includes(`quietly estimates describe using "${modelFile}"`));
+        assert.ok(source.includes(`quietly estimates use "${modelFile}", number(\`saved_position')`));
+        const directory = path.join(root, `${snapshotSide}-evidence`);
+        fs.writeFileSync(path.join(directory, "saved-0-count.txt"), `${slopes.length}\n`);
+        slopes.forEach((slope, index) => {
+          fs.writeFileSync(path.join(directory, `saved-0-${index + 1}.txt`),
+            `N\t5\nb\ty\tx\t1\t1\n${slope}\nv\tx\tx\t1\t1\n1\n`);
+        });
+      }
+    }
+    write("complete.txt", "ok\n");
+    return { status: 0 };
+  };
+}
+
+for (const { label, after, differences } of [
+  { label: "detects a change only in the second saved model", after: [1, 3],
+    differences: ["estimate file:stored model.ster#2: e(b) values differ"] },
+  { label: "detects a change only in the number of saved models", after: [1],
+    differences: ["estimate file:stored model.ster#2: estimate set differs"] },
+  { label: "matches both models in an appended file", after: [1, 2], differences: [] },
+]) {
+  const before = [1, 2];
+  function check({ code, receipt }) {
+    assert.equal(code, differences.length ? 1 : 0, JSON.stringify(receipt));
+    assert.equal(receipt.status, differences.length ? "different" : "equivalent");
+    assert.deepEqual(receipt.differences ?? [], differences);
+    for (const [side, slopes] of Object.entries({ before, after })) {
+      assert.deepEqual(receipt.inspected[side].estimates.filter(name => name.startsWith("file:")),
+        slopes.map((_slope, index) => `file:stored model.ster#${index + 1}`));
+    }
+  }
+
+  test(`${label} from saved evidence`, t => {
+    const f = fixture(t);
+    const preload = path.join(f.temporary, "..", "mock-stata.cjs");
+    fs.writeFileSync(preload, `(${mockSavedEstimateRunner.toString()})();\n`);
+    check(run(f, appendedEstimate(before), appendedEstimate(after), [], {
+      preload,
+      STATA_EXE: process.execPath,
+      SRG_TEST_SAVED_MODELS: JSON.stringify({ before, after }),
+    }));
+  });
+
+  test(`${label} with Stata`, t => {
+    const result = run(fixture(t), appendedEstimate(before), appendedEstimate(after));
+    if (result.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(result.receipt.reason);
+    check(result);
+  });
+}
 
 test("detects a changed eclass scalar in the active, stored and saved estimates", t => {
   const f = fixture(t);

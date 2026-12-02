@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Compare every model in appended `.ster` files and report differences in model counts.
+
 ## 0.7.0 (2026-12-03)
 
 Build `0.7.0+codex.2026120302`.
