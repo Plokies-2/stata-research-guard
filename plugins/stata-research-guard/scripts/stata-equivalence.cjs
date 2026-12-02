@@ -317,10 +317,24 @@ function followupChecks(before, after, probe) {
     pair.stem = path.join(after.evidence, "pair-" + index);
     commands.push(`capture confirm file ${stataPath(pair.after)}\nif !_rc {\n    srg_compare_data ${stataPath(pair.before)} ${stataPath(pair.after)} ${stataPath(pair.stem)}\n}`);
   }
+  if (estimates.length) commands.push("tempname saved_count_file");
   for (const [index, name] of estimates.entries()) {
     for (const state of [before, after]) {
       const saved = stataPath(path.join(state.project, name));
-      commands.push(`capture confirm file ${saved}\nif !_rc {\n    quietly estimates use ${saved}\n    ${probe} ${stataPath(path.join(state.evidence, "saved-" + index + ".txt"))}\n}`);
+      const stem = path.join(state.evidence, `saved-${index}`);
+      commands.push(`capture confirm file ${saved}
+if !_rc {
+    quietly estimates describe using ${saved}
+    local saved_count = r(nestresults)
+    file open \`saved_count_file' using ${stataPath(stem + "-count.txt")}, write text
+    file write \`saved_count_file' "\`saved_count'" _n
+    file close \`saved_count_file'
+    local saved_stem ${stataPath(stem)}
+    forvalues saved_position = 1/\`saved_count' {
+        quietly estimates use ${saved}, number(\`saved_position')
+        ${probe} "\`saved_stem'-\`saved_position'.txt"
+    }
+}`);
     }
   }
   return { data, estimates, source: commands.join("\n") };
@@ -391,11 +405,23 @@ ${snapshot}`, options);
       else assert(code === "0", `Stata cf returned r(${code}) while comparing the data`);
     }
     for (const [index, name] of checks.estimates.entries()) {
-      for (const sideResult of [before, result]) {
-        if (!sideResult.exports.has(name)) continue;
-        const model = readEstimate(path.join(sideResult.evidence, "saved-" + index + ".txt"));
-        assert(model, `Saved estimate ${name} lacks e(N), e(b) or e(V)`);
-        sideResult.models.set("file:" + name, model);
+      const sides = [before, result];
+      const counts = sides.map(sideResult => {
+        if (!sideResult.exports.has(name)) return 0;
+        const file = path.join(sideResult.evidence, `saved-${index}-count.txt`);
+        const count = Number(fs.readFileSync(file, "utf8").trim());
+        assert(Number.isSafeInteger(count) && count > 0, `${sideResult.side}: invalid saved estimate count for ${name}`);
+        return count;
+      });
+      // Use the same keys on both sides so only unmatched positions differ when the counts change.
+      const numbered = Math.max(...counts) > 1;
+      for (const [sideIndex, sideResult] of sides.entries()) {
+        for (let position = 1; position <= counts[sideIndex]; position++) {
+          const modelName = numbered ? `${name}#${position}` : name;
+          const model = readEstimate(path.join(sideResult.evidence, `saved-${index}-${position}.txt`));
+          assert(model, `Saved estimate ${modelName} lacks e(N), e(b) or e(V)`);
+          sideResult.models.set("file:" + modelName, model);
+        }
       }
     }
     for (const name of exports.keys()) {
