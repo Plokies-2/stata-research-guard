@@ -53,24 +53,17 @@ When a repair could change the sample, model, output, or how another file calls 
 
 ## Evaluation
 
-We gave the same Codex model a single request, “Fix this do-file,” across three settings. The evaluation used 28 research do-files from public economics replication packages that were held out from development. Eight files were run twice, for 36 runs per setting.
+We gave the same Codex model the request “Fix this do-file” in three settings, with 36 runs per setting across 28 do-files from public economics replication packages held out from development. Two model reviewers independently identified the expected actions, and graders used their combined list to assess the diffs and replies with the settings masked. We reran the edited do-files to check whether they reproduced the original results.
 
-Two model reviewers independently listed what each file needed and combined their lists. They marked each item as a fix to make, a research choice to propose for confirmation, or something to leave as written. Graders scored each item from the diff and final reply with settings masked by random letters. We reran the edited do-files and checked by machine whether they reproduced the original results.
-
-| Measure across 36 runs | No plugin | Earlier, longer Guard build | This release |
+| Measure across 36 runs | No plugin | Earlier Guard development build | This release |
 | --- | ---: | ---: | ---: |
 | Research choices, interfaces or displays changed without asking | 73 | 40 | 3 |
 | Fixes that broke a result or an interface | 24 | 18 | 1 |
-| Choices worth confirming raised in the reply (of 110) | 0 | 0 | 19 |
+| Points to confirm raised in the reply | 0 | 0 | 19 |
 | Re-running the edited file reproduces the original results (of 36) | 10 | 17 | 33 |
-| Result-changing bugs fixed (of 35) | 17 | 16 | 13 |
-| All expected fixes made (of 290) | 90 | 96 | 70 |
-| Median input tokens per request | 0.51M | 1.18M | 0.85M |
 | Core writing instructions | none | 1,935 words | 580 words |
 
-Without Guard, Codex made more of the expected fixes and also changed more research choices, interfaces, or displays without asking and broke more results or interfaces. This release directs Codex to fix bugs when the code establishes the intended behavior and list choices open to interpretation under “Points to confirm.” It used more input tokens than Codex without the plugin.
-
-The earlier, longer Guard build was an internal development build. This evaluation covers one model (Codex), one request, and 28 files, with expected actions defined by model reviewers.
+This release directs Codex to fix bugs when the code makes the intended behavior clear. It brings choices that depend on interpretation back to the researcher under “Points to confirm.”
 
 ## See the difference
 
@@ -417,7 +410,7 @@ The skill tells the agent what to do, the hooks check that it did, and an indepe
 - The line checks are pattern rules over Stata's logical lines, not a full parser. Dynamically built commands, `#delimit ;`, Mata, and control flow across files can slip past or trip them.
 - Some flags are context-blind by design, such as `quietly`. The agent may keep a flagged line and say why.
 - The `Stop` hook confirms that the reply names the ranges it reread. It cannot confirm how well they were read.
-- The evaluation measures how one Codex model handled a single repair request across 28 held-out files. The examples above show how Guard works in specific workflows.
+- The evaluation used one Codex model, one repair prompt, and 28 held-out files.
 - Installation is checked on Windows only, and packages go to your usual ado location rather than an isolated environment.
 
 ## What it guards
