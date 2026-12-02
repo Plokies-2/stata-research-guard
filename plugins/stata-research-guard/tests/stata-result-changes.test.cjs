@@ -1,0 +1,362 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const { findResultChanges, formatResultChanges } = require("../hooks/stata-result-changes.cjs");
+
+const hooks = path.join(__dirname, "..", "hooks");
+const goodReply = ["Worked on model.do.", "```diff", "- old", "+ new", "```", "model.do: +1 -1 (net 0)",
+  "Read the edited regions and related definitions and checked for duplicate implementations. (model.do 1-12)"].join("\n");
+
+function project(t) {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "stata-results-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const model = path.join(cwd, "model.do");
+  const transcript = path.join(cwd, "turn.jsonl");
+  const run = (event) => JSON.parse(execFileSync(process.execPath, [path.join(hooks, "stata-diff.cjs")], {
+    input: JSON.stringify({ session_id: "session", turn_id: "turn", cwd, transcript_path: transcript, ...event }),
+    env: { ...process.env, PLUGIN_DATA: cwd, CLAUDE_PLUGIN_DATA: cwd },
+  }));
+  return { cwd, model, transcript, run };
+}
+
+test("collapse compares statistic assignments on each logical command", () => {
+  const before = "* note\ncollapse (mean) pay ///\n (first) load, by(day)";
+  const after = "* note\n\ncollapse (median) pay (firstnm) load, by(day)";
+  assert.deepEqual(findResultChanges(before, after), [{ oldLine: 2, newLine: 3, differences: [
+    { category: "collapse statistic", before: "(mean) pay / (first) load", after: "(median) pay / (firstnm) load" },
+  ] }]);
+  assert.deepEqual(findResultChanges("collapse a (mean) b, by(g)", "collapse (mean) a b, by(g)"), []);
+});
+
+test("observation qualifiers, missing rules, weights and VCE show old and new forms", () => {
+  const before = ["drop if x == .a", "gen byte flag = score < .", "mvdecode y, mv(-1 = .a)",
+    "reg y x if study != 0 in 1/8 [aw=w], vce(cluster id)", "merge 1:1 id using data"].join("\n");
+  const after = ["keep if !missing(x)", "gen byte flag = score <= .", "mvdecode y, mv(-1 = .)",
+    "reg y x if study == 1 in 1/4 [pw=w], vce(robust)", "merge 1:1 id using data, keep(match)"].join("\n");
+  const findings = findResultChanges(before, after);
+  assert.deepEqual(findings.map(({ oldLine, newLine, differences }) =>
+    [oldLine, newLine, differences.map(({ category }) => category)]), [
+    [1, 1, ["sample", "missing-value handling"]],
+    [2, 2, ["missing-value handling"]],
+    [3, 3, ["missing-value handling"]],
+    [4, 4, ["sample", "weights", "VCE"]],
+    [5, 5, ["sample"]],
+  ]);
+  assert.deepEqual(findings[3].differences, [
+    { category: "sample", before: "if study != 0 / in 1 / 8", after: "if study == 1 / in 1 / 4" },
+    { category: "weights", before: "[ aw = w ]", after: "[ pw = w ]" },
+    { category: "VCE", before: "vce ( cluster id )", after: "vce ( robust )" },
+  ]);
+});
+
+test("layout, comments, display strings and graph titles do not trigger the result notice", () => {
+  const before = ["* collapse (first) y", "/* drop if x == .a", "   vce(cluster id) */",
+    'twoway (scatter y x if x < .), title("keep if old")',
+    'display "[aw=w] vce(robust) .a"', "qui reg y i.a ///", " if s, vce(robust) // old"].join("\n");
+  const after = ["* collapse (median) y", "/* drop if x == .", "   vce(robust) */",
+    'twoway (scatter y x if x < .), title("keep if new // or missing(y)")',
+    'display "[pw=w] vce(cluster id) ."', "  quietly reg y i.a if s, vce(robust) // new"].join("\n");
+  assert.deepEqual(findResultChanges(before, after), []);
+  const actual = findResultChanges('scatter y x if label == "primary"', 'scatter y x if label == "all"');
+  assert.equal(actual[0].differences[0].category, "sample");
+  assert.equal(actual[0].differences[0].after, 'if label == "all"');
+});
+
+test("caller notices cover new setup, a removed directory change and a narrowed log close", () => {
+  const before = [
+    '* use "analysis.dta", clear', 'capture cd "paper"', 'cap log close', 'display "ready"',
+  ].join("\n");
+  const after = [
+    'use "analysis.dta", clear', 'quietly run setup/profile.do ready', 'cap log close analysis', 'display "ready"',
+  ].join("\n");
+  const findings = findResultChanges(before, after);
+  assert.deepEqual(findings.map(({ oldLine, newLine, differences }) => [oldLine, newLine, differences[0].category]), [
+    [2, undefined, "caller contract"],
+    [3, 3, "caller contract"],
+    [undefined, 1, "caller contract"],
+    [undefined, 2, "caller contract"],
+  ]);
+  assert.match(formatResultChanges([{ file: "model.do", findings }]), /Prepare test-only setup in the verification run/);
+});
+
+test("caller notices ignore new files, comments, equivalent spellings and other script arguments", () => {
+  const before = ['chdir "paper"', 'use "analysis.dta", clear', 'do profile.do', 'capture log close _all'];
+  const after = ['quietly cd "paper"', 'qui use "analysis.dta", clear', 'run "profile.do"', 'cap log close _all',
+    'do loader.do profile.do', 'do profile . do', '* run profile.do', 'display "use other, clear"'];
+  assert.deepEqual(findResultChanges(before.join("\n"), after.join("\n")), []);
+  assert.deepEqual(findResultChanges("display 1", 'do loader.do profile.do\ndo profile . do'), []);
+  assert.deepEqual(findResultChanges("", 'use "analysis.dta", clear\nrun "profile.do"'), []);
+  assert.deepEqual(findResultChanges('clear\nuse "analysis.dta"', 'use "analysis.dta", clear'), []);
+  assert.deepEqual(findResultChanges('do profile.do\ndo loader.do', 'do loader.do inputs\nrun "profile.do"'), []);
+});
+
+test("explicit storage changes require the same literal target", () => {
+  const before = ["generate float share = x/y", "recast float value count", "gen unchanged = x"];
+  const after = ["gen double share = x/y", "recast double value count", "gen double unchanged = x", "gen double newvar = y"];
+  assert.deepEqual(findResultChanges(before.join("\n"), after.join("\n")).flatMap(({ differences }) => differences), [
+    { category: "storage type", before: "float share", after: "double share" },
+    { category: "storage type", before: "float value count", after: "double value count" },
+  ]);
+  assert.deepEqual(findResultChanges("gen float x = 1", "gen double y = 1"), []);
+});
+
+test("removing a variable projection in favor of an export varlist checks the target return", (t) => {
+  const { cwd, model } = project(t);
+  const beforeFile = path.join(cwd, "before.do");
+  const before = 'keep if s == 1\nkeep id x z\ndrop z\nexport delimited using "summary.csv", replace\n';
+  const after = 'keep if s == 1\nkeep id x z\nexport delimited id x using "summary.csv", replace\n';
+  fs.writeFileSync(beforeFile, before);
+  fs.writeFileSync(model, after);
+  assert.deepEqual(findResultChanges(before, after), [{ oldLine: 3, newLine: undefined, differences: [
+    { category: "data projection", before: "drop z", after: "" },
+  ] }]);
+  assert.deepEqual(findResultChanges("keep id x z", "quietly keep id x"), [{ oldLine: 1, newLine: 1, differences: [
+    { category: "data projection", before: "keep id x z", after: "keep id x" },
+  ] }]);
+  const output = execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), beforeFile, model], { encoding: "utf8" });
+  assert.match(output, /before 3, after –\) data projection drop z → \(none\)/);
+  assert.match(output, /returned data, column order and r\(k_drop\) immediately.*caller loads another file/);
+  assert.match(output, /intended projection is ambiguous, keep the original projection and give the proposed change, reason and expected effect in one line under Points to confirm/);
+  assert.match(output, /single intended projection.*report the evidence and the change in returned data/);
+  assert.doesNotMatch(output, /For a general repair|sample /);
+});
+
+test("row filters, reset commands, labels, strings and variable-list wrapping stay separate", () => {
+  const before = ['keep if x > 0', 'keep id x ///', '  y', 'drop z', 'capture drop _all', 'program drop helper',
+    'label drop units', 'display "drop x"', 'scatter y x, title("keep x")'].join("\n");
+  const after = ['keep if x > 1', ' keep id x y', 'drop z', 'cap drop _all', 'program drop another',
+    'label drop revised', 'display "drop y"', 'scatter y x, title("keep y")'].join("\n");
+  assert.deepEqual(findResultChanges(before, after), [{ oldLine: 1, newLine: 1, differences: [
+    { category: "sample", before: "keep if x > 0", after: "keep if x > 1" },
+  ] }]);
+});
+
+test("summary commands and returned statistics detect actual mean-to-median edits", () => {
+  const before = ['tabstat x, stat(mean) format(%6.2f)', 'bysort id: quietly egen z = mean(x)',
+    'local center = r(mean)', 'twoway scatter y x, title("Reported mean")'].join("\n");
+  const after = ['tabstat x, statistics(median) format(%8.3f)', 'bysort id: quietly egen z = median(x)',
+    'local center = r(p50)', 'twoway scatter y x, title("Reported median")'].join("\n");
+  assert.deepEqual(findResultChanges(before, after).map(({ oldLine, differences }) => [oldLine, differences]), [
+    [1, [{ category: "summary statistic", before: "mean", after: "median" }]],
+    [2, [{ category: "summary statistic", before: "mean ( x )", after: "median ( x )" }]],
+    [3, [{ category: "summary statistic", before: "r(mean)", after: "r(p50)" }]],
+  ]);
+});
+
+test("collapse grouping and casewise deletion are separate from display options", () => {
+  const before = "collapse (mean) pay strike, by(year) fast";
+  const after = "collapse (mean) pay strike, by(year region) cw";
+  assert.deepEqual(findResultChanges(before, after)[0].differences, [
+    { category: "collapse groups", before: "by ( year )", after: "by ( year region )" },
+    { category: "missing-value handling", before: "", after: "cw" },
+  ]);
+});
+
+test("semicolon-delimited commands and parenthesized plot qualifiers retain source rows", () => {
+  const before = '#delimit ;\ntwoway (scatter y x\n if keep == 1), title("A; B");\n#delimit cr\nkeep in 1/4';
+  const after = before.replace("keep == 1", "keep == 0").replace("1/4", "1/5");
+  assert.deepEqual(findResultChanges(before, after), [
+    { oldLine: 2, newLine: 2, differences: [{ category: "sample", before: "if keep == 1", after: "if keep == 0" }] },
+    { oldLine: 5, newLine: 5, differences: [{ category: "sample", before: "keep in 1 / 4", after: "keep in 1 / 5" }] },
+  ]);
+});
+
+test("the standalone CLI shows changes without assigning a failure exit", (t) => {
+  const { cwd, model } = project(t);
+  const before = path.join(cwd, "before.do");
+  fs.writeFileSync(before, "collapse (first) x, by(g)\n");
+  fs.writeFileSync(model, "collapse (firstnm) x, by(g)\n");
+  const output = execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), before, model], { encoding: "utf8" });
+  assert.match(output, /collapse statistic \(first\) x → \(firstnm\) x/);
+  assert.match(output, /If no automatic reminder appeared.*in your final reply.*Codex Settings → Hooks/);
+  assert.match(output, /only when the code establishes the intended replacement.*cite the definition or consumer that specifies the replacement.*Report the before-and-after results/);
+  assert.match(output, /plausible alternatives or changes to research or presentation choices, restore the prior behavior/);
+  assert.match(output, /under Points to confirm, give the proposed change, reason and expected effect in one line/);
+});
+
+test("trust guidance is limited to manual comparisons of an edited file", (t) => {
+  const { cwd, model } = project(t);
+  const before = path.join(cwd, "before.do");
+  const original = "summarize x\n";
+  fs.writeFileSync(before, original);
+  fs.writeFileSync(model, original);
+  const compare = () => execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), before, model], { encoding: "utf8" });
+  assert.doesNotMatch(compare(), /Settings → Hooks/);
+  fs.writeFileSync(model, "* Sample description\n" + original);
+  assert.match(compare(), /No tracked Stata result changes found\.\nIf no automatic reminder appeared/);
+  const findings = findResultChanges("keep if x > 0", "keep if x > 1");
+  assert.doesNotMatch(formatResultChanges([{ file: model, findings }]), /Settings → Hooks/);
+});
+
+test("a literal-to-local file open asks for actual caller evidence separately from numeric changes", (t) => {
+  const { cwd, model } = project(t);
+  const beforeFile = path.join(cwd, "before.do");
+  const before = 'quietly file open report using "results.txt", write text replace';
+  const after = "quietly file open `report' using \"results.txt\", write text replace";
+  fs.writeFileSync(beforeFile, `${before}\nfile close report\n`);
+  fs.writeFileSync(model, `tempname report\n${after}\nfile close \`report'\n`);
+  const output = execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), beforeFile, model], { encoding: "utf8" });
+  assert.match(output, /Check the scope of these Stata file-handle edits/);
+  assert.match(output, /before 1, after 2\) file-handle scope file open report .* → file open `report'/);
+  assert.match(output, /supplied caller.*r\(110\).*reproduced handle collision/);
+  assert.match(output, /caller you created for the test, restore the original behavior and propose the change/);
+  assert.doesNotMatch(output, /requested results|result change/);
+});
+
+test("the literal outputs match a shared open inside a visible foreach loop", () => {
+  const before = ['file open report using "unadjusted.txt", write replace', 'file close report',
+    'file open report using "adjusted.txt", write replace', 'file close report'].join("\n");
+  const after = ["tempname report", "foreach model in unadjusted adjusted {", '    if "a" == "a" {', "    }",
+    '    file open `report\' using "`model\'.txt", write replace', "    file close `report'", "}"].join("\n");
+  const findings = findResultChanges(before, after);
+  assert.deepEqual(findings.map(({ oldLine, newLine, differences }) => [oldLine, newLine, differences[0].category]), [
+    [1, 5, "file-handle scope"], [3, 5, "file-handle scope"],
+  ]);
+  assert.match(findings[0].differences[0].before, /unadjusted\.txt/);
+  assert.match(findings[1].differences[0].before, /adjusted\.txt/);
+  assert.match(findings[1].differences[0].after, /`model'\.txt/);
+  const outside = ["tempname report", "foreach model in unadjusted adjusted {", "    display \"report\"", "}",
+    'file open `report\' using "`model\'.txt", write replace'].join("\n");
+  assert.deepEqual(findResultChanges(before, outside), []);
+});
+
+test("already-dynamic, retained or unrelated file opens and layout edits stay quiet", () => {
+  const before = ['file open report using "main.txt", write replace', "file close report",
+    'file open `out\' using "extra.txt", write replace', 'display "file open literal using nested.txt"',
+    'scatter y x, title("file open label")'].join("\n");
+  const after = ['      file open report using "main.txt", write replace // plain handle stays', "file close report",
+    'file open `another\' using "extra.txt", write replace', 'display "file open `handle\' using nested.txt"',
+    'scatter y x, title("file open title")', '* file open literal using "main.txt"',
+    'file open `scratch\' using "unrelated.txt", write replace'].join("\n");
+  assert.deepEqual(findResultChanges(before, after), []);
+  assert.deepEqual(findResultChanges('file open report using "main.txt", write replace',
+    'file open another using "main.txt", write replace'), []);
+  assert.deepEqual(findResultChanges('file open report using "main.txt", write replace',
+    'file open `other\' using "different.txt", write replace'), []);
+});
+
+test("native Codex patch callbacks report more than one edit without blocking Stop", (t) => {
+  const { model, run } = project(t);
+  for (const [before, after] of [["collapse (first) x, by(g)", "collapse (firstnm) x, by(g)"],
+    ["collapse (firstnm) x, by(g)", "collapse (median) x, by(g)"]]) {
+    fs.writeFileSync(model, `version 18\n${after}\n`);
+    const patch = `*** Begin Patch\n*** Update File: model.do\n@@\n-${before}\n+${after}\n*** End Patch`;
+    const post = run({ hook_event_name: "PostToolUse", tool_name: "apply_patch", tool_input: { command: patch },
+      tool_response: "Success. Updated the following files:\nM model.do\n" });
+    assert.match(post.hookSpecificOutput.additionalContext, /model\.do \(before 2, after 2\) collapse statistic/);
+  }
+  const stopped = run({ hook_event_name: "Stop", last_assistant_message: goodReply });
+  assert.equal(stopped.decision, undefined);
+  assert.match(stopped.systemMessage, /\(first\) x → \(firstnm\) x/);
+  assert.match(stopped.systemMessage, /\(firstnm\) x → \(median\) x/);
+});
+
+test("native Codex sends the file-handle scope advisory through PostToolUse and Stop", (t) => {
+  const { model, run } = project(t);
+  const before = 'file open report using "table.txt", write replace';
+  const after = 'file open `handle\' using "table.txt", write replace';
+  fs.writeFileSync(model, `tempname handle\n${after}\n`);
+  const patch = ["*** Begin Patch", "*** Update File: model.do", "@@", `-${before}`, `+${after}`, "*** End Patch"].join("\n");
+  const post = run({ hook_event_name: "PostToolUse", tool_name: "apply_patch", tool_input: { command: patch },
+    tool_response: "Success. Updated the following files:\nM model.do\n" });
+  assert.match(post.hookSpecificOutput.additionalContext, /file-handle scope file open report .* → file open `handle'/);
+  assert.match(post.hookSpecificOutput.additionalContext, /supplied caller/);
+  assert.equal(post.decision, undefined);
+  const stopped = run({ hook_event_name: "Stop", last_assistant_message: goodReply });
+  assert.match(stopped.systemMessage, /file-handle scope/);
+  assert.equal(stopped.decision, undefined);
+});
+
+test("native patch context covers continuations and suppresses a change inside a block comment", (t) => {
+  const { model, run } = project(t);
+  fs.writeFileSync(model, "/*\ncollapse (median) bogus\n*/\ncollapse (mean) x ///\n    (firstnm) y, by(g)\n");
+  const patch = ["*** Begin Patch", "*** Update File: model.do", "@@", "-collapse (first) bogus", "+collapse (median) bogus",
+    "@@", "-    (first) y, by(g)", "+    (firstnm) y, by(g)", "*** End Patch"].join("\n");
+  const post = run({ hook_event_name: "PostToolUse", tool_name: "apply_patch", tool_input: patch,
+    tool_response: "Success. Updated the following files:\nM model.do\n" });
+  const message = post.hookSpecificOutput.additionalContext;
+  assert.match(message, /before 4, after 4\) collapse statistic \(mean\) x \/ \(first\) y → \(mean\) x \/ \(firstnm\) y/);
+  assert.doesNotMatch(message, /bogus/);
+});
+
+test("native patch notices keep quoted filter values intact", (t) => {
+  const { model, run } = project(t);
+  const before = 'keep if folder == "C:\\new"';
+  const after = 'keep if folder == "C:\\newer"';
+  fs.writeFileSync(model, `${after}\n`);
+  const patch = ["*** Begin Patch", "*** Update File: model.do", "@@", `-${before}`, `+${after}`, "*** End Patch"].join("\n");
+  const post = run({ hook_event_name: "PostToolUse", tool_name: "apply_patch", tool_input: { command: patch },
+    tool_response: "Success. Updated the following files:\nM model.do\n" });
+  assert.ok(post.hookSpecificOutput.additionalContext.includes(`sample ${before} → ${after}`));
+});
+
+test("Codex shell snapshots compare the immediate prior call and the final turn", (t) => {
+  const { model, transcript, run } = project(t);
+  const command = { tool_name: "exec_command", tool_input: { cmd: "python update.py model.do" } };
+  fs.writeFileSync(model, "quietly regress y x if sample == 1, vce(robust)\n");
+  run({ hook_event_name: "PreToolUse", ...command });
+  fs.writeFileSync(model, "quietly regress y x if sample == 0, vce(robust)\n");
+  let posted = run({ hook_event_name: "PostToolUse", ...command });
+  assert.match(posted.hookSpecificOutput.additionalContext, /sample if sample == 1 → if sample == 0/);
+  run({ hook_event_name: "PreToolUse", ...command });
+  fs.writeFileSync(model, "quietly regress y x if sample == 0, vce(cluster area)\n");
+  posted = run({ hook_event_name: "PostToolUse", ...command });
+  assert.match(posted.hookSpecificOutput.additionalContext, /VCE vce \( robust \) → vce \( cluster area \)/);
+  assert.doesNotMatch(posted.hookSpecificOutput.additionalContext, /sample if/);
+  const records = [
+    { type: "event_msg", payload: { type: "task_started", turn_id: "turn", started_at: Math.floor(Date.now() / 1000) } },
+    { type: "response_item", payload: { type: "function_call", arguments: JSON.stringify(command.tool_input) } },
+  ];
+  fs.writeFileSync(transcript, records.map((record) => JSON.stringify(record)).join("\n") + "\n");
+  const stopped = run({ hook_event_name: "Stop", last_assistant_message: goodReply });
+  assert.equal(stopped.decision, undefined);
+  assert.match(stopped.systemMessage, /sample if sample == 1 → if sample == 0/);
+  assert.match(stopped.systemMessage, /VCE vce \( robust \) → vce \( cluster area \)/);
+});
+
+test("Stop retains shell evidence when a successful patch also edited the same file", (t) => {
+  const { model, run } = project(t);
+  const before = "collapse (first) x, by(g)";
+  const after = "collapse (firstnm) x, by(g)";
+  fs.writeFileSync(model, `${after}\n`);
+  const patch = ["*** Begin Patch", "*** Update File: model.do", "@@", `-${before}`, `+${after}`, "*** End Patch"].join("\n");
+  run({ hook_event_name: "PostToolUse", tool_name: "apply_patch", tool_input: { command: patch },
+    tool_response: "Success. Updated the following files:\nM model.do\n" });
+  run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "python update.py model.do" } });
+  fs.writeFileSync(model, "collapse (firstnm) x if study1 != 0, by(g)\n");
+  const stopped = run({ hook_event_name: "Stop", last_assistant_message: goodReply });
+  assert.equal(stopped.decision, undefined);
+  assert.match(stopped.systemMessage, /collapse statistic \(first\) x → \(firstnm\) x/);
+  assert.match(stopped.systemMessage, /sample \(none\) → if study1 != 0/);
+});
+
+test("Claude Edit fragments are interpreted in the actual command at their file rows", (t) => {
+  const { model, run } = project(t);
+  fs.writeFileSync(model, "clear\n\ncollapse (firstnm) load, by(shift_day)\n");
+  const post = run({ turn_id: undefined, hook_event_name: "PostToolUse", tool_name: "Edit",
+    tool_input: { file_path: model, old_string: "first", new_string: "firstnm" } });
+  assert.match(post.hookSpecificOutput.additionalContext, /before 3, after 3\) collapse statistic \(first\) load → \(firstnm\) load/);
+  const stopped = run({ turn_id: undefined, hook_event_name: "Stop", last_assistant_message: goodReply });
+  assert.equal(stopped.decision, undefined);
+  assert.match(stopped.systemMessage, /collapse statistic/);
+});
+
+test("Stop recovers a transcript-only Code Mode file diff", (t) => {
+  const { model, transcript, run } = project(t);
+  fs.writeFileSync(model, "collapse (firstnm) load, by(shift_day)\n");
+  const unified_diff = "@@ -1 +1 @@\n-collapse (first) load, by(shift_day)\n+collapse (firstnm) load, by(shift_day)\n";
+  const records = [
+    { type: "task_started", turn_id: "turn" },
+    { type: "item_completed", item: { type: "FileChange", status: "completed",
+      changes: { [model]: { type: "update", unified_diff } } } },
+  ];
+  fs.writeFileSync(transcript, records.map((payload) => JSON.stringify({ type: "event_msg", payload })).join("\n") + "\n");
+  const stopped = run({ hook_event_name: "Stop", last_assistant_message: goodReply });
+  assert.equal(stopped.decision, undefined);
+  assert.match(stopped.systemMessage, /model\.do \(before 1, after 1\) collapse statistic/);
+});

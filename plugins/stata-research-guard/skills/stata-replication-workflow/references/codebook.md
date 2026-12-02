@@ -4,7 +4,7 @@ Use this guide to create or maintain the project's variable dictionary, whicheve
 
 ## Establish whether a codebook is wanted
 
-- On the first research run in a project, check the current conversation, relevant project instructions and existing documentation for a codebook, a designated workbook, or a prior decision to create, maintain or skip one. Use the relevant known locations; do not scan the whole project to invent an inventory.
+- Before a project's first research run, check known project instructions and documentation for a codebook, designated workbook or prior decision. Running an established analysis to verify a repair continues that project.
 - If the project has neither a codebook nor a prior decision, **ask once before the first research run**: "이 프로젝트의 Excel 코드북도 만들까요?" Continue authorized work that can proceed while the answer is pending, including analysis runs. Wait for the answer before creating a workbook or adding codebook-generation code.
 - Honor an existing decision across follow-ups and sessions when it is available in context or project documentation. An existing codebook is context for maintaining it; do not ask again for each variable change. If the user declines, continue the research without a codebook and do not report its absence as a defect. Do not add a tracking file, approval flag or new configuration system for this decision.
 - Once creation or maintenance is established, update the same workbook alongside substantive variable changes. Unchanged mentions, verbatim moves, formatting edits and unchanged-file reruns do not require codebook changes.
@@ -21,7 +21,7 @@ Use these five columns in this order unless the user requires another existing l
 | `format / unit` | Unit, identifier pattern or category coding needed to read the values. Leave blank when unnecessary. |
 | `note` | Only an essential formula, non-obvious source/merge distinction, or definition-changing treatment. Otherwise leave blank. |
 
-- One variable per row. A short topic heading and blank separator row may group related variables. Start with the column header.
+- One variable per row. A short topic heading and blank separator row may group related variables as in the reference. Start with the column header; do not add a cover, dashboard, introduction or sheet explaining how to read the codebook.
 - Keep source-variable rows as short as their name, item code, definition and unit allow. **Blank cells are valid. Do not fill every field or require a note for every variable.**
 - For a derived variable, give the shortest formula needed to reproduce its definition. Add a condition only when it changes the defined values, such as the denominator restriction, log domain, price base year or special missing-value treatment. Keep these facts; remove surrounding explanations and generic cautions. Do not repeat the definition and unit in the note.
 - Keep the scope to the relevant dataset's substantive variables. Do not list scratch variables, loop state or every intermediate representation. Reuse existing definitions; clarify a dataset/stage distinction only when the same name would otherwise be ambiguous.
@@ -29,7 +29,7 @@ Use these five columns in this order unless the user requires another existing l
 - Use actual code and source documentation. Leave unavailable source codes blank. Ask about a consequential unresolved definition rather than inventing one; a necessary unresolved point belongs once beside the affected definition, not in repeated disclaimers.
 - Update changed definitions and essential rename/removal notes in place. Preserve unrelated entries. Do not append a second dictionary, full variable inventory or revision log.
 
-These synthetic sensor variables illustrate the intended level of detail.
+Examples of the intended level of detail (illustrative definitions, not research specifications):
 
 | varname | Item | Item Name | format / unit | note |
 | --- | --- | --- | --- | --- |

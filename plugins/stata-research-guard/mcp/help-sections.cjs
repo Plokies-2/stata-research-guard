@@ -18,7 +18,15 @@ function deliverHelp(entry, navigation, requested, view, knownFoundation) {
   const sections = currentMap ? navigation.sections : [{
     id: "whole-source", title: "Complete source — no reviewed internal boundaries", start: 1, end: lines.length,
   }];
-  const required = currentMap ? (navigation.required_sections || []) : [];
+  const defaultRequired = currentMap ? (navigation.required_sections || []) : [];
+  const requiredBySelection = currentMap && navigation.required_sections_by_selection;
+  let required = defaultRequired;
+  if (requested && requiredBySelection) {
+    const requestedRequirements = new Set(requested.flatMap((id) => (
+      Object.hasOwn(requiredBySelection, id) ? requiredBySelection[id] : defaultRequired
+    )));
+    required = sections.map((section) => section.id).filter((id) => requestedRequirements.has(id));
+  }
   const catalog = sections.map((section) => ({ ...section,
     characters: Array.from(lines.slice(section.start - 1, section.end).join("")).length,
     required: required.includes(section.id),
@@ -30,7 +38,12 @@ function deliverHelp(entry, navigation, requested, view, knownFoundation) {
     ...(!currentMap ? { navigation_note: "No current reviewed section map. The source remains intact as one selectable unit; no length-based cuts or silent full-body fallback." } : {}),
   };
   if (!requested || (navigation && !currentMap && !requested.every((id) => id === "whole-source"))) {
-    return { ...entry, ...metadata, content: null, delivery: "catalog_only", section_catalog: catalog,
+    const sectionCatalog = requiredBySelection ? catalog.map((section) => (
+      Object.hasOwn(requiredBySelection, section.id)
+        ? { ...section, required_sections: requiredBySelection[section.id] }
+        : section
+    )) : catalog;
+    return { ...entry, ...metadata, content: null, delivery: "catalog_only", section_catalog: sectionCatalog,
       scope_note: "No help body was delivered. Use headings and any read_when cues to select the material sections, including relevant defaults, sample, returned state, and cross-references. Common foundation sections accompany selections; the server does not choose task-dependent requirements. Use help_view full when needed.",
     };
   }

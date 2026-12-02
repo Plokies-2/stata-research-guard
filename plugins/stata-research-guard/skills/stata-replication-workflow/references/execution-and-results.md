@@ -1,6 +1,6 @@
 # Stata Execution and Results
 
-Read this reference when executing analysis or inspecting runtime results. For inspection of an existing result, start with the relevant saved artifact and set up a runtime only if the request needs execution or live state.
+Use this reference to choose a runner, manage session state, collect background work or recover an output. For an existing result, start with the saved artifact and set up a runtime only if the request needs execution or live state.
 
 ## Choose the available interface
 

@@ -6,6 +6,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { changedLineNumbers, findRepeats, formatFinding } = require("./stata-repeats.cjs");
 const { alignContinuations } = require("./stata-align.cjs");
+const { findResultChanges, formatResultChanges } = require("./stata-result-changes.cjs");
 const alignScript = path.join(__dirname, "stata-align.cjs");
 
 // The full procedures live in stata-replication-workflow references/after-editing.md; hooks only point to them.
@@ -72,6 +73,87 @@ function patchFileCounts(text) {
     else if (current && /^-/.test(line)) current.minus += 1;
   }
   return counts;
+}
+
+// Compare each patch hunk with its context. Native apply_patch has no numeric hunk positions.
+function patchResultChanges(patch, file, cwd, unified = false) {
+  const current = readOptionalFile(file);
+  const currentLines = current.split(/\r?\n/);
+  const hunks = [];
+  let active = unified;
+  let before = [];
+  let after = [];
+  let oldLine;
+  let newLine;
+  let searchFrom = 0;
+  let delta = 0;
+  const collect = () => {
+    if (!active || (!before.length && !after.length)) return;
+    const matchesAt = (index) => after.every((line, offset) => currentLines[index + offset] === line);
+    let index;
+    if (newLine !== undefined) {
+      const position = newLine - (after.length ? 1 : 0);
+      if (position >= 0 && matchesAt(position)) index = position;
+    } else if (after.length) {
+      const matches = currentLines.flatMap((line, i) =>
+        i >= searchFrom && line === after[0] && matchesAt(i) ? [i] : []);
+      if (matches.length === 1) {
+        [index] = matches;
+        newLine = index + 1;
+        oldLine = newLine - delta;
+      }
+    }
+    if (index !== undefined) searchFrom = index + after.length;
+    delta += after.length - before.length;
+    hunks.push({ before, after, oldLine, newLine, index });
+  };
+  for (const line of patch.split(/\r?\n/)) {
+    const header = line.match(/^\*\*\* (?:Add|Update|Delete) File: (.+?)\s*$/);
+    if (header || line.startsWith("@@") || line.startsWith("*** End Patch")) {
+      collect();
+      before = [];
+      after = [];
+      if (header) active = fileKey(path.resolve(cwd, header[1])) === fileKey(file);
+      const positions = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+      oldLine = positions ? Number(positions[1]) : undefined;
+      newLine = positions ? Number(positions[2]) : undefined;
+    } else if (active && !/^(?:---|\+\+\+)( |$)/.test(line)) {
+      if (line[0] === " " || line[0] === "-") before.push(line.slice(1));
+      if (line[0] === " " || line[0] === "+") after.push(line.slice(1));
+    }
+  }
+  collect();
+  if (!hunks.length) return [];
+  if (current && hunks.every(({ index }) => index !== undefined)) {
+    const original = currentLines.slice();
+    for (const hunk of hunks.reverse()) original.splice(hunk.index, hunk.after.length, ...hunk.before);
+    return findResultChanges(original.join("\n"), current);
+  }
+  return hunks.flatMap(({ before, after, oldLine, newLine }) => findResultChanges(before.join("\n"), after.join("\n"), {
+    oldLine,
+    newLine,
+  }).map((finding) => ({ ...finding,
+    oldLine: oldLine === undefined ? undefined : finding.oldLine,
+    newLine: newLine === undefined ? undefined : finding.newLine,
+  })));
+}
+
+function resultMessage(changes, cwd) {
+  const seen = new Set();
+  return formatResultChanges(changes.map(({ file, result = [] }) => ({ file: path.relative(cwd, file),
+    findings: result.filter((finding) => {
+      const key = JSON.stringify([fileKey(file), finding]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }),
+  })));
+}
+
+function postReview(changes, cwd, firstPatch) {
+  const result = resultMessage(changes, cwd);
+  const additionalContext = [firstPatch && reportRule, firstPatch && reviewRule, result].filter(Boolean).join("\n\n");
+  return additionalContext ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext } } : {};
 }
 
 // Added and removed lines between two texts, from their longest common run of lines.
@@ -148,9 +230,10 @@ function shellChange(file, snapshot) {
   const before = snapshot?.[fileKey(file)];
   if (before === undefined) return { file, lines: null, created: false, added: null };
   const after = readOptionalFile(file);
-  if (before === after) return null;
+  if (before === after || before === null && !after && !fs.existsSync(file)) return null;
   const { plus, minus, added } = lineChanges(before ?? "", after);
-  return { file, lines: plus === null ? null : plus + minus, created: before === null, added, plus, minus };
+  const result = before === null ? [] : findResultChanges(before, after);
+  return { file, lines: plus === null ? null : plus + minus, created: before === null, added, plus, minus, result };
 }
 
 // A tool input as text, with escaped newlines restored so patch lines can be read.
@@ -169,10 +252,10 @@ function readOptionalFile(file) {
   }
 }
 
-function transcriptFiles(event) {
+function transcriptChanges(event) {
   if (typeof event.transcript_path !== "string") return [];
   const transcript = readOptionalFile(event.transcript_path);
-  const files = [];
+  const changes = [];
   // Code mode can record a completed FileChange even when no patch hook was emitted.
   for (let end = transcript.length; end > 0;) {
     const start = transcript.lastIndexOf("\n", end - 1);
@@ -189,12 +272,22 @@ function transcriptFiles(event) {
     }
     if (entry?.type !== "event_msg" || !entry.payload) continue;
     const { type, turn_id, item } = entry.payload;
-    if (type === "task_started") return turn_id === event.turn_id ? files : [];
+    if (type === "task_started") return turn_id === event.turn_id ? changes.reverse() : [];
     if (type === "item_completed" && item?.type === "FileChange" && item.status === "completed") {
-      files.push(...Object.keys(item.changes ?? {}).filter((file) => /\.do$/i.test(file)));
+      for (const [file, change] of Object.entries(item.changes ?? {})) {
+        if (/\.do$/i.test(file)) changes.push({ file, patch: change?.unified_diff ?? change?.unifiedDiff ?? change?.diff });
+      }
     }
   }
   return [];
+}
+
+function shellSnapshots(file) {
+  try {
+    return JSON.parse(readOptionalFile(file) || "{}");
+  } catch {
+    return {};
+  }
 }
 
 // The current turn's start time and the tool-call inputs that name a .do file.
@@ -258,23 +351,26 @@ function handleCodex(event) {
   if (event.hook_event_name === "PreToolUse") {
     const command = inputText(event.tool_input);
     if (!/\.do\b/i.test(command)) return {};
-    let saved = {};
-    try {
-      saved = JSON.parse(readOptionalFile(snapshotFile) || "{}");
-    } catch {}
+    const saved = shellSnapshots(snapshotFile);
+    const beforeCall = snapshotDoFiles(event.tool_cwd || cwd, command);
+    const beforeTurn = { ...beforeCall, ...(saved.beforeTurn ?? saved) };
+    const callFiles = Object.keys(beforeCall);
+    const callOverrides = Object.fromEntries(callFiles.filter((file) => beforeCall[file] !== beforeTurn[file]).map((file) => [file, beforeCall[file]]));
     fs.mkdirSync(stateDir, { recursive: true });
-    fs.writeFileSync(snapshotFile, JSON.stringify({ ...snapshotDoFiles(event.tool_cwd || cwd, command), ...saved }), "utf8");
+    fs.writeFileSync(snapshotFile, JSON.stringify({ callFiles, callOverrides, beforeTurn }), "utf8");
     return {};
   }
 
   if (event.hook_event_name === "PostToolUse") {
     const firstPatch = !readOptionalFile(turnFile);
     const hasPatch = /\bapply_patch\b/.test(JSON.stringify(event.tool_input ?? ""));
+    const toolCwd = event.tool_cwd || cwd;
     let changes = [];
     if (event.tool_name === "apply_patch" || (hasPatch && ["Bash", "exec_command"].includes(event.tool_name))) {
       const files = successfulPatchFiles(event.tool_response);
       // One patch can touch several files; its total is kept on the first so the sum stays right.
-      const patch = inputText(event.tool_input);
+      const input = event.tool_input?.command ?? event.tool_input?.patch ?? event.tool_input;
+      const patch = typeof input === "string" && input.includes("\n") ? input : inputText(input);
       const total = patchLineCount(patch);
       const added = patchAddedLines(patch);
       const sections = [...patchFileCounts(patch)].map(([file, count]) => ({ file: path.resolve(event.tool_cwd || cwd, file), ...count }));
@@ -283,43 +379,64 @@ function handleCodex(event) {
         // A deleted file's removed lines are not in the patch, so its count stays unknown.
         const count = sections.find((section) => section.file === file && !section.deleted);
         return { file, lines: index === 0 ? total : (total === null ? null : 0), created: change.created, added,
-          plus: count ? count.plus : null, minus: count ? count.minus : null };
+          plus: count ? count.plus : null, minus: count ? count.minus : null,
+          result: change.created || !isMaintainedDo(file, cwd) ? [] : patchResultChanges(patch, file, toolCwd) };
       });
-    } else if (event.tool_name === "exec" && hasPatch && firstPatch) {
-      // Code Mode patches are read from the transcript again at Stop, so only the files are kept here.
-      changes = transcriptFiles(event).map((file) => ({ file: path.resolve(cwd, file), lines: null, created: false, added: [] }));
+    } else if (event.tool_name === "exec" && hasPatch) {
+      // Stop recovers Code Mode edits even when this callback cannot see their transcript yet.
+      const previous = firstPatch ? [] : rememberedChanges(turnFile);
+      changes = transcriptChanges(event).map(({ file, patch }) => {
+        const resolved = path.resolve(cwd, file);
+        return { file: resolved, lines: null, created: false, added: [],
+          result: typeof patch === "string" && isMaintainedDo(resolved, cwd) ? patchResultChanges(patch, resolved, cwd, true) : [] };
+      }).filter((change) => firstPatch || (change.result.length && !previous.some(({ file, result }) =>
+        fileKey(file) === fileKey(change.file) && JSON.stringify(result) === JSON.stringify(change.result))));
+    } else if (["Bash", "PowerShell", "exec_command", "exec"].includes(event.tool_name)
+        && /\.do\b/i.test(inputText(event.tool_input))) {
+      const snapshots = shellSnapshots(snapshotFile);
+      // The existing Stop comparison still uses the first snapshot of the turn for line counts.
+      const callFiles = snapshots.callFiles ?? [];
+      const beforeCall = { ...snapshots.beforeTurn, ...snapshots.callOverrides };
+      const shell = callFiles.filter((file) => isMaintainedDo(file, cwd))
+        .map((file) => shellChange(file, beforeCall)).filter(Boolean);
+      return postReview(shell, cwd, false);
     }
     changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
     if (changes.length === 0) return {};
 
     rememberChanges(turnFile, changes);
-    if (!firstPatch) return {};
-    return { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `${reportRule}\n\n${reviewRule}` } };
+    return postReview(changes, cwd, firstPatch);
   }
 
   if (event.hook_event_name !== "Stop") return {};
   const remembered = rememberedChanges(turnFile);
   if (remembered.length) fs.rmSync(turnFile, { force: true });
-  let snapshot = {};
-  try {
-    snapshot = JSON.parse(readOptionalFile(snapshotFile) || "{}");
-  } catch {}
+  const snapshots = shellSnapshots(snapshotFile);
+  const snapshot = snapshots.beforeTurn ?? snapshots;
   fs.rmSync(snapshotFile, { force: true });
   const draft = event.last_assistant_message;
   if (event.stop_hook_active || typeof draft !== "string") return {};
   const calls = turnToolCalls(event);
   // Lines added by every patch in this turn, including patches sent from Code Mode.
   const turnAdded = (calls?.inputs ?? []).filter((input) => /\bapply_patch\b/.test(input)).flatMap((input) => patchAddedLines(inputText(input)));
-  const recorded = [...remembered, ...transcriptFiles(event).map((file) => ({ file, lines: null, created: false, added: turnAdded }))]
+  const recorded = [...remembered, ...transcriptChanges(event).map(({ file, patch }) => ({
+    file, lines: null, created: false, added: turnAdded,
+    result: typeof patch === "string" ? patchResultChanges(patch, path.resolve(cwd, file), cwd, true) : [],
+  }))]
     .map((change) => ({ ...change, file: path.resolve(cwd, change.file) }));
-  const recordedFiles = new Set(recorded.map((change) => change.file));
+  const recordedFiles = new Set(recorded.map((change) => fileKey(change.file)));
   // A shell edit is measured against the text saved before the turn's first shell command;
   // without one its file is checked as a whole.
-  const shellEdits = turnShellEdits(calls, cwd).filter((file) => !recordedFiles.has(file))
+  const namedShellFiles = turnShellEdits(calls, cwd);
+  const shellFiles = new Map([...Object.keys(snapshot), ...namedShellFiles].map((file) => [fileKey(file), file]));
+  const shellEdits = [...shellFiles.values()].filter((file) => isMaintainedDo(file, cwd))
     .map((file) => shellChange(file, snapshot)).filter(Boolean);
-  const changes = [...recorded, ...shellEdits].filter((change) => isMaintainedDo(change.file, cwd));
+  // Keep the existing patch-based line counts while reporting shell changes to the same file.
+  const shellResults = shellEdits.filter(({ file }) => recordedFiles.has(fileKey(file)));
+  const shellOnly = shellEdits.filter(({ file }) => !recordedFiles.has(fileKey(file)));
+  const changes = [...recorded, ...shellOnly].filter((change) => isMaintainedDo(change.file, cwd));
   if (changes.length === 0) return {};
-  return stopReview(draft, changes);
+  return stopReviewWithResultChanges(draft, changes, cwd, shellResults);
 }
 
 // A per-file total that stays null once any edit of the file could not be counted.
@@ -360,7 +477,8 @@ function stopReview(draft, changes) {
   const repeats = [...byFile].flatMap(([file, entry]) => {
     const text = readOptionalFile(file);
     const changed = entry.added === null ? null : changedLineNumbers(text, entry.added);
-    return findRepeats(text, changed).map((finding) => formatFinding(file, finding));
+    return findRepeats(text, changed).filter(({ advisory }) => !advisory)
+      .map((finding) => formatFinding(file, finding));
   });
   if (repeats.length) {
     const shown = repeats.slice(0, maxRepeats).map((line) => `- ${line}`).join("\n");
@@ -417,6 +535,27 @@ function stopReview(draft, changes) {
   const diffs = process.argv.includes("--review-only") ? "" : ", each changed .do file's diff and line count";
   reasons.push(`Then rewrite the whole final reply for the turn, since it replaces the earlier one: what changed${diffs} and the review line.`);
   return { decision: "block", reason: reasons.join("\n\n") };
+}
+
+function stopReviewWithResultChanges(draft, changes, cwd, extraResults = []) {
+  const verdict = stopReview(draft, changes);
+  const systemMessage = resultMessage([...changes, ...extraResults], cwd);
+  return systemMessage ? { ...verdict, systemMessage } : verdict;
+}
+
+// Some writers provide a selected fragment rather than the full original .do file.
+function editResultChanges(file, edits, original) {
+  const after = readOptionalFile(file);
+  if (typeof original === "string") return findResultChanges(original, after);
+  let before = after;
+  for (const { oldText, newText } of [...edits].reverse()) {
+    const i = newText ? before.indexOf(newText) : -1;
+    if (i < 0 || before.lastIndexOf(newText) !== i) {
+      return edits.flatMap(({ oldText, newText }) => findResultChanges(oldText, newText));
+    }
+    before = before.slice(0, i) + oldText + before.slice(i + newText.length);
+  }
+  return findResultChanges(before, after);
 }
 
 const claudeEditTools = ["Edit", "Write", "MultiEdit"];
@@ -548,7 +687,15 @@ function handleClaude(event) {
   if (event.hook_event_name === "PostToolUse") {
     let changes = [];
     if (claudeEditTools.includes(event.tool_name) && typeof event.tool_input?.file_path === "string") {
-      changes = [{ file: path.resolve(cwd, event.tool_input.file_path), ...claudeEditSize(event) }];
+      const file = path.resolve(cwd, event.tool_input.file_path);
+      const edits = event.tool_name === "MultiEdit" ? event.tool_input.edits : [event.tool_input];
+      const pairs = (Array.isArray(edits) ? edits : [])
+        .filter((edit) => typeof edit?.old_string === "string" && typeof edit?.new_string === "string")
+        .map((edit) => ({ oldText: edit.old_string, newText: edit.new_string }));
+      changes = [{ file, ...claudeEditSize(event) }];
+      if (!changes[0].created && isMaintainedDo(file, cwd)) {
+        changes[0].result = editResultChanges(file, pairs, event.tool_response?.originalFile);
+      }
     } else if (claudeShellTools.includes(event.tool_name)) {
       let start = {};
       try {
@@ -564,8 +711,7 @@ function handleClaude(event) {
 
     const firstPatch = !readOptionalFile(turnFile);
     rememberChanges(turnFile, changes);
-    if (!firstPatch) return {};
-    return { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `${reportRule}\n\n${reviewRule}` } };
+    return postReview(changes, cwd, firstPatch);
   }
 
   if (event.hook_event_name !== "Stop") return {};
@@ -574,7 +720,7 @@ function handleClaude(event) {
   if (event.stop_hook_active || remembered.length === 0) return {};
   const draft = lastAssistantText(event);
   if (typeof draft !== "string") return {};
-  return stopReview(draft, remembered);
+  return stopReviewWithResultChanges(draft, remembered, cwd);
 }
 
 // Changed lines from the Edit/Write input; Write of a new file is a creation and needs no diff.
@@ -659,6 +805,7 @@ function antigravityEditChanges(name, args, cwd) {
         added: args.Replacement.split(/\r?\n/),
         plus: counts.plus,
         minus: counts.minus,
+        result: isMaintainedDo(file, cwd) ? editResultChanges(file, [{ oldText: args.Target, newText: args.Replacement }]) : [],
       }];
     }
     return [{ file, lines: null, created: false, plus: null, minus: null }];
@@ -700,6 +847,9 @@ function antigravityEditChanges(name, args, cwd) {
           added: edit.hunks.flatMap((h) => h.replacement.split(/\r?\n/)),
           plus: total("plus"),
           minus: total("minus"),
+          result: isMaintainedDo(file, cwd) ? editResultChanges(file, edit.hunks.map((h) => ({
+            oldText: h.target, newText: h.replacement,
+          }))) : [],
         });
       } else if (typeof edit.create === "string") {
         const created = !edit.overwrite;
@@ -768,7 +918,8 @@ function handleAntigravity(event) {
     changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
     if (changes.length === 0) return {};
     rememberChanges(turnFile, changes);
-    return {};
+    const systemMessage = resultMessage(changes, cwd);
+    return systemMessage ? { systemMessage } : {};
   }
 
   if (hookName !== "Stop") return {};
@@ -778,8 +929,8 @@ function handleAntigravity(event) {
   if (event.terminationReason && event.terminationReason !== "NO_TOOL_CALL") return {};
   const draft = lastAntigravityAssistantText(event);
   if (typeof draft !== "string") return {};
-  const verdict = stopReview(draft, remembered);
-  return verdict.decision === "block" ? { decision: "continue", reason: verdict.reason } : {};
+  const verdict = stopReviewWithResultChanges(draft, remembered, cwd);
+  return verdict.decision === "block" ? { ...verdict, decision: "continue" } : verdict;
 }
 
 // Antigravity events carry conversationId and hookEventName; Codex carries turn_id; Claude Code has session_id only.

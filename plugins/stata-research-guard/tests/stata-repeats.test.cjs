@@ -4,9 +4,8 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { changedLineNumbers, findRepeats: findAll, logicalLines } = require("../hooks/stata-repeats.cjs");
 
-const unsaved = "estimates kept only in memory: add estimates save after each model";
-// Most fixtures fit models without saving them; that check has its own test below.
-const findRepeats = (...args) => findAll(...args).filter((finding) => finding.kind !== unsaved);
+const findRepeats = (...args) => findAll(...args).filter(({ advisory }) => !advisory);
+const storageLines = (text) => findAll(text).filter(({ advisory }) => advisory).map(({ lines }) => lines);
 
 // Synthetic depot data exercise repeated expressions, lists and plot options.
 const eventStudy = String.raw`local parcel_counts "parcel_in parcel_out late_count"
@@ -67,8 +66,36 @@ keep if inrange(cycle, 1, 12)
   assert.ok(kinds.includes("repeated commands"));
   // A one-item value such as a single path is not compared.
   assert.equal(kinds.includes("literal repeats a macro"), false);
-  const twoItems = findRepeats('global controls "age grade"\nregress wage age grade\n');
+  const twoItems = findRepeats('global outcomes "age grade"\nsummarize age grade, detail\n');
   assert.deepEqual(twoItems.map((finding) => finding.lines), [[1, 2]]);
+});
+
+test("only complete varlist elements outside explicit specifications repeat a macro", () => {
+  const program = `global outcomes "age grade"
+summarize oldage grade
+summarize age grade_group
+fvexpand c.age grade
+fvexpand age grade##i.year
+fvexpand age grade*
+fvexpand i.(year age grade industry)
+fvexpand treated##(year age grade industry)
+regress wage age grade
+eststo main: regress wage i.age grade##i.year
+esttab main, keep(_cons age grade 1.educ#c.age)
+coefplot (main, drop(_cons age grade)), order(_cons age grade)
+reghdfe wage hours, absorb(state age grade industry)
+summarize age grade, detail`;
+  const findings = findRepeats(program).filter(({ kind }) => kind === "literal repeats a macro");
+  assert.deepEqual(findings.map(({ lines }) => lines), [[1, 14]]);
+});
+
+test("a literal inside a quoted path or display string can repeat a macro", () => {
+  const program = `global input_dir "C:/Data Archive"
+local label "Model estimates"
+use "C:/Data Archive/panel.dta", clear
+display "Model estimates by year"`;
+  const findings = findRepeats(program).filter(({ kind }) => kind === "literal repeats a macro");
+  assert.deepEqual(findings.map(({ lines }) => lines), [[1, 3], [2, 4]]);
 });
 
 test("saving and checking each fitted model is not a repeated command run", () => {
@@ -88,6 +115,24 @@ assert e(N) == _N
   const redone = `${text}summarize ln_wage if e(sample)\ncollapse (mean) ln_wage, by(union)\n` +
     "regress hours union, vce(robust)\nsummarize ln_wage if e(sample)\ncollapse (mean) ln_wage, by(union)\n";
   assert.ok(findRepeats(redone).some((finding) => finding.kind === "repeated commands"));
+});
+
+test("abbreviated saves and stores can accompany distinct model specifications", () => {
+  const checkAndStore = String.raw`assert e(N) > 100
+noisily esti stor ${"`"}model'
+estim save "${"`"}model'.ster", replace`;
+  const text = `local model baseline\nregress y i.treat\n${checkAndStore}\n` +
+    `local model sensitivity\nregress y i.treat##i.year\n${checkAndStore}\n`;
+  assert.deepEqual(findAll(text), []);
+});
+
+test("repeated eststo prefix fits are commands in addition to storage advisories", () => {
+  const fitModels = `eststo baseline: regress y i.treat
+eststo sensitivity: regress y i.treat##i.year`;
+  const text = `${fitModels}\ndisplay "Fit the same models again"\n${fitModels}`;
+  assert.deepEqual(findRepeats(text).map(({ kind, spans }) => [kind, spans]),
+    [["repeated commands", [[1, 2], [4, 5]]]]);
+  assert.deepEqual(storageLines(text), [[1, 2, 4, 5]]);
 });
 
 test("a macro that only holds another macro is reported", () => {
@@ -111,10 +156,9 @@ if "${"`"}sample'" == "night" keep if shift == 2
   assert.deepEqual(findings.map((finding) => finding.lines), [[2], [4]]);
 });
 
-test("commands and blocks under quietly are reported", () => {
-  const text = "quietly regress y x\nqui {\n    summarize y\n}\nregress y x\ncapture quietly drop z\n";
-  assert.deepEqual(findRepeats(text).filter((finding) => finding.kind === "quietly hides log output")
-    .map((finding) => finding.lines), [[1], [2]]);
+test("quiet estimation and summary blocks need no warning", () => {
+  const text = "qui regress y x\nestimates store fitted\nquietly {\n    summarize y\n}\netable, estimates(fitted)\n";
+  assert.deepEqual(findRepeats(text), []);
 });
 
 test("patterns the rules forbid are reported, and allowed look-alikes are not", () => {
@@ -130,7 +174,36 @@ estout m1 using t.tex, order($summary_variables) keep($outcomes)
 coefplot m1, relocate($positions)
 `;
   const lines = findRepeats(text).flatMap((finding) => finding.lines).sort((a, b) => a - b);
-  assert.deepEqual(lines, [1, 3, 5, 6, 7, 10]);
+  assert.deepEqual(lines, [1, 3, 6, 7, 10]);
+});
+
+test("merge status filters can preserve a diagnostic or select a specific sample", () => {
+  const cases = [
+    'merge m:1 id using "x.dta"\nkeep if _merge == 3',
+    'merge m:1 id using "x.dta"\ntabulate _merge\nkeep if _merge == 3',
+    'merge m:1 id using "x.dta"\nkeep if _merge == 3 | _merge == 1',
+    'merge m:1 id using "x.dta"\nkeep if _merge == 3 ///\n    & eligible == 1',
+    'use "merged_panel.dta", clear\nkeep if _merge == 3',
+  ];
+  for (const program of cases) assert.deepEqual(findRepeats(program), [], program);
+});
+
+test("the many-to-many merge warning covers prefixed, inline and delimiter-separated commands", () => {
+  const text = `* merge m:m id using "x.dta"
+/* merge m:m id using "x.dta" */
+// merge m:m id using "x.dta"
+capture noisily merge m:m id using "x.dta"
+frame panel: merge m:m id using "x.dta"
+version 18.0: frame panel : merge ///
+    m:m id using "x.dta"
+if _rc == 0 merge m:m id using "x.dta"
+#delimit ;
+display 1; merge m:m id using "x.dta";`;
+  const findings = findRepeats(text).filter(({ kind }) => kind.startsWith("merge m:m:"));
+  assert.equal(findings.length, 1);
+  assert.deepEqual(findings[0].lines, [4, 5, 6, 8, 10]);
+  assert.match(findings[0].kind, /inspect the intended key and unit of observation/);
+  assert.match(findings[0].kind, /joinby only if all pairs within each key are intended/);
 });
 
 test("loading, naming and plotting shortcuts the rules forbid are reported", () => {
@@ -175,18 +248,19 @@ else {
     [["third nested loop", 3], ["if block nested inside another if block", 10]]);
 });
 
-test("models kept for output without estimates save are reported", () => {
+test("models visibly linked to storage or an active output are reviewed for .ster coverage", () => {
   const text = String.raw`foreach y of global outcomes {
     capture noisily reghdfe ${"`"}y' treat, absorb(hub cycle) vce(cluster hub)
     estimates store ${"`"}y'
 }
 eststo m1: reg wage age
 by foreign: regress price mpg
+coefplot .
 `;
-  assert.deepEqual(findAll(text).filter((finding) => finding.kind === unsaved).map((finding) => finding.lines), [[2, 5, 6]]);
+  assert.deepEqual(storageLines(text), [[2, 5, 6]]);
   // Saving the loop model leaves the two later models unsaved.
   const savedLoop = text.replace("estimates store", "est save \"$ster_dir/`y'.ster\", replace\n    estimates store");
-  assert.deepEqual(findAll(savedLoop).filter((finding) => finding.kind === unsaved).map((finding) => finding.lines), [[6, 7]]);
+  assert.deepEqual(storageLines(savedLoop), [[6, 7]]);
   const savedAll = String.raw`regress y x1
 estimates store m1
 estimates save "m1.ster", replace
@@ -194,8 +268,8 @@ regress y x1 x2
 estimates save "m2.ster", replace
 esttab m1
 `;
-  assert.deepEqual(findAll(savedAll).filter((finding) => finding.kind === unsaved), []);
-  // A closing loop that restores and saves each stored model covers all of them.
+  assert.deepEqual(storageLines(savedAll), []);
+  // Checking coverage for a macro-driven closing loop requires reading its sources.
   const savedAtEnd = String.raw`eststo m1: regress y x1
 eststo m2: regress y x1 x2
 foreach m in m1 m2 {
@@ -203,7 +277,7 @@ foreach m in m1 m2 {
     estimates save "${"`"}m'.ster", replace
 }
 `;
-  assert.deepEqual(findAll(savedAtEnd).filter((finding) => finding.kind === unsaved), []);
+  assert.deepEqual(storageLines(savedAtEnd), [[1, 2]]);
   const oneOfThree = String.raw`regress y x1
 estimates store m1
 estimates save "m1.ster", replace
@@ -213,9 +287,50 @@ regress y x1 x2 x3
 estimates store m3
 esttab m1 m2 m3
 `;
-  assert.deepEqual(findAll(oneOfThree).filter((finding) => finding.kind === unsaved).map((finding) => finding.lines), [[4, 6]]);
+  assert.deepEqual(storageLines(oneOfThree), [[4, 6]]);
   // A model shown only in the log keeps nothing for later output.
   assert.deepEqual(findAll("regress wage age\ndisplay _b[age]\n"), []);
+  assert.deepEqual(storageLines("regress y x\netable"), [[1]]);
+});
+
+test("restoring and saving a literal estimate only covers the fit held under that name", () => {
+  const text = `eststo m1: regress y x
+regress y x z
+capture noisily estimates store m2
+estimates restore m1
+estimates save "m1.ster", replace
+esttab m1 m2
+`;
+  assert.deepEqual(storageLines(text), [[2]]);
+  assert.deepEqual(storageLines(`${text}estimates restore m2\nestimates save "m2.ster", replace`), []);
+  const replaced = text.replace("estimates restore m1", `estimates use "earlier.ster"
+estimates store m1
+estimates restore m1`);
+  assert.deepEqual(storageLines(replaced), [[1, 2]]);
+  const conditional = text.replace("estimates save \"m1.ster\", replace", `if ready {
+    estimates save "m1.ster", replace
+}`);
+  assert.deepEqual(storageLines(conditional), [[1, 2]]);
+});
+
+test("prediction fits are unrelated to later outputs built from other results", () => {
+  const prediction = "regress y x\npredict double fitted\n";
+  for (const exportCode of [
+    'estimates use "prebuilt.ster"\nestimates store reported\nesttab reported',
+    'est use "prebuilt.ster"\ncoefplot .',
+    'esti use "prebuilt.ster"\netable',
+    'etable, estimates(prebuilt)',
+    'collect export "table.xlsx", replace',
+    'eststo dir',
+  ]) assert.deepEqual(storageLines(prediction + exportCode), [], exportCode);
+});
+
+test("known estimates abbreviations preserve links and only a save gives storage credit", () => {
+  const linked = "regress y x\nesti stor m1\nregress y x z\nestimat res m1\n";
+  assert.deepEqual(storageLines(linked), [[1]]);
+  assert.deepEqual(storageLines(`${linked}estim save "m1.ster"`), []);
+  assert.deepEqual(storageLines(`${linked}estim saves "m1.ster"`), [[1]]);
+  assert.deepEqual(storageLines(`${linked}est_output save "m1.ster"`), [[1]]);
 });
 
 test("with changed lines, only repeats that touch them are reported", () => {

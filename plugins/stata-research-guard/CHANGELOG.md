@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.7.0 (2026-12-03)
+
+Build `0.7.0+codex.2026120302`.
+
+### Research choices and code repairs
+
+Guard fixes bugs when the existing code makes the intended behavior clear. Changes to the research design, sample, model, or published outputs go under “Points to confirm” for the researcher. Requests for a second opinion use the read-only peer skill, which traces the disputed result back to its source.
+
+### Check the results of an edit
+
+Guard reports how it checked the affected results. It can compare saved datasets, tables, and estimation results from before and after the edit, and trace changed results to their inputs and downstream uses. The review also distinguishes repeated model fits from repeated postestimation commands.
+
+### Stata help and replication examples
+
+Focused Stata help now opens the relevant syntax and defaults alongside the selected options. Indexed paper examples show how the original code handles panel timing, grouped summaries, stored models, and p-values, with direct links to the source lines.
+
+All 185 Node.js tests passed, and all 369 files in the plugin bundle passed verification.
+
+[Installation for all hosts](https://github.com/Plokies-2/stata-research-guard/blob/v0.7.0/README.md#install-in-one-minute) | [한국어 설치 안내](https://github.com/Plokies-2/stata-research-guard/blob/v0.7.0/README.ko.md#1분-설치) | [Compare v0.6.0 and v0.7.0](https://github.com/Plokies-2/stata-research-guard/compare/v0.6.0...v0.7.0)
+
+## 0.6.0+codex.2026120301 (2026-12-03)
+
+- Fix bugs when existing code establishes the intended behavior. List changes to research choices, calling interfaces and displays under “Points to confirm” for the researcher.
+- Check whether the edited do-file preserves the expected results, and report how it was checked.
+
+- Trace captured failures to the value or file a researcher receives. Preserve optional input layouts, surface errors in required calculations and resolve common variable checks and `_rc` to the installed Stata help. Selected paper examples distinguish required inputs and saves from guarded cleanup.
+- Trace grouped tables and graphs to the observations that contribute to each statistic. Preserve equal group weights, outcome-specific counts and the requested handling of missing totals. The paper flows identify where authors aggregate and fill cells. Focused bar-chart help retains the original aggregation sections.
+- Make the fit, stored name and table column traceable in working do-files with numbered specifications. Both synthetic outcome-group examples save the same models and plot the same subset. Paper flows identify source fits, outcomes and consumers. The repeat checker distinguishes shared postestimation steps from repeated fits and respects explicit model terms and coefficient selectors. Guard accepts `estimates table` and the in-memory estimate subcommands as written in a do-file.
+- Distinguish a repair in an established analysis from the project's first research run. Link the panel timing example directly, and have the peer check the relevant dictionary entry when a result depends on its units or coding. Selecting only file output in `estout` help now brings the syntax, description and defaults alongside the original output options.
+- Trace panel changes to the period or observed record named by the researcher, including history before the reporting window. The paper flows for `generate`, `xtset`, `tsset` and `tsfill` show what the authors calculated or filled.
+- A local repair now goes from command help to the edit, the affected Stata result and its diff. The writing skill carries the routine run and reporting instructions. The peer checks the population and value behind a disputed cell. A missing edit notification no longer prompts the researcher to change hook trust.
+- Show the source expressions used to attach a p-value in the default `test` and `testparm` paper flows. The expanded `test` example identifies the line where the author rounds the value for the table.
+- Route ordinary requests to fix code to the writing skill and requests for findings to the read-only peer. A peer tracing one wrong value starts at its producer and opens further guidance for the question at hand.
+- Advertise `known_rules_sha256` for readers that still have the complete rules on reconnect. Explicit `include_rules: true` restores the full text even with a matching hash.
+- Follow fitted results to their consumers when reviewing estimate storage. The CLI flags visible fits for review without blocking completion. Read the saved specification by slot and compute sample-dependent quantities while the fit is active. `estimates esample` now opens the bundled official help directly.
+- Review merge filters against the intended population and any coverage diagnostics. The Stop hook no longer treats a filter starting with `_merge == 3` as an instruction to rewrite the merge or add an assertion.
+- Handle ordinary requests to fix a Stata file through its existing entry point. Peer reviews trace the sample and the result consumed by the output, including filters used once and overwritten return values. File-wide checks apply to file-wide reviews.
+- Show short source fragments in flows where an option or returned value clarifies which example to open. Expanded paper cards now expose the original package file path alongside the source lines and repository DOI.
+- Review the source handoffs behind the default paper flows. Examples with fragile result handling or highly specialized detours remain available in the catalog. Selected original blocks carry a short Guard reading note identifying the relevant lines.
+- When the default paper example differs from the task, `include_paper_catalog: "brief"` returns the name and block ID of each available example. The detailed catalog remains available with `true`.
+- Selected-command help now includes one short sequence of commands from an indexed paper, with a block ID that opens the original code directly. Source line anchors live in the bundle. Use `include_paper_flow: false` to skip the example on a follow-up.
+- Index the school-level permutation test for Figure A.6 of *Revealing Stereotypes*. Paper blocks return the authors' original code. Previously bundled editorial rewrites stay in the archive.
+- Correct the skill's own examples for indicator recoding, share units and controls in regression specifications.
+
 ## 0.6.0 build 2026113003 (2026-11-30)
 
 Builds are `0.6.0+codex.2026113003` for Codex, `0.6.0+claude.2026113003` for Claude Code, and `0.6.0+gemini.2026113003` for Google Antigravity.
@@ -94,7 +138,7 @@ Codex build `0.5.0+codex.2026112501`, Claude Code build `0.5.0+claude.2026112501
 ## 0.4.0+codex.2026111701 — 2026-11-17
 
 - Show file-by-file before/after diffs for small text edits. Omit them explicitly for changes totaling 100 or more added/deleted lines or workflow overhauls; explain the reason and link the changed files. Honor explicit full-diff requests and describe generated outputs separately.
-- Add dedicated guidance for a five-column codebook. Require a creation question before a project's first research run when codebook context is absent, honor prior decisions, allow blank fields and restrict notes to essential definitions. Use plain Excel formatting without blue Office-style headers or decorative table themes; align workflow, peer and command references.
+- Add minimal codebook guidance with five columns. Require a creation question before a project's first research run when codebook context is absent, honor prior decisions, allow blank fields and restrict notes to essential definitions. Use plain Excel formatting without blue Office-style headers or decorative table themes; align workflow, peer and command references.
 
 ## 0.4.0+codex.2026110102 — 2026-11-01
 
@@ -177,7 +221,7 @@ Codex build `0.5.0+codex.2026112501`, Claude Code build `0.5.0+claude.2026112501
 - Repair 47 original excerpt boundaries and 60 profiles without rewriting the source papers. Keep research-specific and legacy uses explicitly limited.
 - Preserve five original problematic examples and provide separately labeled editorial adaptations with changes and assumptions. Add a conditional migration-moment illustration; original paper logs remain original-run evidence.
 - Record paper-code licenses and authors for 34 packages, preserve five original MIT/BSD notices, and deliver applicable license information with selected paper code. Keep the non-paper legacy formatter snapshot out of paper-source navigation without deleting it.
-- Check original/adapted source and license-notice transport, and observe the changed returned-result and failure-handling interfaces in a separate small Stata session. No original paper or end-to-end research workflow was rerun; public redistribution rights for Stata manuals/help are outside this paper-code check.
+- Check original/adapted source and license-notice transport, and observe the changed returned-result and failure-handling interfaces in a separate small Stata session. The checks covered source delivery and the small Stata example. Public redistribution rights for Stata manuals/help are outside this paper-code check.
 
 ## 0.4.0 — 2026-09-07
 
@@ -234,7 +278,7 @@ Codex build `0.5.0+codex.2026112501`, Claude Code build `0.5.0+claude.2026112501
 
 ## 2026-09-05 — postfile help resolution
 
-- Resolved `postfile`, `postclose`, and `postutil` to their documented official `post` help topic while retaining the requested command labels.
+- Resolved `postfile`, `postclose`, and `postutil` to their documented official `post` help topic while retaining the requested command labels. This fixes the unavailable help response for `postfile`.
 - Clarified that an absent exact help filename is not itself evidence that a command lacks documented syntax; follow an identified official topic cross-reference before stopping the affected branch.
 - Added one focused alias/source-delivery test.
 
