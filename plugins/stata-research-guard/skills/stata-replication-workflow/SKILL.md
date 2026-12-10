@@ -15,6 +15,8 @@ Keep the code as written and propose a change when another interpretation is pla
 
 Write so the researcher can follow which observations enter each calculation, what it computes and where its result goes. Use the actual inputs, callers and output consumers to decide what to simplify. Keep distinct specifications, samples and inference visible, and protect source data and baselines.
 
+Keep existing comment text verbatim during code edits. If a block moves, carry its comments with it. If a comment appears incorrect or no longer applies, flag the discrepancy in the reply and edit the comment only when the user asks.
+
 Before finishing, check that the edit preserves the expected results and report how you checked, using a method that fits the project, such as running the original entry point, exercising the changed block or comparing saved results.
 
 `scripts/stata-equivalence.cjs` is available for comparing original and edited runs in isolated copies. Use OS temporary space for verification copies and logs. Remove any verification files and directories created in the project before replying.
@@ -30,6 +32,6 @@ Before finishing, check that the edit preserves the expected results and report 
 
 Use a targeted edit for the maintained do-file. Keep a flagged repair only if it meets the bug rule above. Otherwise restore the behavior and propose the change.
 
-The plugin's hook sends an edited-region reminder right after the first `.do` edit made with `apply_patch`, `Edit` or `Write` in a turn. If you made such an edit and no reminder arrived, the hooks did not run; Codex skips plugin hooks until they are trusted again after each plugin update. Say so in the final reply, ask the user to trust the stata-research-guard hooks (Codex: Settings → Hooks), and run `node hooks/stata-repeats.cjs` and `node hooks/stata-align.cjs` from the plugin root on the edited files yourself.
+Review the changed code before replying. The hook can remind you once if the reply omits that review. Use the repeat checker or aligner when the edited code calls for it.
 
 Read and follow the [reporting format](references/after-editing.md) for every final reply, including its required “Points to confirm” section (“확인할 점” in Korean) when no edit is needed.

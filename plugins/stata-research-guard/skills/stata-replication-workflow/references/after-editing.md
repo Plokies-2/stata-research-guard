@@ -1,12 +1,12 @@
 # After Editing a Maintained .do File
 
-The writing skill gives the final checks for a local repair. Use the examples here for a broader readability review, a specific finding or an unusual diff. The Stop hook locates repeated code, hidden options, storage patterns and misaligned `///` lines, and checks the response format.
+The writing skill gives the final checks for a local repair. Use the examples here for a broader readability review, a specific finding or an unusual diff. The Stop hook can remind you once to review an edited region.
 
 ## Review the edited region
 
 Trace a group statistic to the records and unit that form its denominator. For legacy `xi:` terms, follow generated indicator and coefficient names through stored estimates, tests and tables before changing the fit. Check the existing display settings and use an output command's own options when its labels are unreadable.
 
-After the final edit to maintained `.do` files, locate each changed region in the actual diff. Read the whole file when it has 300 lines or fewer; otherwise read each changed region and the 50 lines before and after it, clipped at file boundaries, and merge overlapping ranges. For a deletion, inspect the surviving context, or the before version if the whole file was removed. Then find and read where the globals, locals, variables, and saved files used in the changed region are defined, even when the definition is far above or in another do-file; a new macro or variable that duplicates an existing one is usually visible only there.
+After the final edit to maintained `.do` files, locate each changed block in the actual diff. Read its definitions, caller and output consumers where they matter to the change. For a deletion, inspect the surviving context or the before version if the whole file was removed. A macro or variable that duplicates an existing one may only be apparent where it is defined.
 
 - Review every changed operation by its purpose, inputs, effects, and consumers. Ask whether existing code already does the work, an existing command can do it through its default or a supported option, the needed choice or value is already known and can be written directly, or an existing macro, variable, or saved dataset already holds what the new code builds.
 - Look for overlapping responsibilities through the affected flow, from inputs to saved and displayed outputs. Follow directly connected producers and consumers outside the nearby lines when needed. Work can be redundant even when it uses different syntax, is split across commands or files, or sits before or after an existing step.
@@ -15,8 +15,8 @@ After the final edit to maintained `.do` files, locate each changed region in th
 - Check whether a repeated path or outcome list already has a meaningful name. Before removing a variable used only in a row filter, trace who enters the resulting table or model. A baseline-eligibility or common-sample variable can serve its entire purpose in that one line. Remove a filter when the intended population and the producer or saved result establish that it is extraneous. Preserve the existing population while an unexplained difference is unresolved.
 - An adjacent match-only filter can move into `merge, keep(match)` if the same rows survive and nobody needs the full merge report. Keep a separate filter when earlier diagnostics count unmatched rows or when retention also depends on an observation's characteristics. [Stata merge manual](https://www.stata.com/manuals/dmerge.pdf)
 - Follow a captured command to the first place its success matters. If `capture append using ...` fails, a later save may publish an incomplete dataset or overwrite the only accumulated copy. Let a required append fail visibly. For an optional input, check what can be absent and run the calculation openly. If two distinct failures both need handling, branch on each at its check or save the first return code before the second `capture`. [Stata capture manual](https://www.stata.com/manuals/pcapture.pdf)
-- Run `node hooks/stata-repeats.cjs <changed .do files>` from the plugin root. Reuse genuine duplicates and explain copies that serve distinct purposes. For a storage advisory, trace the indicated fit to the actual exhibit and saved specification. Conditional saves and names constructed in loops need a source check.
-- Align the `///` markers of each edited command in one column with `node hooks/stata-align.cjs <file.do> --lines <edited ranges>`; the Stop hook names the command when an edited block is not aligned.
+- For a suspected duplicate, use `node hooks/stata-repeats.cjs <changed .do files>` from the plugin root. Reuse genuine duplicates and explain copies that serve distinct purposes. For a storage advisory, trace the indicated fit to the actual exhibit and saved specification.
+- If the edit leaves uneven `///` markers, `node hooks/stata-align.cjs <file.do> --lines <edited ranges>` can align the changed commands.
 - Fix duplicates within the requested scope and reread the affected ranges. Report what changed or any duplicate that remains. If a range cannot be read, report the range and reason instead of claiming completion.
 
 Most dirty code comes from two habits: an `if` where a plain list would do, and a hand-written step where existing code, data, or a Stata command already does the work. The groups below illustrate them; they are not a checklist, so react to any redundancy of the same kind. Simple does not mean few characters: a block that shows its specification in each command is simpler than a short one that hides it behind macros. An outcome-group global like `$accuracy` reveals its members; macros for model or output arguments (`` `spec'_rhs ``, `$main_fe`, `$event_axes`) hide what the command does. Keeping an edit minimal limits its scope; it does not mean keeping duplicated logic inside the flow you are changing.
@@ -48,9 +48,6 @@ quietly estpost summarize $accuracy                     // keep quietly when the
 keep if !missing(battery_pct, sensor, rack)             // keep rack here if its coverage defines the intended sample
 gen double a = x * w
 gen double b = a / total                                // if only b is used: gen double b = x * w / total
-* Generate share variable                               // comments that repeat the code; keep comments that explain a choice
-* Read the latest extract                               // internal labels a new reader cannot know: describe the data itself
-* Minimum axis ranges and fixed ticks                   // no comments on cosmetic settings
 graph export "fig_unused.pdf"                           // outputs the canonical paper no longer uses: delete their code
 
 * D. Mixing stages
@@ -109,7 +106,7 @@ Include this section in every final reply, including when the file needed no edi
 
 For small Stata code changes, include the actual before/after changes in the final reply in a separate fenced `diff` block for each changed `.do` file (`-` removed, `+` added). Include the blocks even when the reply also summarizes the changes or links to the files. Show every changed part with only enough unchanged context to locate it; do not reproduce whole files or invent a before version. Briefly describe the role of any accompanying Python preprocessing or other non-Stata files. Include diffs for those files when the user asks for them.
 
-Under each `.do` diff, or under the `diff omitted:` line, give the file's line count as `file.do: +added -removed (net N)`, for example `model.do: +12 -30 (net -18)`. The Stop hook compares it with the counts of the turn's edits where it knows them.
+Under each `.do` diff, or under the `diff omitted:` line, give the file's line count as `file.do: +added -removed (net N)`, for example `model.do: +12 -30 (net -18)`.
 
 - Count added and deleted lines only in maintained `.do` files changed for the current request. Count a one-line replacement as two lines and omit unchanged context, pre-existing edits, scratch files, and reverted changes.
 - Small means fewer than 200 changed `.do` lines with no overhaul of the Stata workflow. Large means 200 or more changed `.do` lines. A rewrite that replaces a workflow usually creates new files, which need no diff. Choose evidence and peer review based on the research question.

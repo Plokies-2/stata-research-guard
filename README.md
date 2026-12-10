@@ -320,7 +320,7 @@ Copy `examples/union-premium/before` or `examples/union-premium/after` to any fo
 </details>
 ## Every edit comes back as a diff, checked line by line
 
-When the agent edits a `.do` file, a `Stop` hook reads the lines it changed before the reply reaches you. It does not judge your research; it points at code a careful coauthor would not leave behind. In this synthetic sensor-calibration example, the first draft moved the fixed effects into `$main_fe`, wrapped the regression in `quietly`, computed the same stored-estimate name in two loops, kept the estimates only in memory, and left the `///` markers ragged. The example hook message shows where to look:
+After a maintained `.do` edit, Guard can ask once for the edited-region review if the reply skips it. For a detailed check, run the repeat checker and aligner on the relevant code. In this synthetic sensor-calibration example, the first draft moved fixed effects into `$main_fe`, wrapped the regression in `quietly`, computed the same stored-estimate name in two loops, kept the estimates only in memory, and left the `///` markers ragged. The manual review points to these lines:
 
 ```text
 Lines to fix in the changed .do files:
@@ -333,7 +333,7 @@ The /// markers of these edited commands are not in one column. Run the aligner,
 node hooks/stata-align.cjs calibration.do --lines 11-12
 ```
 
-The example reply shows the changes, their line count, and the ranges reviewed.
+The example reply shows the changes, their line count, and the ranges reviewed. Existing comments stay as written unless the user asks to edit them.
 
 ```diff
  global outcomes "temp_error pressure_error flow_error"
@@ -400,7 +400,7 @@ Evidence already in view is reused, and plain `foreach`, `if`, and local-macro s
 | --- | --- | --- |
 | Skill | `SKILL.md` and its references | When to read what, and the authoring rules above |
 | Evidence | `get_stata_command_evidence` | Options and stored results from Stata-rendered help, manual entries, and published paper code, not from memory |
-| Hooks | `PreToolUse`, `PostToolUse`, `Stop` | Tracks every `.do` edit, flags changed lines, and sends the reply back when the review line or diff is missing |
+| Hooks | `PreToolUse`, `PostToolUse`, `Stop` | Tracks supported edits and explicitly named shell targets. Gives one reminder when an edited-region review is missing |
 | Review | `stata-peer-audit` | A separate, read-only reading of the actual files and results; its findings are advice, and you decide what to apply |
 
 The skill tells the agent what to do, the hooks check that it did, and an independent reviewer reads the result. What to keep is always your call.
@@ -417,10 +417,10 @@ The skill tells the agent what to do, the hooks check that it did, and an indepe
 
 | | What you get |
 | --- | --- |
-| 🔍 **Edited-region review** | After the final edit, the agent rereads the whole file (300 lines or fewer) or each changed region with 50 lines on either side, plus where the macros and variables used there are defined. It looks for code that already does the same work, such as a new global for what an existing global holds or a second `collapse`, and ends with a line listing the ranges it read. If that line is missing, a `Stop` hook sends it back for one more pass. [Details](plugins/stata-research-guard/README.md#설치와-개발) |
-| 🔁 **Line-level checks** | On lines edited in the turn, `hooks/stata-repeats.cjs` flags values computed twice, repeated command runs, retyped or renamed outcome lists, `if` lookups of group membership, `quietly`, fixed effects or clustering moved into globals, models kept for tables or figures without `estimates save`, saved models copied into `e(b)`/`e(V)` matrices, macros named from a loop item, samples chosen inside `use`, `merge m:m`, `keep if _merge == 3`, package probes, and loops or `if` blocks nested too deep. `hooks/stata-align.cjs` lines up `///` markers by changing only the spaces before them. Options that legitimately repeat across commands are left alone. [See it in action](#every-edit-comes-back-as-a-diff-checked-line-by-line) |
+| 🔍 **Edited-region review** | The agent rereads the changed blocks and the definitions, callers and output consumers relevant to the edit. It checks whether the code already does the same work and lists the ranges it read. [Details](plugins/stata-research-guard/README.md#설치와-개발) |
+| 🔁 **On-demand line checks** | Use `hooks/stata-repeats.cjs` to inspect suspected duplicates or hidden model options. Use `hooks/stata-align.cjs` with edited ranges to align `///` by adjusting the preceding spaces. [Example](#every-edit-comes-back-as-a-diff-checked-line-by-line) |
 | 🏷️ **Named globals, reused throughout (house style)** | Each outcome group gets one `global` named for what it holds (`$accuracy`, `$operation`), defined once at the top and reused wherever the group is estimated, summarized, plotted, or tabulated, so the name tells you what is inside without scrolling up. The arguments that build the model and the output (controls, `absorb()` fixed effects, `vce()`, sample conditions, `keep()` ranges, axis options) stay written in each command, so reading `reghdfe` or `coefplot` shows the core implementation. Locals are kept for loop iterators, per-iteration values, tempfiles, and saved returned results. This is the author's preference; change it to your taste in the `Globals for outcome groups` and `Keep what a command does inside the command` rules of [general-rules.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md) and the matching examples in [SKILL.md](plugins/stata-research-guard/skills/stata-replication-workflow/SKILL.md) and [code-examples.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/code-examples.md). |
-| 🧾 **Diffs you can check** | Each reply shows file-by-file before/after diffs for maintained `.do` files. Edits of 200+ changed lines or whole-workflow overhauls state the omission on a `diff omitted:` line and link the changes instead. Each diff carries its `+added -removed (net N)` line count; hooks track the edits so a missing diff or a wrong count gets flagged. |
+| 🧾 **Diffs you can check** | The writing skill shows file-by-file before/after diffs and line counts for maintained `.do` edits. For large changes, it summarizes them and links to the files. |
 | 📚 **Guard MCP: real command evidence** | `get_stata_command_evidence` returns Stata-rendered official and maintainer help, expanded Stata 18 manual entries, and original code blocks from published papers, so options and stored results come from the source, not from memory. |
 | 🗂️ **Project layouts from AEA replication packages** | When you start or restructure a whole project, the agent offers two or three of four layouts drawn from AEA replication packages (numbered stages, build/analysis, one file per exhibit, nested masters), recommends one, and lets you choose before creating files. |
 | 🧑‍🔬 **Independent peer review** | `stata-peer-audit` reads your code and results in a separate, read-only context, like a colleague, and returns concrete file/line findings without editing anything. |
@@ -553,7 +553,7 @@ The Antigravity build includes both Stata skills, the command-help MCP server, a
 
 On Windows, run installation in a regular PowerShell terminal. Use Codex's default user directory (`%USERPROFILE%\.codex`); if you set `CODEX_HOME` separately, choose a short local path outside synced folders to avoid cache-activation and path-length errors. These commands follow the [official Codex CLI documentation](https://learn.chatgpt.com/docs/developer-commands#codex-plugin-marketplace).
 
-To enable the review and diff reminders, review and trust the plugin's `PreToolUse`, `PostToolUse`, and `Stop` hooks in **Settings → Hooks** or with `/hooks` in the CLI. Trust them again after every plugin update: Codex does not warn when the hook files change, it skips them until they are trusted again. If an edit brings no hook reminder, the agent says so and runs the checks itself. The `PreToolUse` entry is used by Claude Code; in Codex it returns nothing. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+To enable edit review reminders, review and trust the plugin's hooks in **Settings → Hooks** or with `/hooks` in the CLI. Review them again after plugin updates. Shell tracking checks named `.do` targets and explicit filename patterns in their directory. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 
 After updating the plugin, refresh Codex and call the tool in a new task. If the connection still fails, inspect app startup logs and retry after a restart.
 
@@ -562,7 +562,7 @@ After updating the plugin, refresh Codex and call the tool in a new task. If the
 <details>
 <summary>Claude Code: MCP launch and hooks</summary>
 
-The Claude Code manifest (`.claude-plugin/plugin.json`) starts the MCP server with `node` directly; set `STATA_PATH` if live help should use a specific Stata executable. The hooks detect maintained `.do` changes made with `Edit`, `Write`, and `MultiEdit`, and `.do` files rewritten by `Bash` or `PowerShell` commands (by comparing modification times before and after). Hook state is kept in the plugin data directory. [Claude Code plugins](https://code.claude.com/docs/en/plugins)
+The Claude Code manifest (`.claude-plugin/plugin.json`) starts the MCP server with `node` directly. Set `STATA_PATH` if live help should use a specific Stata executable. The hooks track maintained `.do` edits made with `Edit`, `Write`, and `MultiEdit`, and check explicit `.do` targets of `Bash` or `PowerShell` commands. Hook state is kept in the plugin data directory. [Claude Code plugins](https://code.claude.com/docs/en/plugins)
 
 </details>
 

@@ -98,9 +98,9 @@ claude plugin marketplace add Plokies-2/stata-research-guard
 claude plugin install stata-research-guard@stata-research-guard-team
 ```
 
-Claude Code는 `.claude-plugin/plugin.json`을 읽어 MCP 서버를 `node`로 바로 시작하고, `hooks/hooks.json`의 같은 훅을 사용합니다. 훅은 Codex 이벤트(turn id가 있음)와 Claude Code 이벤트를 구분해 처리합니다. Claude Code에서는 `Edit`, `Write`, `MultiEdit`로 고친 `.do` 파일과, `Bash`나 `PowerShell` 명령 전후로 수정 시각이 바뀐 작업 폴더의 `.do` 파일을 감지합니다. Codex에서는 `apply_patch` 편집과, 턴 안의 셸이나 Code Mode 명령이 `.do` 파일을 언급했을 때 그 턴이 시작된 뒤 수정 시각이 바뀐 `.do` 파일을 감지합니다.
+Claude Code는 `.claude-plugin/plugin.json`을 읽어 MCP 서버를 `node`로 실행합니다. Claude Code에서는 `Edit`, `Write`, `MultiEdit`, Codex에서는 `apply_patch`와 Code Mode 편집 기록을 확인합니다. 셸 명령은 직접 지정한 `.do` 파일이나 한 폴더 안의 파일명 패턴만 확인합니다. 편집을 추적할 기록이나 비교할 원본이 없으면 수정 시각을 참고합니다.
 
-Gemini / Antigravity에서는 플러그인 루트의 `plugin.json`, `mcp_config.json`, `hooks.json`을 통해 MCP 서버(`STATA_GUARD_HOST=gemini`)와 훅을 불러옵니다. 도구 실행 권한은 Antigravity 설정을 따릅니다. `PostToolUse`는 `edit_file`, `write_file`, `mcp_agy-fast_fast_apply_edits`의 편집을 기록합니다. `run_command`와 `mcp_agy-fast_fast_run_checks`가 `.do`를 언급하면 대화 로그에 기록된 호출 시각 이후에 수정된 `.do` 파일을 찾습니다. 셸 편집의 정확한 변경 줄 수는 답변에서 확인합니다. `Stop`은 `transcript_full.jsonl`(또는 `transcript.jsonl`)에서 최종 답변을 읽어 검토 규칙에 맞지 않으면 보완을 요청합니다.
+Gemini / Antigravity에서는 플러그인 루트의 `plugin.json`, `mcp_config.json`, `hooks.json`을 통해 MCP 서버(`STATA_GUARD_HOST=gemini`)와 훅을 불러옵니다. `PostToolUse`는 편집 도구가 바꾼 `.do` 파일과 셸 명령이 직접 지정한 대상의 수정 시각을 확인합니다. `Stop`은 최종 답변에서 수정 구간 검토가 빠지면 한 번 알립니다.
 
 로컬 정본을 Antigravity에 다시 설치하려면 저장소 루트에서 실행합니다. 설치 경로는 `~/.gemini/config/plugins/stata-research-guard`이며, 설치 후 새 Antigravity 대화에서 훅을 확인합니다.
 
@@ -112,13 +112,13 @@ agy plugin list
 
 Codex의 훅 설정에 신뢰가 필요하다고 표시되면 해당 훅을 확인하고 신뢰 여부를 선택합니다. 호스트와 편집 방식에 따라 중간 알림 없이 종료 시점에 변경 사항을 검토하기도 합니다.
 
-Stop 훅을 활성화하면, 감지된 유지 대상 `.do` 파일이 300줄 이하면 전체를, 그보다 길면 각 변경 구간과 앞뒤 50줄을, 그 구간에서 쓰는 매크로와 변수의 정의 위치를 최종 수정 뒤에 읽습니다. 변경한 작업의 입력과 결과를 따라가며 기존 코드나 명령이 같은 일을 처리할 수 있는지 확인합니다. 필요하면 그 입력을 만들거나 결과를 쓰는 코드까지 찾아 읽고, 중복 단계를 없앴을 때 필요한 동작이 유지되는지 확인합니다. 최종 답변에는 수정 구간과 관련 정의를 읽고 중복 구현을 확인했다는 한 줄을 답변 언어로 쓰고, 끝에 `(model.do 1-60행, controls 정의 3-5행)`처럼 `.do` 파일부터 읽은 줄 범위를 괄호로 적습니다. 이 줄이 빠지면 훅이 한 번 더 검토를 요청합니다. Stop 훅은 바뀐 `.do` 파일에 `hooks/stata-repeats.cjs`도 실행합니다. 같은 식으로 다시 계산한 값(`local base = subinstr(...)` 등), 같은 순서로 반복되는 명령, 다른 매크로와 겹치거나 리터럴로 다시 적힌 매크로 값을 줄 번호와 함께 돌려주고, 모델은 한 번 정의해 재사용하거나 따로 둬야 하는 이유를 답변에 적습니다. 추정이나 그림 명령마다 반복되는 `absorb()`, `vce()`, `keep()`, 축 옵션은 각 명령에 그대로 있어야 하므로 잡지 않습니다. 탐지기는 글자 그대로 반복된 코드만 찾으므로, 다른 문법으로 같은 일을 하는 중복은 코드를 읽은 모델이 판단합니다. 훅이 없는 환경에서는 `node hooks/stata-repeats.cjs <파일.do>`로 직접 실행합니다. 훅은 이번 턴에 고친 줄과 관계된 것만 알립니다. 반복 말고도 반복문 항목을 `if`나 문자열 일치로 묶음과 대조하는 분기, `quietly`, global로 뺀 `absorb()`/`vce()`/`relocate()`, `merge m:m`, 패키지 확인 명령, `if`가 든 변수 목록 global, 세 겹 반복문, `if` 안의 `if` 블록, `e(b)`/`e(V)`를 행렬로 옮긴 저장 결과, 반복문 변수로 이름을 만든 매크로, `use ... if ... using`을 알립니다. 답변의 diff 아래에는 `file.do: +추가 -삭제 (net N)` 줄 수를 적고, 훅은 이번 턴의 수정에서 센 줄 수와 다르면 바로잡게 합니다. 파일 전체를 정리하는 요청은 `stata-peer-audit` 검토로 시작하며, 이 검토는 탐지기와 정렬 검사를 파일 전체에 돌립니다.
+수정 후에는 변경한 블록과 관련 변수 정의, 호출 코드와 산출물을 읽고 기존 코드가 같은 일을 하는지 확인합니다. 답변에 `(model.do 12-21행, controls 정의 3-5행)`처럼 읽은 범위를 적으면 `Stop` 훅은 그대로 마칩니다. 수정 구간 검토가 빠진 경우에만 한 번 다시 요청합니다. 기존 주석은 사용자가 편집을 요청한 경우에만 바꿉니다.
 
-`stata-repeats.cjs`를 직접 실행하면 메모리에 보관하거나 출력에 전달한 추정 결과를 어느 줄에서 확인할지 알려 줍니다. 모델은 그 결과를 실제로 쓰는 표나 그림과 저장 위치를 대조합니다. 예측값만 쓰는 회귀에는 별도의 추정 파일이 필요하지 않을 수 있습니다. 이 안내는 Stop 훅의 차단 사유에서 제외합니다.
+중복이나 추정 결과 저장을 확인하려면 `node hooks/stata-repeats.cjs <파일.do>`를 직접 실행합니다. 표나 그림에서 해당 추정을 어디서 읽는지 함께 확인합니다.
 
 병합 코드를 고칠 때는 매칭된 행, 원자료에만 있는 행, 결합할 자료에만 있는 행 중 어느 행이 표본에 들어가는지 모델이 확인합니다. 필터에 앞서 미매칭 건수를 집계한다면 그 진단도 보존합니다. `merge, assert()`에는 프로젝트에서 실제로 요구하는 병합 결과만 지정합니다.
 
-`hooks/stata-align.cjs`는 이어지는 명령의 `///`를 한 열로 맞춥니다. `///` 앞의 공백만 바꾸므로 코드와 `///` 뒤 주석은 그대로입니다. `#delimit`이 있는 파일, 탭이 들어간 코드, 주석 줄과 `/* */` 안, 문자열 안의 `///`는 건드리지 않습니다. Stop 훅은 이번 턴에 고친 명령이 맞춰져 있지 않으면 실행할 명령(`node hooks/stata-align.cjs <파일.do> --lines 120-134`)을 알려 줍니다.
+`node hooks/stata-align.cjs <파일.do> --lines 120-134`를 직접 실행하면 지정한 명령에서 `///` 앞의 공백을 맞춥니다. 코드와 주석은 그대로 둡니다.
 
 스킬은 결과변수 묶음을 `global`로 이어 쓰는 방식을 기본으로 합니다. 묶음마다 내용을 드러내는 짧은 이름(예시의 센서 정확도 `$accuracy`와 작동 상태 `$operation`)을 붙여 do 파일 맨 위에서 한 번 정의하고, 추정, 기초통계, 그림, 표에서 그 이름을 계속 불러 씁니다. 이름만 보고 내용을 짐작할 수 있으니 정의를 찾아 위로 올라갈 일이 줄어듭니다. 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건, `keep()` 계수 범위, 축 옵션처럼 모형과 산출물을 만드는 인자는 global로 빼지 않고 각 명령에 그대로 적어, 명령만 보고 핵심 구현을 알 수 있게 합니다. `local`은 반복문 변수, 반복마다 계산하는 값, tempfile, 보관할 반환 결과에만 씁니다. 이것은 작성자의 선호이므로 입맛에 맞게 바꿔 쓰면 됩니다. `skills/stata-replication-workflow/references/general-rules.md`의 `Globals for outcome groups`와 `Keep what a command does inside the command` 규칙과, `SKILL.md`와 `references/code-examples.md`의 관련 예시를 고치세요.
 

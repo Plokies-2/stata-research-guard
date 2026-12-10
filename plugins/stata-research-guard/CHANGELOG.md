@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preserve existing Stata comments during code edits. Scope shell tracking to explicit do-file targets and prompt once for a missing edit review.
 - Compare every model in appended `.ster` files and report differences in model counts.
 
 ## 0.7.0 (2026-12-03)

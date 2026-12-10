@@ -4,24 +4,17 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { changedLineNumbers, findRepeats, formatFinding } = require("./stata-repeats.cjs");
-const { alignContinuations } = require("./stata-align.cjs");
 const { findResultChanges, formatResultChanges } = require("./stata-result-changes.cjs");
-const alignScript = path.join(__dirname, "stata-align.cjs");
 
 // The full procedures live in stata-replication-workflow references/after-editing.md; hooks only point to them.
-const reviewLines = 50;
-const wholeFileLines = 300;
 // Earlier releases asked for these Korean sentences; a line starting with one and giving ranges still counts.
-const legacyConfirmations = ["수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다.", `수정 코드 주변 ${reviewLines}줄을 읽어 중복 구현을 확인했다.`];
-const reviewRule = `Run the stata-replication-workflow edited-region review (references/after-editing.md): read the whole file when it has ${wholeFileLines} lines or fewer, otherwise each changed region and the ${reviewLines} lines before and after it, plus where the macros and variables it uses are defined. Check whether existing code or a supported command already does the same work, such as a new global for what an existing global holds, a second collapse, or if/strpos() reclassifying a fixed list, and fix duplicates in scope. After the review, put one line on its own in the final reply, in the language of the reply, saying that you read the edited regions and related definitions and checked for duplicate implementations, and end it with the ranges you read in parentheses, starting with a .do file, for example:\nRead the edited regions and related definitions and checked for duplicate implementations. (file.do 260-380, controls definition 12-18)`;
-const maxRepeats = 20;
-const repeatRule = "Define each repeat once and reuse it, or say in the final reply why the copies differ. Outcome groups become one global; a value derived per iteration is computed once; model and output options stay in each command. Check again with node hooks/stata-repeats.cjs <file>.";
+const legacyConfirmations = ["수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다.", "수정 코드 주변 50줄을 읽어 중복 구현을 확인했다."];
+const reviewRule = "Run the stata-replication-workflow edited-region review (references/after-editing.md). Read the changed blocks and the definitions, caller or output consumers needed to understand the edit. Check whether existing code or a supported command already does the same work. In the final reply, list the ranges read on one line, in the language of the reply. For example:\nRead the edited regions and related definitions and checked for duplicate implementations. (file.do 260-280, controls definition 12-18)";
 const largeEditLines = 200;
 const reportRule = `Show a fenced diff block for each changed .do file, following stata-replication-workflow references/after-editing.md, and under it the line count as \`file.do: +added -removed (net N)\`. For an edit of ${largeEditLines} or more changed .do lines, write a line starting with \`diff omitted:\` (or \`diff\`, the same words in the language of the reply, and a colon) instead. Newly created files need no diff.`;
 // The review line may be in any language; it counts when it ends with the ranges read in parentheses,
 // the first naming a .do file, as in "(model.do 1-60, controls 3-5)" or "(model.do 1-60행)".
-const rangeList = /\(\s*[^()\s]+\.do\b[^()\n\d]{0,20}\d+\s*[-~–]\s*\d+[^()\n]*\)$/i;
+const rangeList = /\(\s*[^()\r\n]+?\.do\b[^()\n\d]{0,20}\d+\s*[-~–]\s*\d+[^()\n]*\)$/i;
 const confirmedReview = (line) => rangeList.test(line.trim()) || legacyConfirmations.some((prefix) =>
   line.trim().startsWith(prefix) && /\d+\s*[-~–]\s*\d+/.test(line.slice(line.indexOf(prefix) + prefix.length)));
 // "diff omitted:", "diff 생략:" and the like; a git header such as "diff --git" is not an omission line.
@@ -53,11 +46,6 @@ function rememberedChanges(turnFile) {
 function patchLineCount(text) {
   const lines = String(text ?? "").split(/\r?\n/).filter((line) => /^[+-]/.test(line) && !/^(?:\+\+\+|---)( |$)/.test(line));
   return lines.length ? lines.length : null;
-}
-
-// Lines a patch adds, without the leading +. Repeats are reported only where these lines now sit.
-function patchAddedLines(text) {
-  return String(text ?? "").split(/\r?\n/).filter((line) => /^\+/.test(line) && !/^\+\+\+( |$)/.test(line)).map((line) => line.slice(1));
 }
 
 // Added and removed lines for each file section of an apply_patch text, keyed by the path the patch names.
@@ -156,8 +144,7 @@ function postReview(changes, cwd, firstPatch) {
   return additionalContext ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext } } : {};
 }
 
-// Added and removed lines between two texts, from their longest common run of lines.
-// added lists the new lines so repeats can be reported where they now sit; counts are null for very large changes.
+// Count added and removed lines. Counts are unknown for very large changes.
 function lineChanges(before, after) {
   const a = before ? before.split(/\r?\n/) : [];
   const b = after ? after.split(/\r?\n/) : [];
@@ -172,7 +159,7 @@ function lineChanges(before, after) {
   const oldPart = a.slice(start, endA);
   const newPart = b.slice(start, endB);
   const width = newPart.length + 1;
-  if (oldPart.length * newPart.length > 4e6) return { plus: null, minus: null, added: newPart };
+  if (oldPart.length * newPart.length > 4e6) return { plus: null, minus: null };
   const common = new Uint16Array((oldPart.length + 1) * width);
   for (let i = oldPart.length - 1; i >= 0; i -= 1) {
     for (let j = newPart.length - 1; j >= 0; j -= 1) {
@@ -180,7 +167,7 @@ function lineChanges(before, after) {
         : Math.max(common[(i + 1) * width + j], common[i * width + j + 1]);
     }
   }
-  const added = [];
+  let plus = 0;
   let i = 0;
   let j = 0;
   while (j < newPart.length) {
@@ -188,27 +175,20 @@ function lineChanges(before, after) {
       i += 1;
       j += 1;
     } else if (i < oldPart.length && common[(i + 1) * width + j] >= common[i * width + j + 1]) i += 1;
-    else added.push(newPart[j++]);
+    else {
+      plus += 1;
+      j += 1;
+    }
   }
-  return { plus: added.length, minus: oldPart.length - (newPart.length - added.length), added };
+  return { plus, minus: oldPart.length - (newPart.length - plus) };
 }
 
-// Text of the .do files a shell command may write, saved before it runs: the files it names and the
-// .do files directly inside cwd and the folders it names. null marks a named file that does not exist yet.
+// Save only the explicit .do targets. null marks a named file which does not exist yet.
 const snapshotFiles = 200;
 const snapshotBytes = 2000000;
 function snapshotDoFiles(cwd, command) {
-  const dirs = commandDirectories(cwd, command);
-  const files = new Set(namedDoFiles(cwd, dirs, command));
-  for (const dir of [cwd, ...dirs]) {
-    try {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (entry.isFile() && /\.do$/i.test(entry.name)) files.add(path.join(dir, entry.name));
-      }
-    } catch {}
-  }
   const snapshot = {};
-  for (const file of [...files].slice(0, snapshotFiles)) {
+  for (const file of namedDoFiles(cwd, command).slice(0, snapshotFiles)) {
     try {
       if (fs.statSync(file).size <= snapshotBytes) snapshot[fileKey(file)] = fs.readFileSync(file, "utf8");
     } catch {
@@ -228,18 +208,30 @@ function fileKey(file) {
 // Without a saved text the lines are unknown and the whole file is checked.
 function shellChange(file, snapshot) {
   const before = snapshot?.[fileKey(file)];
-  if (before === undefined) return { file, lines: null, created: false, added: null };
+  if (before === undefined) return { file, lines: null, created: false };
   const after = readOptionalFile(file);
   if (before === after || before === null && !after && !fs.existsSync(file)) return null;
-  const { plus, minus, added } = lineChanges(before ?? "", after);
+  const { plus, minus } = lineChanges(before ?? "", after);
   const result = before === null ? [] : findResultChanges(before, after);
-  return { file, lines: plus === null ? null : plus + minus, created: before === null, added, plus, minus, result };
+  return { file, lines: plus === null ? null : plus + minus, created: before === null, plus, minus, result };
 }
 
 // A tool input as text, with escaped newlines restored so patch lines can be read.
 // Code Mode often passes the patch as a JavaScript string with \n escapes.
 function inputText(input) {
   return (typeof input === "string" ? input : JSON.stringify(input ?? "")).replace(/\\n/g, "\n");
+}
+
+function shellCommand(input) {
+  const command = input?.command ?? input?.cmd;
+  if (typeof command === "string") return command;
+  const text = typeof input === "string" ? input : JSON.stringify(input ?? "");
+  // A Code Mode callback can carry a shell command as a quoted JavaScript argument.
+  const literals = [...text.matchAll(/\b(?:cmd|command)"?\s*:\s*("(?:\\.|[^"\\])*")/g)];
+  const commands = literals.flatMap(([, literal]) => {
+    try { return [JSON.parse(literal)]; } catch { return []; }
+  });
+  return commands.length ? commands.join("\n") : inputText(input);
 }
 
 function readOptionalFile(file) {
@@ -316,7 +308,7 @@ function turnToolCalls(event) {
 // is checked by modification time against the turn's start.
 function turnShellEdits(calls, cwd) {
   if (!calls || !calls.inputs.length || !calls.startedAt) return [];
-  return doFilesModifiedSince(calls.startedAt * 1000 - 2000, cwd, calls.inputs.join("\n"));
+  return calls.inputs.flatMap((input) => doFilesModifiedSince(calls.startedAt * 1000 - 2000, cwd, shellCommand(input)));
 }
 
 function successfulPatchFiles(response) {
@@ -349,15 +341,17 @@ function handleCodex(event) {
 
   // Keep each .do file's text from before the first shell command of the turn that could change it.
   if (event.hook_event_name === "PreToolUse") {
-    const command = inputText(event.tool_input);
+    const command = shellCommand(event.tool_input);
     if (!/\.do\b/i.test(command)) return {};
+    const toolCwd = event.tool_cwd || cwd;
+    const beforeCall = snapshotDoFiles(toolCwd, command);
+    if (!Object.keys(beforeCall).length) return {};
     const saved = shellSnapshots(snapshotFile);
-    const beforeCall = snapshotDoFiles(event.tool_cwd || cwd, command);
     const beforeTurn = { ...beforeCall, ...(saved.beforeTurn ?? saved) };
     const callFiles = Object.keys(beforeCall);
     const callOverrides = Object.fromEntries(callFiles.filter((file) => beforeCall[file] !== beforeTurn[file]).map((file) => [file, beforeCall[file]]));
     fs.mkdirSync(stateDir, { recursive: true });
-    fs.writeFileSync(snapshotFile, JSON.stringify({ callFiles, callOverrides, beforeTurn }), "utf8");
+    fs.writeFileSync(snapshotFile, JSON.stringify({ command, toolCwd, callFiles, callOverrides, beforeTurn }), "utf8");
     return {};
   }
 
@@ -372,13 +366,12 @@ function handleCodex(event) {
       const input = event.tool_input?.command ?? event.tool_input?.patch ?? event.tool_input;
       const patch = typeof input === "string" && input.includes("\n") ? input : inputText(input);
       const total = patchLineCount(patch);
-      const added = patchAddedLines(patch);
       const sections = [...patchFileCounts(patch)].map(([file, count]) => ({ file: path.resolve(event.tool_cwd || cwd, file), ...count }));
       changes = files.map((change, index) => {
         const file = path.resolve(event.tool_cwd || cwd, change.file);
         // A deleted file's removed lines are not in the patch, so its count stays unknown.
         const count = sections.find((section) => section.file === file && !section.deleted);
-        return { file, lines: index === 0 ? total : (total === null ? null : 0), created: change.created, added,
+        return { file, lines: index === 0 ? total : (total === null ? null : 0), created: change.created,
           plus: count ? count.plus : null, minus: count ? count.minus : null,
           result: change.created || !isMaintainedDo(file, cwd) ? [] : patchResultChanges(patch, file, toolCwd) };
       });
@@ -387,18 +380,20 @@ function handleCodex(event) {
       const previous = firstPatch ? [] : rememberedChanges(turnFile);
       changes = transcriptChanges(event).map(({ file, patch }) => {
         const resolved = path.resolve(cwd, file);
-        return { file: resolved, lines: null, created: false, added: [],
+        return { file: resolved, lines: null, created: false,
           result: typeof patch === "string" && isMaintainedDo(resolved, cwd) ? patchResultChanges(patch, resolved, cwd, true) : [] };
       }).filter((change) => firstPatch || (change.result.length && !previous.some(({ file, result }) =>
         fileKey(file) === fileKey(change.file) && JSON.stringify(result) === JSON.stringify(change.result))));
     } else if (["Bash", "PowerShell", "exec_command", "exec"].includes(event.tool_name)
         && /\.do\b/i.test(inputText(event.tool_input))) {
       const snapshots = shellSnapshots(snapshotFile);
+      if (snapshots.command !== shellCommand(event.tool_input) || snapshots.toolCwd !== toolCwd) return {};
       // The existing Stop comparison still uses the first snapshot of the turn for line counts.
       const callFiles = snapshots.callFiles ?? [];
       const beforeCall = { ...snapshots.beforeTurn, ...snapshots.callOverrides };
       const shell = callFiles.filter((file) => isMaintainedDo(file, cwd))
         .map((file) => shellChange(file, beforeCall)).filter(Boolean);
+      fs.writeFileSync(snapshotFile, JSON.stringify({ beforeTurn: snapshots.beforeTurn }), "utf8");
       return postReview(shell, cwd, false);
     }
     changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
@@ -417,10 +412,8 @@ function handleCodex(event) {
   const draft = event.last_assistant_message;
   if (event.stop_hook_active || typeof draft !== "string") return {};
   const calls = turnToolCalls(event);
-  // Lines added by every patch in this turn, including patches sent from Code Mode.
-  const turnAdded = (calls?.inputs ?? []).filter((input) => /\bapply_patch\b/.test(input)).flatMap((input) => patchAddedLines(inputText(input)));
   const recorded = [...remembered, ...transcriptChanges(event).map(({ file, patch }) => ({
-    file, lines: null, created: false, added: turnAdded,
+    file, lines: null, created: false,
     result: typeof patch === "string" ? patchResultChanges(patch, path.resolve(cwd, file), cwd, true) : [],
   }))]
     .map((change) => ({ ...change, file: path.resolve(cwd, change.file) }));
@@ -455,8 +448,9 @@ function statedNet(lines, name) {
 }
 
 function stopReview(draft, changes) {
-  const reasons = [];
   const lines = draft.split(/\r?\n/);
+  if (lines.some(confirmedReview)) return {};
+  const reasons = [];
   const byFile = new Map();
   for (const change of changes) {
     const previous = byFile.get(change.file);
@@ -464,38 +458,12 @@ function stopReview(draft, changes) {
       lines: previous && (previous.lines === null || change.lines === null) ? null : (previous?.lines ?? 0) + (change.lines ?? 0),
       known: (previous ? previous.known : true) && change.lines !== null && change.lines !== undefined,
       created: previous ? previous.created : Boolean(change.created),
-      // null means the edit text is unknown (a shell edit), so the whole file is checked.
-      added: (previous && previous.added === null) || !Array.isArray(change.added) ? null : [...(previous?.added ?? []), ...change.added],
       plus: sumKnown(previous, change, "plus"),
       minus: sumKnown(previous, change, "minus"),
     });
   }
-  if (!lines.some(confirmedReview)) {
-    const files = [...byFile.keys()].map((file) => `- ${file}`).join("\n");
-    reasons.push(`Before ending, perform the missing duplicate-implementation review of these changed .do files:\n${files}\n\n${reviewRule}`);
-  }
-  const repeats = [...byFile].flatMap(([file, entry]) => {
-    const text = readOptionalFile(file);
-    const changed = entry.added === null ? null : changedLineNumbers(text, entry.added);
-    return findRepeats(text, changed).filter(({ advisory }) => !advisory)
-      .map((finding) => formatFinding(file, finding));
-  });
-  if (repeats.length) {
-    const shown = repeats.slice(0, maxRepeats).map((line) => `- ${line}`).join("\n");
-    const more = repeats.length > maxRepeats ? `\n- ... ${repeats.length - maxRepeats} more` : "";
-    reasons.push(`Lines to fix in the changed .do files:\n${shown}${more}\n\n${repeatRule}`);
-  }
-  // Only blocks the turn edited are aligned, so untouched code keeps its spacing.
-  const unaligned = [...byFile].flatMap(([file, entry]) => {
-    if (entry.added === null) return [];
-    const changed = [...changedLineNumbers(readOptionalFile(file), entry.added)];
-    if (!changed.length) return [];
-    const blocks = alignContinuations(readOptionalFile(file), changed.map((line) => [line, line])).changed;
-    return blocks.length ? [`node "${alignScript}" "${file}" --lines ${blocks.map(([from, to]) => `${from}-${to}`).join(",")}`] : [];
-  });
-  if (unaligned.length) {
-    reasons.push(`The /// markers of these edited commands are not in one column. Run the aligner, which changes only the spaces before ///, and show the result in the diff:\n${unaligned.join("\n")}`);
-  }
+  const files = [...byFile.keys()].map((file) => `- ${file}`).join("\n");
+  reasons.push(`Before ending, perform the missing duplicate-implementation review of these changed .do files:\n${files}\n\n${reviewRule}`);
   // Large edits omit diffs by rule; the reply says so on a line such as "diff omitted:".
   // Omission counts only when the changed lines reach the threshold or could not be counted.
   const counts = [...byFile.values()];
@@ -529,7 +497,6 @@ function stopReview(draft, changes) {
     }
   }
 
-  if (!reasons.length) return {};
   // The reply written after this block is checked no further and becomes the final reply,
   // so it must report the whole turn, not only the fixes made in response.
   const diffs = process.argv.includes("--review-only") ? "" : ", each changed .do file's diff and line count";
@@ -560,50 +527,44 @@ function editResultChanges(file, edits, original) {
 
 const claudeEditTools = ["Edit", "Write", "MultiEdit"];
 const claudeShellTools = ["Bash", "PowerShell"];
-const skippedSearchDirs = new Set([".git", "node_modules", "tmp", "temp", "cache", ".cache", "build", "scratch", "__pycache__", ".venv"]);
-
-// Shell commands report no changed paths, so compare .do modification times with the time the call started.
+// Without an edit callback, use timestamps only for the command's explicit targets.
 function doFilesModifiedSince(since, cwd, command) {
-  const found = new Set();
-  const deadline = Date.now() + 3000;
-  const named = commandDirectories(cwd, command);
-  const stack = [cwd, ...named];
-  let visited = 0;
-  while (stack.length && visited < 20000 && Date.now() < deadline) {
-    const dir = stack.pop();
-    let entries;
+  return namedDoFiles(cwd, command).filter((file) => {
     try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
+      return fs.statSync(file).mtimeMs >= since;
     } catch {
-      continue;
+      return false;
     }
-    for (const entry of entries) {
-      visited += 1;
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (!skippedSearchDirs.has(entry.name.toLowerCase())) stack.push(full);
-      } else if (/\.do$/i.test(entry.name)) {
-        try {
-          if (fs.statSync(full).mtimeMs >= since) found.add(full);
-        } catch {}
-      }
-    }
-  }
-  for (const full of namedDoFiles(cwd, named, command)) {
-    try {
-      if (fs.statSync(full).mtimeMs >= since) found.add(full);
-    } catch {}
-  }
-  return [...found];
+  });
 }
 
-// A command can write a .do file outside cwd by naming it, relative to cwd or to a folder it changes into.
-function namedDoFiles(cwd, dirs, command) {
-  const files = [];
-  for (const match of String(command ?? "").matchAll(/[A-Za-z]:[\\/][^"'\r\n<>|*?]*?\.do\b|[^\s"'<>|*?=]+\.do\b/g)) {
-    for (const base of [cwd, ...dirs]) files.push(path.resolve(base, nativePath(match[0])));
+// Resolve literals and one-directory wildcard targets, including those in an explicit shell directory.
+function namedDoFiles(cwd, command) {
+  const text = String(command ?? "").trim();
+  if (/^(?:Get-Content|Get-Item|Get-ChildItem|cat|head|tail|rg|grep|ls)\b/i.test(text) &&
+      !/[|;&<>\r\n]/.test(text)) return [];
+  const files = new Set();
+  const bases = [cwd, ...commandDirectories(cwd, text)];
+  for (const match of text.matchAll(/"([^"\r\n]+\.do)"|'([^'\r\n]+\.do)'|([^\s"'<>|;&=(){},]+\.do)(?![\w.])/gi)) {
+    const token = nativePath(match[1] ?? match[2] ?? match[3]);
+    for (const base of bases) {
+      const file = path.resolve(base, token);
+      if (!/[*?]/.test(file)) {
+        files.add(file);
+        continue;
+      }
+      const directory = path.dirname(file);
+      if (/[*?]/.test(directory)) continue;
+      const pattern = path.basename(file).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+      const filter = new RegExp(`^${pattern}$`, "i");
+      try {
+        for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+          if (entry.isFile() && filter.test(entry.name)) files.add(path.join(directory, entry.name));
+        }
+      } catch {}
+    }
   }
-  return files;
+  return [...files];
 }
 
 // Git Bash writes C:\Users as /c/Users; Node on Windows needs the drive letter.
@@ -612,8 +573,7 @@ function nativePath(token) {
   return drive ? `${drive[1].toUpperCase()}:/${drive[2] ?? ""}` : token;
 }
 
-// Folders the command names (including the folder of a wildcard such as code/1_*.do) are scanned too,
-// so commands that edit .do files outside cwd are still detected.
+// Resolve relative targets after a shell command names another directory.
 function commandDirectories(cwd, command) {
   const dirs = new Set();
   for (const match of String(command ?? "").matchAll(/"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'|;&<>()]+)/g)) {
@@ -621,8 +581,6 @@ function commandDirectories(cwd, command) {
     if (/[*?]/.test(token)) token = path.dirname(token);
     if (!token || token === "." || /^-/.test(token)) continue;
     const full = path.resolve(cwd, nativePath(token));
-    const relative = path.relative(cwd, full);
-    if (!relative.startsWith("..") && !path.isAbsolute(relative)) continue;
     try {
       if (fs.statSync(full).isDirectory()) dirs.add(full);
     } catch {}
@@ -676,11 +634,12 @@ function handleClaude(event) {
   const cwd = event.cwd || process.cwd();
 
   if (event.hook_event_name === "PreToolUse") {
-    // Scanning the folder costs time on every shell call, so only commands that name a .do file are timed.
     if (!claudeShellTools.includes(event.tool_name) || !/\.do\b/i.test(String(event.tool_input?.command ?? ""))) return {};
-    fs.mkdirSync(stateDir, { recursive: true });
     const command = event.tool_input.command;
-    fs.writeFileSync(startFile, JSON.stringify({ since: Date.now(), files: snapshotDoFiles(cwd, command) }), "utf8");
+    const files = snapshotDoFiles(cwd, command);
+    if (!Object.keys(files).length && !/[*?][^\r\n]*\.do\b/i.test(command)) return {};
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(startFile, JSON.stringify({ since: Date.now(), files }), "utf8");
     return {};
   }
 
@@ -730,7 +689,6 @@ function claudeEditSize(event) {
   if (event.tool_name === "Write") {
     const created = event.tool_response?.type === "create";
     return { lines: created ? lineCount(input.content) : null, created,
-      added: typeof input.content === "string" ? input.content.split(/\r?\n/) : null,
       plus: created ? lineCount(input.content) : null, minus: created ? 0 : null };
   }
   const edits = event.tool_name === "MultiEdit" ? input.edits : [input];
@@ -740,7 +698,7 @@ function claudeEditSize(event) {
   const counts = edits.map((edit) => lineChanges(edit.old_string, edit.new_string));
   const total = (key) => (counts.some((count) => count[key] === null) ? null : counts.reduce((sum, count) => sum + count[key], 0));
   return { lines: edits.reduce((sum, edit) => sum + lineCount(edit.old_string) + lineCount(edit.new_string), 0), created: false,
-    added: edits.flatMap((edit) => edit.new_string.split(/\r?\n/)), plus: total("plus"), minus: total("minus") };
+    plus: total("plus"), minus: total("minus") };
 }
 
 const antigravityEditTools = ["edit_file", "write_file", "mcp_agy-fast_fast_apply_edits"];
@@ -802,7 +760,6 @@ function antigravityEditChanges(name, args, cwd) {
         file,
         lines: lineCount(args.Target) + lineCount(args.Replacement),
         created: false,
-        added: args.Replacement.split(/\r?\n/),
         plus: counts.plus,
         minus: counts.minus,
         result: isMaintainedDo(file, cwd) ? editResultChanges(file, [{ oldText: args.Target, newText: args.Replacement }]) : [],
@@ -820,7 +777,6 @@ function antigravityEditChanges(name, args, cwd) {
       file,
       lines: created ? count : null,
       created,
-      added: content === null ? null : content.split(/\r?\n/),
       plus: created ? count : null,
       minus: created ? 0 : null,
     }];
@@ -844,7 +800,6 @@ function antigravityEditChanges(name, args, cwd) {
           file,
           lines: edit.hunks.reduce((sum, h) => sum + lineCount(h.target) + lineCount(h.replacement), 0),
           created: false,
-          added: edit.hunks.flatMap((h) => h.replacement.split(/\r?\n/)),
           plus: total("plus"),
           minus: total("minus"),
           result: isMaintainedDo(file, cwd) ? editResultChanges(file, edit.hunks.map((h) => ({
@@ -858,7 +813,6 @@ function antigravityEditChanges(name, args, cwd) {
           file,
           lines: created ? count : null,
           created,
-          added: edit.create.split(/\r?\n/),
           plus: created ? count : null,
           minus: created ? 0 : null,
         });

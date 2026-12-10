@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 59346,
-      "sha256": "648627bc1ff49ea5ea5f1dd01e3fd068638d8fae4b8fd9bef388639f3ca525bd"
+      "bytes": 59492,
+      "sha256": "7c46730a629eb69ff5e87c77cc1159a3f022d50e76db2263d31555187e45bc3c"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1577,8 +1577,8 @@
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 47148,
-      "sha256": "119932cbd559f5560160463e0611d173a1597dd71d9bdbf80679f1072568d49b"
+      "bytes": 43443,
+      "sha256": "70cc47de97e06e534703396806112e1d695b3e68992fad6e18a1e67ac5e68024"
     },
     {
       "path": "hooks/stata-repeats.cjs",
@@ -1657,8 +1657,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 25099,
-      "sha256": "e0b3748ae8dd6c6d056afbd7e9746e2c45599aec972e136484d31af27b0fcdd8"
+      "bytes": 21999,
+      "sha256": "d7fcd8ab4ecf3739087338b2b3a68eb7cd5e1fd9c361a77a8fec8c35baae4698"
     },
     {
       "path": "scripts/build_command_help_guides.cjs",
@@ -1712,8 +1712,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/after-editing.md",
-      "bytes": 14384,
-      "sha256": "7e78127ce56daefb32c2d7a1e9798830d6632303ea23214b13fe4b3c3be2fd59"
+      "bytes": 13514,
+      "sha256": "61cddaadadb3a467be8c131459043647382a3d8e13f5da901ddb71a03678fb02"
     },
     {
       "path": "skills/stata-replication-workflow/references/code-examples.md",
@@ -1747,8 +1747,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 22284,
-      "sha256": "9e76b15a84535663976adade1f54c8001e90f9fa2f4b3da11497583e641cbc3d"
+      "bytes": 21676,
+      "sha256": "5997284e7da806d0e5dbfb297bbec2012c7f00a007dd9a866d1273d44b93f3cb"
     },
     {
       "path": "skills/stata-replication-workflow/references/paper-workflow-reading.md",
@@ -1772,8 +1772,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 4612,
-      "sha256": "81ea0ef36e9f90384489c2cdb71b21b257729e6e07f4d142d4c2d1c2f2d43e1d"
+      "bytes": 4498,
+      "sha256": "26fb4f18d2011a7788382b2c190ccb2b8c2493f2c11ee314d53c9c671b4ff0e8"
     },
     {
       "path": "tests/doc-links.test.cjs",
@@ -1822,8 +1822,8 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 35799,
-      "sha256": "5b21b3cb8fb8c43fac74de6fc58664ebd0591b2acb64a9d5c6f84bcef45cb4c5"
+      "bytes": 36986,
+      "sha256": "09bffca6668ac271b9cc8208d0f317cbfb52d4b55427352bde8159368901a4df"
     },
     {
       "path": "tests/stata-equivalence.test.cjs",
