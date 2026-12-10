@@ -75,7 +75,7 @@ test("Stop asks for a fresh local review even when the diff is already present",
   const result = run({ hook_event_name: "Stop", last_assistant_message: diffReply });
   assert.equal(result.decision, "block");
   assert.ok(result.reason.includes(file));
-  assert.match(result.reason, /300 lines or fewer/);
+  assert.match(result.reason, /Read the changed blocks/);
   const reviewInstructions = result.reason.split("\n\n").find((part) =>
     part.startsWith("Run the stata-replication-workflow edited-region review"));
   assert.match(reviewInstructions, /supported command already does the same work/);
@@ -84,10 +84,9 @@ test("Stop asks for a fresh local review even when the diff is already present",
   assert.ok(result.reason.includes(reviewConfirmation));
   // The reply after a block is final, so it must report the whole turn again.
   assert.match(result.reason, /rewrite the whole final reply for the turn/);
-  assert.match(result.reason, /where the macros and variables it uses are defined/);
+  assert.match(result.reason, /definitions, caller or output consumers/);
   assert.doesNotMatch(result.reason, /missing \.do file diffs/);
-  assert.match(run({ hook_event_name: "Stop", last_assistant_message: confirmedLine }).reason,
-    /missing \.do file diffs/);
+  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: confirmedLine }), {});
 });
 
 test("the review confirmation needs the line ranges that were read", (t) => {
@@ -95,13 +94,14 @@ test("the review confirmation needs the line ranges that were read", (t) => {
   writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
   const bare = run({ hook_event_name: "Stop", last_assistant_message: `${diffReply}\n\n${reviewConfirmation}` });
   assert.equal(bare.decision, "block");
-  assert.match(bare.reason, /ranges you read/);
+  assert.match(bare.reason, /ranges read/);
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply }), {});
   // The line may be in the language of the reply; the closing range list is what counts.
   for (const line of [
     `${koreanConfirmation} (model.do 1-60행, controls 정의 3-5행)`,
     `${legacyConfirmation} (model.do 1-60행)`,
     "Geänderte Bereiche und zugehörige Definitionen gelesen. (model.do Zeilen 1-60)",
+    'Read the edited ranges. ("my model.do" 1-60)',
   ]) {
     writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
     assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: `${diffReply}\n\n${line}` }), {}, line);
@@ -123,7 +123,7 @@ test("a large edit that states the omitted diff is not asked for diff blocks", (
   }
   // A git header line is not an omission line.
   writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(path.join(dir, "model.do"))]);
-  const header = `Rewrote model.do.\n\ndiff --git a/C:/p/model.do b/C:/p/model.do\n\n${confirmedLine}`;
+  const header = "Rewrote model.do.\n\ndiff --git a/C:/p/model.do b/C:/p/model.do";
   assert.match(run({ hook_event_name: "Stop", last_assistant_message: header }).reason, /missing \.do file diffs/);
 });
 
@@ -151,7 +151,7 @@ test("scratch .do edits are silent in patch callbacks and transcript recovery", 
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply }), {});
 });
 
-test("Stop lists repeated code in the changed file even after a confirmed review", (t) => {
+test("Stop leaves repeat checking to the reviewer", (t) => {
   const { dir, run, writeTranscript } = fixture(t);
   const file = path.join(dir, "model.do");
   const base = 'subinstr("`outcome\'", "raw_", "", 1)';
@@ -165,9 +165,10 @@ test("Stop lists repeated code in the changed file even after a confirmed review
   ].map((record) => JSON.stringify(record)).join("\n") + "\n");
 
   turn(`local base = ${base}`);
-  const blocked = run({ hook_event_name: "Stop", last_assistant_message: goodReply });
+  const blocked = run({ hook_event_name: "Stop", last_assistant_message: diffReply });
   assert.equal(blocked.decision, "block");
-  assert.ok(blocked.reason.includes(`model.do lines 1, 3: repeated expression: ${base}`));
+  assert.doesNotMatch(blocked.reason, /repeated expression/);
+  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply }), {});
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply, stop_hook_active: true }), {});
 
   // An edit elsewhere in the file does not bring back a repeat it did not touch.
@@ -220,13 +221,16 @@ test("Codex shell and Code Mode commands that rewrite a .do file are found at St
   ];
   fs.writeFileSync(path.join(dir, "turn.jsonl"), records.map((record) => JSON.stringify(record)).join("\n") + "\n");
   fs.writeFileSync(path.join(dir, "model.do"), "* new\n");
+  fs.mkdirSync(path.join(dir, "other"));
+  fs.writeFileSync(path.join(dir, "other", "recent.do"), "summarize y\n");
   const blocked = run({ hook_event_name: "Stop", last_assistant_message: "Changed model.do." });
   assert.ok(blocked.reason.includes(path.join(dir, "model.do")));
   assert.ok(!blocked.reason.includes("old.do"));
+  assert.ok(!blocked.reason.includes("recent.do"));
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: "Done.", turn_id: "previous" }), {});
 });
 
-test("Stop names the aligner for an edited command whose /// markers are not in one column", (t) => {
+test("Stop does not interrupt a reviewed edit over continuation alignment", (t) => {
   const { dir, run, writeTranscript } = fixture(t);
   const file = path.join(dir, "model.do");
   fs.writeFileSync(file, "summarize a ///\n  bb\nreg y x ///\n    absorb(hub) ///\n    vce(cluster hub)\n");
@@ -235,10 +239,22 @@ test("Stop names the aligner for an edited command whose /// markers are not in 
     tool_response: "Success. Updated the following files:\nM model.do\n" });
   writeTranscript([{ type: "task_started", turn_id: "turn" }]);
   patch("+    absorb(hub) ///");
-  const blocked = run({ hook_event_name: "Stop", last_assistant_message: goodReply });
-  assert.match(blocked.reason, /stata-align\.cjs" ".*model\.do" --lines 3-4/);
-  // The untouched first command is not mentioned.
-  assert.doesNotMatch(blocked.reason, /--lines 1-/);
+  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: goodReply }), {});
+});
+
+test("reading a recently changed .do file creates no snapshot or Stop reminder", (t) => {
+  const { dir, run } = fixture(t);
+  fs.writeFileSync(path.join(dir, "model.do"), "summarize x\n");
+  const command = 'await tools.exec_command({cmd:"Get-Content model.do"})';
+  const transcript = [
+    { type: "event_msg", payload: { type: "task_started", turn_id: "turn", started_at: Math.floor(Date.now() / 1000) } },
+    { type: "response_item", payload: { type: "custom_tool_call", name: "exec", input: command } },
+  ];
+  fs.writeFileSync(path.join(dir, "turn.jsonl"), transcript.map((row) => JSON.stringify(row)).join("\n"));
+  assert.deepEqual(run({ hook_event_name: "PreToolUse", tool_name: "exec", tool_input: command }), {});
+  assert.equal(fs.existsSync(path.join(dir, "stata-diff-turns")), false);
+  assert.deepEqual(run({ hook_event_name: "PostToolUse", tool_name: "exec", tool_input: command }), {});
+  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: "Read model.do." }), {});
 });
 
 function claudeFixture(t, { dataDir = true } = {}) {
@@ -268,7 +284,7 @@ test("Claude Code Edit and Write calls on maintained .do files request the revie
   assert.deepEqual(edit("model.do", "Write"), {});
   const blocked = run({ hook_event_name: "Stop", last_assistant_message: "Changed model.do." });
   assert.equal(blocked.decision, "block");
-  assert.match(blocked.reason, /300 lines or fewer/);
+  assert.match(blocked.reason, /Read the changed blocks/);
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: "Changed model.do." }), {});
 
   edit("model.do");
@@ -362,7 +378,7 @@ test("a Git Bash cd into another folder finds the .do file a script names and co
     fs.appendFileSync(file, "* c\n");
     run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command } });
   };
-  const reply = (count) => `Changed calibrate.do.\n\`\`\`diff\n-* a\n+* b\n+* c\n\`\`\`\n${count}\n\n${confirmedLine}`;
+  const reply = (count) => `Changed calibrate.do.\n\`\`\`diff\n-* a\n+* b\n+* c\n\`\`\`\n${count}`;
   // The Edit counts +1 -1 and the script, measured against the text saved before it ran, +1.
   script();
   assert.match(run({ hook_event_name: "Stop", last_assistant_message: reply("calibrate.do: +1 -1 (net 0)") }).reason,
@@ -371,10 +387,10 @@ test("a Git Bash cd into another folder finds the .do file a script names and co
   run({ hook_event_name: "PostToolUse", tool_name: "Edit",
     tool_input: { file_path: file, old_string: "* a", new_string: "* b" } });
   script();
-  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: reply("calibrate.do: +2 -1 (net +1)") }), {});
+  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: `${reply("calibrate.do: +2 -1 (net +1)")}\n\n${confirmedLine}` }), {});
 });
 
-test("a shell edit reports only repeats on the lines it changed", (t) => {
+test("a shell edit prompts for review without automatically running repeat checks", (t) => {
   const { dir, run } = claudeFixture(t);
   const file = path.join(dir, "model.do");
   const base = 'local base = subinstr("`y\'", "raw_", "", 1)';
@@ -384,9 +400,8 @@ test("a shell edit reports only repeats on the lines it changed", (t) => {
   fs.appendFileSync(file, "quietly summarize y\nmerge m:m id using other\n");
   run({ hook_event_name: "PostToolUse", tool_name: "PowerShell", tool_input: { command } });
   const reason = run({ hook_event_name: "Stop", last_assistant_message: "Changed model.do." }).reason;
-  assert.match(reason, /merge m:m/);
-  assert.doesNotMatch(reason, /quietly hides log output/);
-  assert.doesNotMatch(reason, /repeated expression/);
+  assert.match(reason, /missing duplicate-implementation review/);
+  assert.doesNotMatch(reason, /merge m:m|quietly hides log output|repeated expression/);
 });
 
 test("Codex measures a shell edit against the text saved before the turn's first shell command", (t) => {
@@ -402,14 +417,14 @@ test("Codex measures a shell edit against the text saved before the turn's first
   fs.writeFileSync(file, "regress y x\n* b\n* c\n");
   run({ hook_event_name: "PreToolUse", tool_name: "exec", tool_input: command });
   fs.appendFileSync(file, "* d\n");
-  const reply = `Changed model.do.\n\`\`\`diff\n-* a\n+* b\n+* c\n+* d\n\`\`\`\nmodel.do: +3 -1 (net 0)\n\n${confirmedLine}`;
+  const reply = "Changed model.do.\n```diff\n-* a\n+* b\n+* c\n+* d\n```\nmodel.do: +3 -1 (net 0)";
   assert.match(run({ hook_event_name: "Stop", last_assistant_message: reply }).reason, /model\.do: \+3 -1 \(net \+2\), not net 0/);
 });
 
-test("diff omission is refused below 200 changed lines and new files need no diff", (t) => {
+test("a missing-review reminder includes the small-diff guidance", (t) => {
   const { dir, run } = claudeFixture(t);
   const file = path.join(dir, "model.do");
-  const omitted = `Rewrote model.do.\n\ndiff omitted: 240 .do lines changed\n\n${confirmedLine}`;
+  const omitted = "Rewrote model.do.\n\ndiff omitted: 240 .do lines changed";
   const edit = (newString) => run({ hook_event_name: "PostToolUse", tool_name: "Edit",
     tool_input: { file_path: file, old_string: "* old", new_string: newString } });
 
@@ -419,7 +434,9 @@ test("diff omission is refused below 200 changed lines and new files need no dif
   assert.match(small.reason, /only 2 \.do lines changed/);
 
   edit(Array.from({ length: 250 }, (_, i) => `* line ${i}`).join("\n"));
-  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: `${omitted}\nmodel.do: +250 -1 (net +249)` }), {});
+  const large = run({ hook_event_name: "Stop", last_assistant_message: `${omitted}\nmodel.do: +250 -1 (net +249)` });
+  assert.equal(large.decision, "block");
+  assert.doesNotMatch(large.reason, /omits diffs|missing \.do file diffs/);
 
   run({ hook_event_name: "PostToolUse", tool_name: "Write", tool_input: { file_path: path.join(dir, "new.do"), content: "* new\n" },
     tool_response: { type: "create" } });
@@ -433,31 +450,33 @@ test("without a plugin data folder the hook keeps its state in the temp folder",
   assert.equal(run({ hook_event_name: "Stop", last_assistant_message: "Changed model.do." }).decision, "block");
 });
 
-test("Codex patches count their changed lines before a diff can be omitted", (t) => {
+test("Codex patches provide the small-diff hint only when review is missing", (t) => {
   const { run } = fixture(t);
   const patch = (body) => run({ hook_event_name: "PostToolUse", tool_name: "apply_patch",
     tool_input: `*** Begin Patch\n*** Update File: model.do\n@@\n${body}\n*** End Patch`,
     tool_response: "Success. Updated the following files:\nM model.do\n" });
-  const omitted = `Rewrote model.do.\n\ndiff omitted: large edit\n\n${confirmedLine}`;
+  const omitted = "Rewrote model.do.\n\ndiff omitted: large edit";
   patch("-* old\n+* new");
   assert.match(run({ hook_event_name: "Stop", last_assistant_message: omitted }).reason, /only 2 \.do lines changed/);
   patch(Array.from({ length: 210 }, (_, i) => `+* line ${i}`).join("\n"));
-  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: `${omitted}\nmodel.do: +210 -0 (net +210)` }), {});
+  const large = run({ hook_event_name: "Stop", last_assistant_message: `${omitted}\nmodel.do: +210 -0 (net +210)` });
+  assert.equal(large.decision, "block");
+  assert.doesNotMatch(large.reason, /omits diffs|missing \.do file diffs/);
 });
 
-test("the net line count must match the counts of this turn's edits", (t) => {
+test("the missing-review reminder includes known net line counts", (t) => {
   const { dir, run } = claudeFixture(t);
   const file = path.join(dir, "model.do");
   const edit = () => run({ hook_event_name: "PostToolUse", tool_name: "Edit",
     tool_input: { file_path: file, old_string: "regress y x\n* a\n* b\n* c", new_string: "regress y x\n* d" } });
-  const reply = (count) => `Changed model.do.\n\`\`\`diff\n-* a\n-* b\n-* c\n+* d\n\`\`\`\n${count}\n\n${confirmedLine}`;
+  const reply = (count) => `Changed model.do.\n\`\`\`diff\n-* a\n-* b\n-* c\n+* d\n\`\`\`\n${count}`;
   edit();
   const missing = run({ hook_event_name: "Stop", last_assistant_message: reply("") });
   assert.match(missing.reason, /model\.do: \+1 -3 \(net -2\)/);
   edit();
   assert.match(run({ hook_event_name: "Stop", last_assistant_message: reply("model.do: +1 -3 (net +2)") }).reason, /not net 2/);
   edit();
-  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: reply("model.do: +1 −3 (net −2)") }), {});
+  assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: `${reply("model.do: +1 −3 (net −2)")}\n\n${confirmedLine}` }), {});
 });
 
 function antigravityFixture(t) {
@@ -507,7 +526,7 @@ test("Antigravity edit_file, write_file, and apply_edits track maintained .do fi
   assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "edit_file", args: { Path: maintained, Target: "* a", Replacement: "* b" } } }), {});
   const blocked = run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", last_assistant_message: "Changed model.do." });
   assert.equal(blocked.decision, "continue");
-  assert.match(blocked.reason, /300 lines or fewer/);
+  assert.match(blocked.reason, /Read the changed blocks/);
 
   assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: { name: "edit_file", args: { Path: maintained, Target: "* a", Replacement: "* b" } } }), {});
   assert.deepEqual(run({ hookEventName: "Stop", continuationActive: true, terminationReason: "NO_TOOL_CALL", last_assistant_message: "Changed model.do." }), {});

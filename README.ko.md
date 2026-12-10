@@ -320,7 +320,7 @@ Guard와 함께 쓴 코드는 저장한 모형 다섯 개로 Stata가 표를 만
 </details>
 ## 모든 수정은 diff로, 한 줄씩 검사받고 돌아옵니다
 
-에이전트가 `.do` 파일을 고치면, 답변이 오기 전에 `Stop` 훅이 바뀐 줄을 읽습니다. 연구 판단은 하지 않고, 꼼꼼한 공저자라면 남기지 않을 코드를 짚습니다. 아래는 가상 센서 교정 분석의 첫 초안입니다. 고정효과를 `$main_fe`로 빼고, 회귀를 `quietly`로 감싸고, 같은 저장 이름을 두 반복문에서 다시 계산하고, 추정치를 메모리에만 두고, `///`를 들쭉날쭉하게 남겼습니다. 다음은 훅이 해당 줄을 안내하는 방식입니다.
+유지 대상 `.do`를 수정한 뒤 답변에 검토한 범위가 빠지면 `Stop` 훅이 한 번 알립니다. 세부 검사가 필요할 때는 반복 검사기와 정렬 도구를 직접 실행할 수 있습니다. 아래 가상 센서 교정 분석에서는 고정효과를 `$main_fe`로 빼고 같은 저장 이름을 두 번 계산했습니다. 수동 검토에서 확인할 항목은 다음과 같습니다.
 
 ```text
 Lines to fix in the changed .do files:
@@ -333,7 +333,7 @@ The /// markers of these edited commands are not in one column. Run the aligner,
 node hooks/stata-align.cjs calibration.do --lines 11-12
 ```
 
-답변 예시에는 바뀐 부분의 diff와 줄 수, 검토한 범위가 들어갑니다.
+답변 예시에는 바뀐 부분의 diff와 줄 수, 검토한 범위가 들어갑니다. 기존 주석은 사용자가 편집을 요청한 경우에만 바꿉니다.
 
 ```diff
  global outcomes "temp_error pressure_error flow_error"
@@ -400,7 +400,7 @@ calibration.do: +6 -8 (net -2)
 | --- | --- | --- |
 | 스킬 | `SKILL.md`와 참조 문서 | 언제 무엇을 읽을지, 위의 작성 규칙 |
 | 근거 | `get_stata_command_evidence` | 옵션과 저장 결과를 기억이 아니라 Stata가 렌더링한 도움말, 매뉴얼 항목, 출판 논문 코드에서 가져옵니다 |
-| 훅 | `PreToolUse`, `PostToolUse`, `Stop` | `.do` 수정을 모두 추적하고, 고친 줄을 검사하며, 검토 확인 줄이나 diff가 빠진 답변은 돌려보냅니다 |
+| 훅 | `PreToolUse`, `PostToolUse`, `Stop` | 편집 도구가 수정하거나 셸이 명시한 `.do`를 확인하고, 수정 구간 검토가 빠지면 한 번 알립니다 |
 | 검토 | `stata-peer-audit` | 별도의 읽기 전용 맥락에서 실제 파일과 결과를 읽습니다. 지적은 조언이고, 반영 여부는 사용자가 정합니다 |
 
 스킬이 할 일을 알려 주고, 훅이 했는지 확인하고, 독립 검토자가 결과를 읽습니다. 무엇을 남길지는 언제나 사용자가 정합니다.
@@ -417,10 +417,10 @@ calibration.do: +6 -8 (net -2)
 
 | | 얻는 것 |
 | --- | --- |
-| 🔍 **수정 구간 검토** | 최종 수정 뒤 에이전트가 300줄 이하 파일은 전체를, 더 긴 파일은 각 변경 구간과 앞뒤 50줄을 다시 읽고, 그 구간에서 쓰는 매크로와 변수가 정의된 곳도 찾아 읽습니다. 기존 전역변수에 넣으면 될 목록을 새 전역변수로 만들거나 `collapse`를 두 번 하는 것처럼 이미 같은 일을 하는 코드가 있는지 보고, 읽은 줄 범위를 적은 확인 문장으로 답을 마칩니다. 그 문장이 없으면 `Stop` 훅이 한 번 더 검토하게 합니다. [자세히](plugins/stata-research-guard/README.md#설치와-개발) |
-| 🔁 **줄 단위 검사** | 이번 턴에 고친 줄에서 `hooks/stata-repeats.cjs`가 두 번 계산한 값, 반복되는 명령, 다시 적거나 이름만 바꾼 결과변수 목록, `if`로 묶음 소속을 확인하는 분기, `quietly`, global로 뺀 고정효과나 군집, `estimates save` 없이 표나 그림에 쓰는 추정 결과, `e(b)`/`e(V)`를 행렬로 옮긴 저장 결과, 반복문 변수로 이름을 만든 매크로, `use` 안에서 고른 표본, `merge m:m`, `keep if _merge == 3`, 패키지 확인 명령, 너무 깊은 반복문과 `if` 블록을 짚습니다. `hooks/stata-align.cjs`는 `///` 앞의 공백만 바꿔 한 열로 맞춥니다. 명령마다 반복되는 게 맞는 옵션은 건드리지 않습니다. [실제 모습 보기](#모든-수정은-diff로-한-줄씩-검사받고-돌아옵니다) |
+| 🔍 **수정 구간 검토** | 변경한 블록과 필요한 변수 정의, 호출 코드와 산출물을 읽고 같은 작업을 중복 구현했는지 확인합니다. 답변에는 실제로 읽은 범위를 적습니다. [자세히](plugins/stata-research-guard/README.md#설치와-개발) |
+| 🔁 **필요할 때 줄 단위 검사** | `hooks/stata-repeats.cjs`로 중복 계산과 가려진 사양을 확인합니다. `hooks/stata-align.cjs`에 수정 구간을 지정하면 `///` 앞의 공백을 맞출 수 있습니다. [예시](#모든-수정은-diff로-한-줄씩-검사받고-돌아옵니다) |
 | 🏷️ **이름 붙인 global을 끝까지 이어 쓰기 (작성자 취향)** | 결과변수 묶음마다 내용을 드러내는 이름의 `global` 하나를 둡니다(`$accuracy`, `$operation`). 맨 위에서 한 번 정의하고 추정, 기초통계, 그림, 표에서 계속 불러 쓰므로, 정의를 찾아 위로 올라가지 않아도 이름만 보고 내용을 짐작할 수 있습니다. 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건, `keep()` 범위, 축 옵션처럼 모형과 산출물을 만드는 인자는 각 명령에 그대로 적어, `reghdfe`나 `coefplot`만 봐도 핵심 구현을 알 수 있게 합니다. `local`은 반복문 변수, 반복마다 계산하는 값, tempfile, 보관할 반환 결과에만 씁니다. 작성자의 선호이니 입맛에 맞게 바꿔 쓰세요. [general-rules.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md)의 `Globals for outcome groups`, `Keep what a command does inside the command` 규칙과 [SKILL.md](plugins/stata-research-guard/skills/stata-replication-workflow/SKILL.md), [code-examples.md](plugins/stata-research-guard/skills/stata-replication-workflow/references/code-examples.md)의 관련 예시를 고치면 됩니다. |
-| 🧾 **확인할 수 있는 diff** | 답변마다 유지 대상 `.do`의 파일별 전후 diff를 보여줍니다. 200줄 이상 바꾼 수정이나 작업 흐름 전체 개편은 `diff 생략:` 줄에 생략을 밝히고 변경 사항을 링크합니다. diff마다 `+추가 -삭제 (net N)` 줄 수를 붙이고, 훅이 수정을 추적해 빠진 diff와 틀린 줄 수를 잡아냅니다. |
+| 🧾 **확인할 수 있는 diff** | 작성 스킬은 유지 대상 `.do`의 파일별 전후 diff와 줄 수를 보여줍니다. 큰 변경은 요약하고 파일을 연결합니다. |
 | 📚 **Guard MCP: 실제 명령 근거** | `get_stata_command_evidence`가 Stata로 렌더링한 공식 도움말과 명령 작성자의 도움말, Stata 18 매뉴얼 확장 항목, 출판 논문의 원본 코드 블록을 돌려줍니다. 옵션과 저장 결과를 기억이 아니라 원문에서 가져옵니다. |
 | 🗂️ **AEA 재현 패키지에서 가져온 프로젝트 구성** | 프로젝트를 새로 시작하거나 전체를 재구성할 때, AEA 재현 패키지에서 뽑은 네 가지 구성(번호 붙은 단계, build/analysis, 표나 그림마다 파일 하나, 중첩 master) 중 두세 가지를 제안하고 하나를 추천한 뒤, 파일을 만들기 전에 사용자가 고르게 합니다. |
 | 🧑‍🔬 **독립 동료 검토** | `stata-peer-audit`가 별도의 읽기 전용 문맥에서 동료처럼 코드와 결과를 읽고, 문제를 발견한 파일과 줄을 짚어 줍니다. |
@@ -552,7 +552,7 @@ Antigravity 빌드에는 Stata 스킬 두 개, 명령 도움말용 MCP 서버, �
 
 Windows에서는 일반 PowerShell 터미널에서 설치하세요. Codex 기본 사용자 폴더(`%USERPROFILE%\.codex`)를 쓰고, `CODEX_HOME`을 따로 지정했다면 캐시 활성화와 경로 길이 오류를 피하도록 동기화 폴더 밖의 짧은 로컬 경로를 고르세요. 이 명령은 [Codex CLI 공식 문서](https://learn.chatgpt.com/docs/developer-commands#codex-plugin-marketplace)를 따릅니다.
 
-검토와 diff 알림을 켜려면 **Settings → Hooks** 또는 CLI의 `/hooks`에서 플러그인의 `PreToolUse`, `PostToolUse`, `Stop` 훅을 검토하고 신뢰하세요. 플러그인을 갱신할 때마다 다시 신뢰하세요. 훅 파일이 바뀌어도 Codex는 경고하지 않고, 다시 신뢰할 때까지 훅을 건너뜁니다. 편집 뒤 훅 안내가 오지 않으면 에이전트가 그 사실을 알리고 검사를 직접 돌립니다. `PreToolUse` 항목은 Claude Code에서 쓰며, Codex에서는 아무것도 반환하지 않습니다. [Codex 훅 신뢰](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+수정 구간 검토 알림을 켜려면 **Settings → Hooks** 또는 CLI의 `/hooks`에서 플러그인의 훅을 검토하고 신뢰하세요. 플러그인을 갱신하면 훅을 다시 검토하세요. 셸에서는 명령이 직접 지정한 `.do` 파일과 폴더 안의 파일명 패턴을 확인합니다. [Codex 훅 신뢰](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 
 플러그인을 업데이트한 뒤에는 Codex를 새로 고치고 새 작업에서 도구를 호출하세요. 그래도 연결되지 않으면 앱 시작 로그를 확인하고 재시작한 뒤 다시 시도하세요.
 
