@@ -1,10 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 (2026-12-11)
+
+Build `0.7.1+codex.2026121101`.
 
 - Preserve existing Stata comments during code edits. Scope shell tracking to explicit do-file targets and prompt once for a missing edit review.
 - Shorten the Antigravity MCP server name so the Stata command-help tool fits the host's tool-name limit.
 - Compare every model in appended `.ster` files and report differences in model counts.
+
+All 193 Node.js tests passed, and all 369 files in the plugin bundle passed verification.
+
+[Installation for all hosts](https://github.com/Plokies-2/stata-research-guard/blob/v0.7.1/README.md#install-in-one-minute) | [한국어 설치 안내](https://github.com/Plokies-2/stata-research-guard/blob/v0.7.1/README.ko.md#1분-설치) | [Compare v0.7.0 and v0.7.1](https://github.com/Plokies-2/stata-research-guard/compare/v0.7.0...v0.7.1)
 
 ## 0.7.0 (2026-12-03)
 

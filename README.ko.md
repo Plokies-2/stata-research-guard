@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.0%2Bcodex.2026120302-245B78?style=flat-square" alt="Build 0.7.0+codex.2026120302"></a>
+  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.1%2Bcodex.2026121101-245B78?style=flat-square" alt="Build 0.7.1+codex.2026121101"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Codex, Claude Code, Google Antigravity 지원">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -597,7 +597,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-현재 `main`은 Node.js 테스트 193개와 플러그인 번들 파일 369개의 검증을 통과했습니다.
+`0.7.1+codex.2026121101` 빌드는 Node.js 테스트 193개와 플러그인 번들 파일 369개의 검증을 통과했습니다.
 
 도구 호출, 원문 전달, 번들 무결성을 점검합니다. Stata를 쓸 수 있는 환경에서는 검증용 예제를 격리된 폴더에서 실행해 전후 결과도 비교합니다. 연구 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 

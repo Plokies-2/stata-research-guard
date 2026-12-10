@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.7.0+codex.2026120302"
+    "version": "0.7.1+codex.2026121101"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
       "bytes": 642,
-      "sha256": "b60e63efe30a00586d422f4aa50bef7a7ab892ac292e51795e4c44ac06f016e6"
+      "sha256": "2cf70f2b189c6744b5d5d091857d426347b9067a945df95b65d2f21b53d29682"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 942,
-      "sha256": "39c1b16524f1af554e5a56cc06493d4174fbf23916b9bf7785edd9bc9a485b8e"
+      "sha256": "1d81e7b4247cc4e1cb408b4892197ae82ce63ad0f92fda848d36b1d0c9138fce"
     },
     {
       "path": ".mcp.json",
@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 59598,
-      "sha256": "8bec02485cf85e05e7c7b2cd756204d4fb322afce133c1a01fb9bfc4aceb9ee0"
+      "bytes": 60076,
+      "sha256": "3c7833cc2e8f9ab0123c4bd937ded24ccccfda689bbbc278640902d7b3bfea94"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1653,12 +1653,12 @@
     {
       "path": "plugin.json",
       "bytes": 661,
-      "sha256": "8920860094d1d2d91da094522bf10c6c96eff5b61be3f4fef1069f8d0a971ec1"
+      "sha256": "cf32c50bb8662566affa2e6f7d081a4a78b2982488f756372412d6f40c888674"
     },
     {
       "path": "README.md",
       "bytes": 21999,
-      "sha256": "d7fcd8ab4ecf3739087338b2b3a68eb7cd5e1fd9c361a77a8fec8c35baae4698"
+      "sha256": "f007ab4ecf79c8f8a4f65509b5ed88b44758be8590bffa81910cbc3440a80543"
     },
     {
       "path": "scripts/build_command_help_guides.cjs",
@@ -1864,7 +1864,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.7.0+codex.2026120302"
+      "value": "0.7.1+codex.2026121101"
     },
     {
       "id": "readme.heading",

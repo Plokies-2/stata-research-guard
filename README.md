@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.0%2Bcodex.2026120302-245B78?style=flat-square" alt="Build 0.7.0+codex.2026120302"></a>
+  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.1%2Bcodex.2026121101-245B78?style=flat-square" alt="Build 0.7.1+codex.2026121101"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -598,7 +598,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-The current `main` passes all 193 Node.js tests and verification of the 369-file plugin bundle.
+Build `0.7.1+codex.2026121101` passed all 193 Node.js tests and verification of the 369-file plugin bundle.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. Judge research validity from the actual code, logs, tables, and figures.
 
