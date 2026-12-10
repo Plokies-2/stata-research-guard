@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Preserve existing Stata comments during code edits. Scope shell tracking to explicit do-file targets and prompt once for a missing edit review.
+- Shorten the Antigravity MCP server name so the Stata command-help tool fits the host's tool-name limit.
 - Compare every model in appended `.ster` files and report differences in model counts.
 
 ## 0.7.0 (2026-12-03)

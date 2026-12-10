@@ -110,22 +110,36 @@ test("byte, version and extra-file mutations each fail verification", (t) => {
   }
 });
 
-test("Codex, Claude Code, and Gemini manifests describe the same plugin release", () => {
+test("Codex, Claude Code, and Antigravity manifests describe the same plugin release", () => {
   const readManifest = (relative) => JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, relative), "utf8"));
   const codex = readManifest(".codex-plugin/plugin.json");
   const claude = readManifest(".claude-plugin/plugin.json");
-  const gemini = readManifest("plugin.json");
-  const geminiMcp = readManifest("mcp_config.json");
+  const antigravity = readManifest("plugin.json");
+  const antigravityMcp = readManifest("mcp_config.json");
   const coreVersion = (version) => version.split("+")[0];
   assert.equal(claude.name, codex.name);
   assert.equal(claude.description, codex.description);
   assert.equal(coreVersion(claude.version), coreVersion(codex.version));
-  assert.equal(gemini.name, codex.name);
-  assert.equal(gemini.description, codex.description);
-  assert.equal(coreVersion(gemini.version), coreVersion(codex.version));
+  assert.equal(antigravity.name, codex.name);
+  assert.equal(antigravity.description, codex.description);
+  assert.equal(coreVersion(antigravity.version), coreVersion(codex.version));
   assert.equal(claude.mcpServers.stataResearchGuard.args[0], "${CLAUDE_PLUGIN_ROOT}/mcp/server.cjs");
-  assert.equal(geminiMcp.mcpServers.stataResearchGuard.args[0], "${PLUGIN_ROOT}/mcp/server.cjs");
-  assert.equal(geminiMcp.mcpServers.stataResearchGuard.env.STATA_GUARD_HOST, "gemini");
+  assert.equal(antigravityMcp.mcpServers.stata.args[0], "${PLUGIN_ROOT}/mcp/server.cjs");
+  assert.equal(antigravityMcp.mcpServers.stata.env.STATA_GUARD_HOST, "gemini");
+});
+
+test("Antigravity MCP tool names fit the 64-character limit", async () => {
+  const plugin = require("../plugin.json");
+  const { mcpServers } = require("../mcp_config.json");
+  const { dispatch } = require("../mcp/server.cjs");
+  const { result } = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+  assert.ok(result.tools.some((tool) => tool.name === "get_stata_command_evidence"));
+  for (const serverName of Object.keys(mcpServers)) {
+    for (const tool of result.tools) {
+      const registeredName = `mcp_${plugin.name}_${serverName}_${tool.name}`;
+      assert.ok(registeredName.length <= 64, registeredName);
+    }
+  }
 });
 
 const repositoryRoot = path.resolve(PLUGIN_ROOT, "..", "..");

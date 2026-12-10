@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "stataResearchGuard": {
+    "stata": {
       "command": "node",
       "args": [
         "${PLUGIN_ROOT}/mcp/server.cjs"
