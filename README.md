@@ -598,7 +598,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Build `0.7.0+codex.2026120302` passed all 191 Node.js tests and verification of the 369-file plugin bundle.
+The current `main` passes all 193 Node.js tests and verification of the 369-file plugin bundle.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. Judge research validity from the actual code, logs, tables, and figures.
 

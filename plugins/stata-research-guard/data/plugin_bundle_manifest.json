@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 59492,
-      "sha256": "7c46730a629eb69ff5e87c77cc1159a3f022d50e76db2263d31555187e45bc3c"
+      "bytes": 59598,
+      "sha256": "8bec02485cf85e05e7c7b2cd756204d4fb322afce133c1a01fb9bfc4aceb9ee0"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -1647,8 +1647,8 @@
     },
     {
       "path": "mcp_config.json",
-      "bytes": 210,
-      "sha256": "b7ed5baa1bd9299c3ff12751ad1cff007876d452b423be18d2fbdb2931b1a61e"
+      "bytes": 197,
+      "sha256": "bc9db523afe54dc9e6876c04dfffbfb19c61d9fca4aa3499e54ce9630783cc79"
     },
     {
       "path": "plugin.json",
@@ -1797,8 +1797,8 @@
     },
     {
       "path": "tests/plugin_bundle_manifest.test.cjs",
-      "bytes": 7908,
-      "sha256": "b82f0d8e93c7de3cae5316306c24a461a05c2730196ca6e37473bf146a37dd6e"
+      "bytes": 8571,
+      "sha256": "bd568b5fd2b06adbfc033470a6eb7bd24cb8eaf1b9488ad800619188a3ec897c"
     },
     {
       "path": "tests/server.test.cjs",
