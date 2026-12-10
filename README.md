@@ -16,16 +16,16 @@
   <a href="README.ko.md"><img src="https://img.shields.io/badge/Language-%ED%95%9C%EA%B5%AD%EC%96%B4-245B78?style=flat-square" alt="한국어"></a>
 </p>
 
-<h3 align="center">Fix Stata do-files while keeping research choices in your hands.</h3>
+<h3 align="center">Write Stata code researchers can read and rerun.</h3>
 
 <p align="center">
-  Guard checks Stata help, fixes bugs the code can resolve, and shows the edits as a diff.<br>
-  Choices about samples, models, and outputs come back as points to confirm.
+  Keep sample rules and model specifications visible where the analysis runs.<br>
+  Simplify existing do-files and check that their results still match.
 </p>
 
 <p align="center">
-  <a href="#evaluation">Evaluation</a> ·
   <a href="#see-the-difference">Before and after</a> ·
+  <a href="#evaluation">Evaluation</a> ·
   <a href="#every-edit-comes-back-as-a-diff-checked-line-by-line">Diffs and checks</a> ·
   <a href="#how-it-decides">How it decides</a> ·
   <a href="#what-it-guards">What it guards</a> ·
@@ -39,7 +39,7 @@
 
 ## Why
 
-AI coding agents write Stata that *runs*. That is not the same as Stata a researcher can check, change, and hand to a replicator. Left alone, an agent tends to:
+You should be able to find the sample, read the model where it runs, and trace a table entry to its estimate. Generated do-files often make those steps harder. An agent may:
 
 - hide controls in numbered `local` macros far above the regression, so you cannot see what model `m3` actually is;
 - rebuild tables cell by cell with `putexcel` when `etable`, `esttab`, or `collect` already does it;
@@ -47,23 +47,21 @@ AI coding agents write Stata that *runs*. That is not the same as Stata a resear
 - rerun every regression because a table export failed;
 - grow sibling scripts (`analysis_v2.do`, `analysis_fix.do`) instead of editing the file that owns the workflow.
 
-Stata Research Guard is a plugin for **Codex**, **Claude Code**, and **Google Antigravity**. It keeps specifications visible, checks commands against their documentation, saves estimates, and reviews each edited region before reporting back. Each workflow has one maintained `.do` file. Research choices stay with you.
+Stata Research Guard helps **Codex**, **Claude Code**, and **Google Antigravity** write and simplify research code. It keeps variable names consistent, puts model specifications in the commands that run them, and uses Stata's built-in tools for tables and figures where they fit. When revising an analysis, it edits the maintained `.do` file and checks the affected results.
 
-When a repair could change the sample, model, output, or how another file calls the code, Guard asks the agent to show you the choice and explain why it matters.
+When an edit could change the sample, model, output, or how another file calls the code, Guard asks the agent to show you the choice and explain why it matters.
 
 ## Evaluation
 
 We gave the same Codex model the request “Fix this do-file” in three settings, with 36 runs per setting across 28 do-files from public economics replication packages held out from development. Two model reviewers independently identified the expected actions, and graders used their combined list to assess the diffs and replies with the settings masked. We reran the edited do-files to check whether they reproduced the original results.
 
-| Measure across 36 runs | No plugin | Earlier Guard development build | This release |
+| Measure across 36 runs | No plugin | Earlier Guard development build | Evaluated Guard build |
 | --- | ---: | ---: | ---: |
 | Research choices, interfaces or displays changed without asking | 73 | 40 | 3 |
 | Fixes that broke a result or an interface | 24 | 18 | 1 |
 | Points to confirm raised in the reply | 0 | 0 | 19 |
 | Re-running the edited file reproduces the original results (of 36) | 10 | 17 | 33 |
 | Core writing instructions | none | 1,935 words | 580 words |
-
-This release directs Codex to fix bugs when the code makes the intended behavior clear. It brings choices that depend on interpretation back to the researcher under “Points to confirm.”
 
 ## See the difference
 
