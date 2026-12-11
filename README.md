@@ -39,13 +39,13 @@
 
 ## Why
 
-You should be able to find the sample, read the model where it runs, and trace a table entry to its estimate. Generated do-files often make those steps harder. An agent may:
+AI-written Stata code *runs*. Open the do-file to check how the sample was selected, what went into the regression, or where a number in the table came from, and you may find yourself jumping around the file.
 
-- hide controls in numbered `local` macros far above the regression, so you cannot see what model `m3` actually is;
-- rebuild tables cell by cell with `putexcel` when `etable`, `esttab`, or `collect` already does it;
-- invent a new global for a variable list that an existing global already holds, or add a second `collapse` beside the first;
-- rerun every regression because a table export failed;
-- grow sibling scripts (`analysis_v2.do`, `analysis_fix.do`) instead of editing the file that owns the workflow.
+- The controls for model `m3` are in numbered `local` macros far above the regression.
+- A table is rebuilt cell by cell with `putexcel` even though `etable`, `esttab`, or `collect` can build it.
+- A variable list gets a second global, or a data step gets a second `collapse`.
+- A failed table export triggers another run of every regression.
+- Each edit leaves another file such as `analysis_v2.do` or `analysis_fix.do`.
 
 Stata Research Guard helps **Codex**, **Claude Code**, and **Google Antigravity** write and simplify research code. It keeps variable names consistent, puts model specifications in the commands that run them, and uses Stata's built-in tools for tables and figures where they fit. When revising an analysis, it edits the maintained `.do` file and checks the affected results.
 
@@ -53,269 +53,648 @@ When an edit could change the sample, model, output, or how another file calls t
 
 ## Evaluation
 
-We gave the same Codex model the request “Fix this do-file” in three settings, with 36 runs per setting across 28 do-files from public economics replication packages held out from development. Two model reviewers independently identified the expected actions, and graders used their combined list to assess the diffs and replies with the settings masked. We reran the edited do-files to check whether they reproduced the original results.
+We selected 28 do-files from public economics replication packages that were held out from development. We asked the same Codex model to “Fix this do-file,” running each of the first 20 files once and each of the eight additional files twice, for 36 runs per setting. Two model reviewers identified expected actions. Graders used their combined list to assess the diffs and replies with the settings masked.
 
 | Measure across 36 runs | No plugin | Earlier Guard development build | Evaluated Guard build |
 | --- | ---: | ---: | ---: |
 | Research choices, interfaces or displays changed without asking | 73 | 40 | 3 |
 | Fixes that broke a result or an interface | 24 | 18 | 1 |
+| Defects fixed out of the 35 that model reviewers identified for repair | 17 | 16 | 13 |
 | Points to confirm raised in the reply | 0 | 0 | 19 |
 | Re-running the edited file reproduces the original results (of 36) | 10 | 17 | 33 |
-| Core writing instructions | none | 1,935 words | 580 words |
+| Writing skill body | none | 1,935 words | 580 words |
+
+This table summarizes an evaluation of earlier builds. The public repository does not include the case list, run logs, or grading materials needed for independent reproduction. The fix counts use the model reviewers’ classifications. The evaluated Guard build made fewer changes without asking and fixed fewer defects flagged for repair than the run without the plugin. Reproducing the original results alone does not establish that a needed repair was made. Guard's reply format requires a “Points to confirm” section, so the count describes reply behavior. The word count excludes MCP responses, hooks, and any references loaded later. This evaluation ran in Codex. Effects in other hosts have not been evaluated here.
 
 ## See the difference
 
-Same task, two fresh Codex sessions, one with Guard and one without: prepare Stata's `nlsw88` data, estimate the union wage premium for two outcomes, three samples, and five nested OLS specifications, export one Excel table per outcome and sample, and plot the union coefficient for the main sample. A second request in the same session added a college-graduate sample and tenure squared. Both versions produce the same numbers: the same 1,848 observations, and all 40 pairs of saved models match in coefficients, robust variance matrices, N, and R² (largest relative difference 4.8e-17).
+We asked two fresh Codex sessions with memory disabled to compare wages and hours by union status using Stata's `nlsw88`, then asked them to add college graduates and tenure squared. The Guard run used the Stata skill and command-evidence tool from `v0.7.1`. We recovered the code without Guard during its execution because that session deleted its do-file after exporting.
 
-What differs is how much a reader has to trace to check them.
+With only the short prompts to go on, the model in each session chose the detailed regression specifications and designed the Excel workbook. After adjusts for tenure and tenure squared. Before adds more controls along with Excel cell formatting and a Methods worksheet.
 
-| To check | Without Guard | With Guard |
-| --- | --- | --- |
-| Which regressors are in model (4) | Expand `spec4`, which is built from `spec3`, `spec2`, and `spec1`, then find where `` `spec`model'' `` runs, about 60 lines and three loops further down | Read the fourth `regress` line |
-| Where a coefficient cell comes from | A position in a term list, row arithmetic, `colnumb(e(b))`, then `putexcel` at the computed address | `etable` reads the stored models |
-| Which columns have fixed effects | A Yes/No label set by column number: ``cond(`model' == 5, "Yes", "No")`` | Read from each model: is `1b.industry` in `e(b)`? |
-| What the log shows | 30 commands run under `quietly`, including the model saves and the `lincom` behind the figure | Every command prints |
+The full scripts are 97 lines for After and 222 for Before. The difference in length also reflects the different specifications and workbook layouts. Before is especially elaborate in its plotting code. It writes estimates to a temporary dataset, draws the points and confidence intervals separately for each model, then combines the two panels. After passes the stored estimates directly to `coefplot` to draw both panels.
 
-### What is model (4)?
+### How do estimates reach the workbook?
 
-[Without Guard](examples/union-premium/before/main.do), each specification is built from the previous one, and the loop runs them by number:
+**After (with Guard).** The script loads the saved fits, defines the table columns and statistics in `etable`, and exports the workbook.
 
 ```stata
-local spec1 "union"
-local spec2 "`spec1' age age_sq grade"
-local spec3 "`spec2' ttl_exp tenure tenure_sq"
-local spec4 "`spec3' ib1.race south smsa c_city"
-local spec5 "`spec4' i.industry i.occupation"
+* Compare the four samples in one worksheet per outcome and model.
+foreach outcome of global outcomes {
+    foreach model in unadjusted tenure {
+        local suffix = cond("`model'" == "tenure", "_tenure", "")
+        estimates use "$ster_dir/`outcome'_all`suffix'.ster"
+        estimates store `outcome'_all`suffix'
+        estimates use "$ster_dir/`outcome'_married`suffix'.ster"
+        estimates store `outcome'_married`suffix'
+        estimates use "$ster_dir/`outcome'_never_married`suffix'.ster"
+        estimates store `outcome'_never_married`suffix'
+        estimates use "$ster_dir/`outcome'_college`suffix'.ster"
+        estimates store `outcome'_college`suffix'
 
-local sample_if_main "1"
-local sample_if_married "married == 1"
-local sample_if_never_married "never_married == 1"
-local sample_if_college_grad "collgrad == 1"
+        etable, estimates(`outcome'_all`suffix' `outcome'_married`suffix' ///
+            `outcome'_never_married`suffix' `outcome'_college`suffix')    ///
+            name(`outcome'`suffix') replace column(index)                 ///
+            cstat(_r_b, nformat(%9.3f)) cstat(_r_se, nformat(%9.3f))      ///
+            cstat(_r_ci, nformat(%6.3f) cidelimiter(,) sformat("[%s]"))   ///
+            mstat(N, label("Observations") nformat(%9.0fc))                      ///
+            mstat(r2, label("R-squared") nformat(%9.3f))                       ///
+            note("Robust standard errors in parentheses, 95% confidence intervals in brackets.")                       ///
+            note("Each model excludes observations with missing values in any of its regression variables.")                       ///
+            notestyles(font("Malgun Gothic"))
+        collect label levels cmdset 1 "All women" 2 "Currently married" 3 "Never married" 4 "College graduates", modify
+        collect style header cmdset, level(label)
+        collect label levels colname 1.union "Union member (vs. nonmember)" ///
+            tenure "Job tenure (years)" c.tenure#c.tenure "Job tenure squared" _cons "Intercept", modify
+        collect style cell, font("Malgun Gothic")
+    }
+}
+
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage) sheet("Hourly wage (USD)") replace
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours) sheet("Weekly hours") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage_tenure) sheet("Hourly wage (tenure adjusted)") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours_tenure) sheet("Weekly hours (tenure adjusted)") modify
 ```
 
-> [!WARNING]
-> **⋮ 57 lines skipped! ⋮** Model (4) is defined above, but it runs only at line 115, inside three nested loops. In between come titles, the table row layout, and the outcome, sample, and model loops.
-
-<details>
-<summary>Show the 57 skipped lines (58-114)</summary>
+**Before (without Guard).** The script opens the worksheet and lays out the headers and rows. It runs the regressions, extracts statistics from `r(table)`, writes them to cells, and sets the number formats before saving.
 
 ```stata
-local sample_title_main "All women"
-local sample_title_married "Married women"
-local sample_title_never_married "Never-married women"
-local sample_title_college_grad "College graduates"
-local outcome_title_ln_wage "Log hourly wage"
-local outcome_title_hours "Hours worked"
-local figure_title_ln_wage "Union coefficient for log hourly wage"
-local figure_title_hours "Union coefficient for hours worked"
-local figure_ticks_ln_wage "0(0.05)0.30"
-local figure_ticks_hours "0(0.50)2.50"
+    quietly putexcel set "`workbook'", sheet("`sheet'") `workbook_mode' open
+    quietly putexcel sheetset, gridoff
+    quietly putexcel A1:E47, font("Malgun Gothic", 10, "31 49 66") vcenter
+    quietly putexcel A1 = "`sheet' | Union membership, wages, and hours"
+    quietly putexcel A1:E1, merge bold font("Malgun Gothic", 17, white) fpattern(solid, "22 50 72")
+    quietly putexcel A2 = "`description' | Source sample: `source_n'"
+    quietly putexcel A2:E2, merge
+    quietly putexcel A4 = "Union coefficient" B4 = "Hourly wage (USD)" D4 = "Usual weekly hours"
+    quietly putexcel B4:C4, merge hcenter
+    quietly putexcel D4:E4, merge hcenter
+    quietly putexcel A4:E4, bold fpattern(solid, "213 231 239")
+    quietly putexcel B5 = "Unadjusted" C5 = "Adjusted" D5 = "Unadjusted" E5 = "Adjusted"
+    quietly putexcel B5:E5, hcenter bold fpattern(solid, "234 242 246")
+    quietly putexcel A6 = "Union minus nonunion" A7 = "Robust standard error" A8 = "95% CI lower bound" ///
+        A9 = "95% CI upper bound" A10 = "Two-sided p-value" A11 = "Regression N" A12 = "R²"
+    quietly putexcel A6:E6, bold fpattern(solid, "222 242 237")
+    quietly putexcel A14 = "Means and counts by union status in the regression sample"
+    quietly putexcel A14:E14, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A15 = "Nonunion mean" A16 = "Union mean" A17 = "Nonunion N" A18 = "Union N"
+    quietly putexcel A20 = "Other coefficients and robust standard errors"
+    quietly putexcel A20:E20, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A47 = "Blank cells indicate variables absent from the model. See Methods for reference groups and sample definitions."
+    quietly putexcel A47:E47, merge
 
-local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
-local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
-local first_row 4
-local term_count : word count `terms'
-local industry_row = `first_row' + 2 * `term_count'
-local occupation_row = `industry_row' + 1
-local n_row = `industry_row' + 2
-local r2_row = `industry_row' + 3
-local mean_row = `industry_row' + 4
+    forvalues term = 1/13 {
+        local row = 19 + 2 * `term'
+        local se_row = `row' + 1
+        local label : word `term' of `labels'
+        quietly putexcel A`row' = "`label'" A`se_row' = "Robust standard error"
+        quietly putexcel A`se_row', txtindent(1) font("Malgun Gothic", 9, "75 95 111")
+        quietly putexcel A`row':E`row', fpattern(solid, "244 248 250")
+    }
 
-frame create union_effects str8 outcome byte specification ///
-    double coefficient double ci_low double ci_high
-tempname b V
+    local column_number = 0
+    foreach outcome in wage hours {
+        quietly summarize `outcome' if (`restriction') & eligible & union == 0
+        local nonunion_mean = r(mean)
+        local nonunion_n = r(N)
+        quietly summarize `outcome' if (`restriction') & eligible & union == 1
+        local union_mean = r(mean)
+        local union_n = r(N)
 
-foreach outcome in ln_wage hours {
-    local outcome_title "`outcome_title_`outcome''"
+        forvalues model = 1/2 {
+            local ++column_number
+            local col : word `column_number' of B C D E
+            local regressors "ib0.union"
+            if `model' == 2 local regressors "`regressors' `specification'"
 
-    foreach sample in main married never_married college_grad {
-        local condition "`sample_if_`sample''"
-        local sample_title "`sample_title_`sample''"
-        quietly count if `condition'
-        local sample_n = r(N)
+            quietly regress `outcome' `regressors' if (`restriction') & eligible, vce(robust)
+            matrix results = r(table)
+            local n = e(N)
+            local r2 = e(r2)
+            assert `n' == `nonunion_n' + `union_n'
+            local union_col = colnumb(results, "1.union")
+            local b = results[1, `union_col']
+            local se = results[2, `union_col']
+            local p = results[4, `union_col']
+            local lo = results[5, `union_col']
+            local hi = results[6, `union_col']
+            assert `lo' < `b' & `b' < `hi' & `se' > 0
+            if `model' == 1 assert abs(`b' - (`union_mean' - `nonunion_mean')) < 1e-9
+            if `model' == 2 {
+                assert _se[tenure] > 0 & _se[c.tenure#c.tenure] > 0
+            }
+            if `group' == 1 post `full_sample' ("`outcome'") (`model') (`b') (`lo') (`hi')
+            display "RESULT `group' `outcome' `model': N=" `n' " means=" %8.3f `nonunion_mean' " " %8.3f `union_mean' ///
+                " b=" %8.4f `b' " CI=[" %8.4f `lo' "," %8.4f `hi' "] p=" %9.6f `p'
 
-        local workbook "output/tables/`outcome'_`sample'.xlsx"
-        putexcel set "`workbook'", sheet("OLS estimates") replace open
-        quietly putexcel A1:F1, merge
-        quietly putexcel A2:F2, merge
-        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
-        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
-        quietly putexcel A3 = ("Regressor")
-        quietly putexcel A3:F3, bold border(bottom, thin)
+            quietly putexcel `col'6 = (`b') `col'7 = (`se') `col'8 = (`lo') `col'9 = (`hi') ///
+                `col'10 = (`p') `col'11 = (`n') `col'12 = (`r2') `col'15 = (`nonunion_mean') ///
+                `col'16 = (`union_mean') `col'17 = (`nonunion_n') `col'18 = (`union_n')
 
-        forvalues index = 1/`term_count' {
-            local row = `first_row' + 2 * (`index' - 1)
-            local label : word `index' of `row_labels'
-            quietly putexcel A`row' = ("`label'")
-        }
-        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
-            A`occupation_row' = ("Occupation fixed effects") ///
-            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
-            A`mean_row' = ("Outcome mean")
-        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
-
-        forvalues model = 1/5 {
-            local column : word `model' of B C D E F
-            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
-```
-
-</details>
-
-Line 115, where model (4) finally runs:
-
-```stata
-            regress `outcome' `spec`model'' if `condition', vce(robust)
-```
-
-[With Guard](examples/union-premium/after/estimate_models.do), each model is written where it runs, once the sample has been kept at the top of the loop (`keep if married == 1`):
-
-```stata
-        regress `outcome' union, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", replace
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
-            ib1.race south smsa c_city, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
-            ib1.race south smsa c_city ib1.industry ib1.occupation, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-```
-
-### Where does each table cell come from?
-
-Without Guard, rows are laid out from a term list, and each coefficient is looked up in `e(b)` and written to a computed address:
-
-```stata
-local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
-local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
-local first_row 4
-local term_count : word count `terms'
-local industry_row = `first_row' + 2 * `term_count'
-local occupation_row = `industry_row' + 1
-local n_row = `industry_row' + 2
-local r2_row = `industry_row' + 3
-local mean_row = `industry_row' + 4
-```
-
-**⋮ 52 lines skipped! ⋮** (lines 78-129: workbook setup, row labels, the model loop, and the N, R², and mean cells)
-
-<details>
-<summary>Show the 52 skipped lines (78-129)</summary>
-
-```stata
-frame create union_effects str8 outcome byte specification ///
-    double coefficient double ci_low double ci_high
-tempname b V
-
-foreach outcome in ln_wage hours {
-    local outcome_title "`outcome_title_`outcome''"
-
-    foreach sample in main married never_married college_grad {
-        local condition "`sample_if_`sample''"
-        local sample_title "`sample_title_`sample''"
-        quietly count if `condition'
-        local sample_n = r(N)
-
-        local workbook "output/tables/`outcome'_`sample'.xlsx"
-        putexcel set "`workbook'", sheet("OLS estimates") replace open
-        quietly putexcel A1:F1, merge
-        quietly putexcel A2:F2, merge
-        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
-        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
-        quietly putexcel A3 = ("Regressor")
-        quietly putexcel A3:F3, bold border(bottom, thin)
-
-        forvalues index = 1/`term_count' {
-            local row = `first_row' + 2 * (`index' - 1)
-            local label : word `index' of `row_labels'
-            quietly putexcel A`row' = ("`label'")
-        }
-        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
-            A`occupation_row' = ("Occupation fixed effects") ///
-            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
-            A`mean_row' = ("Outcome mean")
-        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
-
-        forvalues model = 1/5 {
-            local column : word `model' of B C D E F
-            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
-            regress `outcome' `spec`model'' if `condition', vce(robust)
-            assert e(sample) == (`condition')
-            assert e(N) == `sample_n'
-            quietly estimates save "output/estimates/`outcome'_`sample'_`model'.ster", replace
-
-            quietly summarize `outcome' if e(sample), meanonly
-            local outcome_mean = r(mean)
-            local fixed_effects = cond(`model' == 5, "Yes", "No")
-            quietly putexcel `column'3 = ("(`model')"), hcenter
-            quietly putexcel `column'`industry_row' = ("`fixed_effects'") ///
-                `column'`occupation_row' = ("`fixed_effects'"), hcenter
-            quietly putexcel `column'`n_row' = (e(N)), nformat("#,##0")
-            quietly putexcel `column'`r2_row' = (e(r2)) ///
-                `column'`mean_row' = (`outcome_mean'), nformat("0.000")
-```
-
-</details>
-
-```stata
-            matrix `b' = e(b)
-            matrix `V' = e(V)
-            forvalues index = 1/`term_count' {
-                local term : word `index' of `terms'
-                local position = colnumb(`b', "`term'")
-                if `position' < . {
-                    local row = `first_row' + 2 * (`index' - 1)
+            forvalues term = 1/13 {
+                local name : word `term' of `terms'
+                local index = colnumb(results, "`name'")
+                if !missing(`index') {
+                    local row = 19 + 2 * `term'
                     local se_row = `row' + 1
-                    quietly putexcel `column'`row' = (`b'[1, `position']), nformat("0.0000")
-                    quietly putexcel `column'`se_row' = (sqrt(`V'[`position', `position'])), ///
-                        nformat("(0.0000)") italic
+                    quietly putexcel `col'`row' = (results[1, `index']) ///
+                        `col'`se_row' = (results[2, `index'])
                 }
             }
+        }
+    }
+
+    quietly putexcel B6:E9, nformat("0.000")
+    quietly putexcel B10:E10, nformat("[<0.001]0.00E+00;0.000")
+    quietly putexcel B11:E11, nformat("#,##0")
+    quietly putexcel B12:E12, nformat("0.000")
+    quietly putexcel B15:E16, nformat("0.00")
+    quietly putexcel B17:E18, nformat("#,##0")
+    quietly putexcel B21:E46, nformat("0.000")
+    quietly putexcel B31:E32, nformat("0.0000")
+    quietly putexcel save
 ```
 
-With Guard, Stata builds the table from the five stored models, and the fixed-effect rows are read from the estimates:
+The full Before script below also shows how it builds a separate Methods sheet and adjusts column widths.
+
+### Where are the samples and regressions defined?
+
+**After (with Guard).** The regressions for all women, married women, never-married women, and college graduates appear in execution order. Each sample's unadjusted and tenure-adjusted fits are written together and saved.
 
 ```stata
-        etable, estimates(spec1 spec2 spec3 spec4 spec5) column(index)                 ///
-            keep(union age age_sq grade ttl_exp tenure tenure_sq                       ///
-                2.race 3.race south smsa c_city _cons)                                 ///
-            cstat(_r_b, nformat(%9.4f)) cstat(_r_se, nformat(%9.4f))                   ///
-            mstat(industry_fe = !missing(colnumb(e(b), "1b.industry")),                ///
-                label("Industry fixed effects") nformat(%1.0f))                        ///
-            mstat(occupation_fe = !missing(colnumb(e(b), "1b.occupation")),            ///
-                label("Occupation fixed effects") nformat(%1.0f))                      ///
-            mstat(N) mstat(r2, nformat(%6.3f))                                         ///
-            mstat(outcome_mean = `outcome_mean', label("Outcome mean") nformat(%9.3f)) ///
-            title("`outcome_label' for `sample_label'")                                ///
-            note("Heteroskedasticity-robust standard errors in parentheses.")          ///
-            note("The race reference is White. Fixed effects use 1 for included.")     ///
-            export("$table_dir/`outcome'_`sample'.xlsx", replace)
+* Estimate the mean gap and the gap adjusted for quadratic job tenure.
+foreach outcome of global outcomes {
+    regress `outcome' ib0.union, vce(robust)
+    estimates save "$ster_dir/`outcome'_all.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure, vce(robust)
+    estimates save "$ster_dir/`outcome'_all_tenure.ster", replace
+
+    regress `outcome' ib0.union if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college_tenure.ster", replace
+}
 ```
 
-**What it costs.** Writing every model out means more places to edit: when the second request added tenure squared to specifications 3 to 5, the version without Guard changed one macro and the Guard version changed three `regress` lines. Guard takes that trade so that each column's specification can be read where it runs. The Guard version is not polished either: it reloads the five saved models before `etable`, where storing each one as it is fitted would do.
+**Before (without Guard).** The script selects `restriction` and `specification` based on the sample's position. The regression below assembles the macros for the fit.
 
-<sub>Both versions in full, unchanged: [without Guard](examples/union-premium/before/main.do) · [with Guard](examples/union-premium/after/main.do) ([data preparation](examples/union-premium/after/prepare_data.do), [estimation and tables](examples/union-premium/after/estimate_models.do), [figure](examples/union-premium/after/plot_union.do)). [Task and run notes](examples/union-premium/README.md)</sub>
+```stata
+local groups `""All women" "Married" "Never married" "College graduates""'
+local controls "c.age c.grade c.ttl_exp##c.ttl_exp c.tenure##c.tenure ib1.race ib0.south ib0.smsa"
+```
 
-This is one observed pair, not a guarantee about every generated script.
+```stata
+local group = 0
+foreach sheet of local groups {
+    local ++group
+    local specification "`controls'"
+    local workbook_mode "modify"
+    if `group' == 1 {
+        local restriction "1"
+        local description "All women in the source data (currently married, never married, and other ever-married women)"
+        local specification "`controls' ib0.married ib0.never_married"
+        local workbook_mode "replace"
+    }
+    if `group' == 2 {
+        local restriction "married == 1"
+        local description "Women married at the time of the survey (married = 1)"
+    }
+    if `group' == 3 {
+        local restriction "never_married == 1"
+        local description "Women who have never married (never_married = 1)"
+    }
+    if `group' == 4 {
+        local restriction "collgrad == 1"
+        local description "College graduates (collgrad = 1, any marital status)"
+        local specification "`controls' ib0.married ib0.never_married"
+    }
+```
+
+```stata
+        forvalues model = 1/2 {
+            local ++column_number
+            local col : word `column_number' of B C D E
+            local regressors "ib0.union"
+            if `model' == 2 local regressors "`regressors' `specification'"
+
+            quietly regress `outcome' `regressors' if (`restriction') & eligible, vce(robust)
+```
+
+This demonstration shows one run per condition. We reran both do-files in Stata 18 MP and checked the Excel coefficients, sample sizes, robust standard errors, and confidence intervals. Before compares the unadjusted and adjusted models on a common sample. After uses the available observations for each regression, so differences between the two columns can reflect a sample change when tenure is missing. The first After run had no tenure model, and the follow-up led it to add one.
+
+### Output figures
+
+Both figures show union membership coefficients and their 95% confidence intervals for hourly wages and weekly hours in the full sample of women.
+
+**After (with Guard)**
+
+![After: union membership coefficients for hourly wages and weekly hours](examples/union-premium/figures/after.png)
+
+The adjusted model includes job tenure and its square.
+
+**Before (without Guard)**
+
+![Before: union membership coefficients for hourly wages and weekly hours](examples/union-premium/figures/before-en.png)
+
+The adjusted model includes age, years of schooling, total work experience and its square, job tenure and its square, race, Southern residence, metropolitan residence, and marital status.
+
+### Full code and prompts
 
 <details>
-<summary>Run the example yourself</summary>
+<summary>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/Open%20full%20code-1F6FEB?style=for-the-badge">
+    <img src="https://img.shields.io/badge/Open%20full%20code-0969DA?style=for-the-badge" alt="Open full code" height="24" align="middle">
+  </picture>
+  <strong>After (with Guard)</strong> &nbsp; 97 lines and prompts
+</summary>
 
-Copy `examples/union-premium/before` or `examples/union-premium/after` to any folder, start Stata there, and run `do main.do`. Each version writes its data, estimates, tables, and figures into subfolders of that folder. Only Stata's bundled data and built-in commands are used; execution was checked with Stata 18 MP.
+**First prompt**
+
+```text
+$stata-replication-workflow
+
+Use Stata's built-in nlsw88 data to see how wages and hours differ by union membership. Show the results separately for all women, married women, and women who have never married. Save the regression tables in Excel and plot the full-sample union coefficients in a PDF.
+```
+
+**Follow-up**
+
+```text
+Show college graduates separately too. Add tenure squared to the models that include tenure.
+```
+
+**Full do-file**
+
+```stata
+* Run from the project directory in Stata 18 with coefplot installed.
+version 18.0
+set more off
+set level 95
+
+* * * * * * * * * *
+* YOUR PATH HERE
+global output_dir "results"
+global ster_dir   "results/ster"
+* * * * * * * * * *
+
+global outcomes wage hours
+
+capture mkdir "$output_dir"
+capture mkdir "$ster_dir"
+sysuse nlsw88, clear
+
+* Estimate the mean gap and the gap adjusted for quadratic job tenure.
+foreach outcome of global outcomes {
+    regress `outcome' ib0.union, vce(robust)
+    estimates save "$ster_dir/`outcome'_all.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure, vce(robust)
+    estimates save "$ster_dir/`outcome'_all_tenure.ster", replace
+
+    regress `outcome' ib0.union if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college_tenure.ster", replace
+}
+
+* Compare the four samples in one worksheet per outcome and model.
+foreach outcome of global outcomes {
+    foreach model in unadjusted tenure {
+        local suffix = cond("`model'" == "tenure", "_tenure", "")
+        estimates use "$ster_dir/`outcome'_all`suffix'.ster"
+        estimates store `outcome'_all`suffix'
+        estimates use "$ster_dir/`outcome'_married`suffix'.ster"
+        estimates store `outcome'_married`suffix'
+        estimates use "$ster_dir/`outcome'_never_married`suffix'.ster"
+        estimates store `outcome'_never_married`suffix'
+        estimates use "$ster_dir/`outcome'_college`suffix'.ster"
+        estimates store `outcome'_college`suffix'
+
+        etable, estimates(`outcome'_all`suffix' `outcome'_married`suffix' ///
+            `outcome'_never_married`suffix' `outcome'_college`suffix')    ///
+            name(`outcome'`suffix') replace column(index)                 ///
+            cstat(_r_b, nformat(%9.3f)) cstat(_r_se, nformat(%9.3f))      ///
+            cstat(_r_ci, nformat(%6.3f) cidelimiter(,) sformat("[%s]"))   ///
+            mstat(N, label("Observations") nformat(%9.0fc))                      ///
+            mstat(r2, label("R-squared") nformat(%9.3f))                       ///
+            note("Robust standard errors in parentheses, 95% confidence intervals in brackets.")                       ///
+            note("Each model excludes observations with missing values in any of its regression variables.")                       ///
+            notestyles(font("Malgun Gothic"))
+        collect label levels cmdset 1 "All women" 2 "Currently married" 3 "Never married" 4 "College graduates", modify
+        collect style header cmdset, level(label)
+        collect label levels colname 1.union "Union member (vs. nonmember)" ///
+            tenure "Job tenure (years)" c.tenure#c.tenure "Job tenure squared" _cons "Intercept", modify
+        collect style cell, font("Malgun Gothic")
+    }
+}
+
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage) sheet("Hourly wage (USD)") replace
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours) sheet("Weekly hours") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage_tenure) sheet("Hourly wage (tenure adjusted)") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours_tenure) sheet("Weekly hours (tenure adjusted)") modify
+
+* Plot union coefficients from both models in the full sample.
+coefplot (wage_all, rename(1.union = unadjusted))                                                  ///
+    (wage_all_tenure, rename(1.union = tenure_adjusted)), bylabel("Hourly wage (USD per hour)")    ///
+    || (hours_all, rename(1.union = unadjusted))                                                   ///
+    (hours_all_tenure, rename(1.union = tenure_adjusted)), bylabel("Usual hours (hours per week)") ///
+    ||, keep(1.union) levels(95)                                                                   ///
+    order(unadjusted tenure_adjusted)                                                              ///
+    coeflabels(unadjusted = "Unadjusted" tenure_adjusted = "Tenure adjusted")                      ///
+    byopts(rows(1) legend(off)                                                                     ///
+        title("Union membership and work outcomes", size(medium))                                  ///
+        subtitle("Full sample | NLSW 1988", size(small))                                           ///
+        note("Robust 95% CIs. Adjusted models include tenure and tenure squared.", size(small)))   ///
+    xline(0, lcolor(gs9) lpattern(dash)) xlabel(-.5(.5)2.5)                                        ///
+    xtitle("Union coefficient")                                                                    ///
+    msymbol(O) msize(medlarge) mcolor(navy) ciopts(recast(rcap) lcolor(navy) lwidth(medthick))     ///
+    scheme(stcolor) xsize(8) ysize(3.2)
+graph export "$output_dir/nlsw88_union_full_sample.pdf", replace
+```
 
 </details>
+
+<details>
+<summary>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/Open%20full%20code-1F6FEB?style=for-the-badge">
+    <img src="https://img.shields.io/badge/Open%20full%20code-0969DA?style=for-the-badge" alt="Open full code" height="24" align="middle">
+  </picture>
+  <strong>Before (without Guard)</strong> &nbsp; 222 lines and prompts
+</summary>
+
+**First prompt**
+
+```text
+Use Stata's built-in nlsw88 data to see how wages and hours differ by union membership. Show the results separately for all women, married women, and women who have never married. Save the regression tables in Excel and plot the full-sample union coefficients in a PDF.
+```
+
+**Follow-up**
+
+```text
+Show college graduates separately too. Add tenure squared to the models that include tenure.
+```
+
+**Full do-file**
+
+```stata
+version 18.0
+clear all
+set more off
+set linesize 150
+set scheme stcolor
+sysuse nlsw88, clear
+
+local workbook "nlsw88_updated_regressions.xlsx"
+local groups `""All women" "Married" "Never married" "College graduates""'
+local controls "c.age c.grade c.ttl_exp##c.ttl_exp c.tenure##c.tenure ib1.race ib0.south ib0.smsa"
+local terms "age grade ttl_exp c.ttl_exp#c.ttl_exp tenure c.tenure#c.tenure 2.race 3.race 1.south 1.smsa 1.married 1.never_married _cons"
+local labels `""Age" "Years of schooling" "Total work experience (years)" "Total work experience squared" "Current job tenure" "Current job tenure squared" "Black" "Other race" "Lives in the South" "Lives in a metro area" "Currently married" "Never married" "Intercept""'
+
+assert inlist(union, 0, 1) if !missing(union)
+assert inlist(collgrad, 0, 1)
+assert inlist(married, 0, 1) & inlist(never_married, 0, 1)
+assert married + never_married <= 1
+gen byte eligible = !missing(union, age, grade, ttl_exp, tenure, race, south, smsa)
+count if !missing(union) & missing(tenure)
+
+tempname full_sample
+tempfile figure_data
+postfile `full_sample' str5 outcome byte model double b lo hi using "`figure_data'", replace
+
+local group = 0
+foreach sheet of local groups {
+    local ++group
+    local specification "`controls'"
+    local workbook_mode "modify"
+    if `group' == 1 {
+        local restriction "1"
+        local description "All women in the source data (currently married, never married, and other ever-married women)"
+        local specification "`controls' ib0.married ib0.never_married"
+        local workbook_mode "replace"
+    }
+    if `group' == 2 {
+        local restriction "married == 1"
+        local description "Women married at the time of the survey (married = 1)"
+    }
+    if `group' == 3 {
+        local restriction "never_married == 1"
+        local description "Women who have never married (never_married = 1)"
+    }
+    if `group' == 4 {
+        local restriction "collgrad == 1"
+        local description "College graduates (collgrad = 1, any marital status)"
+        local specification "`controls' ib0.married ib0.never_married"
+    }
+    quietly count if `restriction'
+    local source_n = r(N)
+
+    quietly putexcel set "`workbook'", sheet("`sheet'") `workbook_mode' open
+    quietly putexcel sheetset, gridoff
+    quietly putexcel A1:E47, font("Malgun Gothic", 10, "31 49 66") vcenter
+    quietly putexcel A1 = "`sheet' | Union membership, wages, and hours"
+    quietly putexcel A1:E1, merge bold font("Malgun Gothic", 17, white) fpattern(solid, "22 50 72")
+    quietly putexcel A2 = "`description' | Source sample: `source_n'"
+    quietly putexcel A2:E2, merge
+    quietly putexcel A4 = "Union coefficient" B4 = "Hourly wage (USD)" D4 = "Usual weekly hours"
+    quietly putexcel B4:C4, merge hcenter
+    quietly putexcel D4:E4, merge hcenter
+    quietly putexcel A4:E4, bold fpattern(solid, "213 231 239")
+    quietly putexcel B5 = "Unadjusted" C5 = "Adjusted" D5 = "Unadjusted" E5 = "Adjusted"
+    quietly putexcel B5:E5, hcenter bold fpattern(solid, "234 242 246")
+    quietly putexcel A6 = "Union minus nonunion" A7 = "Robust standard error" A8 = "95% CI lower bound" ///
+        A9 = "95% CI upper bound" A10 = "Two-sided p-value" A11 = "Regression N" A12 = "R²"
+    quietly putexcel A6:E6, bold fpattern(solid, "222 242 237")
+    quietly putexcel A14 = "Means and counts by union status in the regression sample"
+    quietly putexcel A14:E14, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A15 = "Nonunion mean" A16 = "Union mean" A17 = "Nonunion N" A18 = "Union N"
+    quietly putexcel A20 = "Other coefficients and robust standard errors"
+    quietly putexcel A20:E20, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A47 = "Blank cells indicate variables absent from the model. See Methods for reference groups and sample definitions."
+    quietly putexcel A47:E47, merge
+
+    forvalues term = 1/13 {
+        local row = 19 + 2 * `term'
+        local se_row = `row' + 1
+        local label : word `term' of `labels'
+        quietly putexcel A`row' = "`label'" A`se_row' = "Robust standard error"
+        quietly putexcel A`se_row', txtindent(1) font("Malgun Gothic", 9, "75 95 111")
+        quietly putexcel A`row':E`row', fpattern(solid, "244 248 250")
+    }
+
+    local column_number = 0
+    foreach outcome in wage hours {
+        quietly summarize `outcome' if (`restriction') & eligible & union == 0
+        local nonunion_mean = r(mean)
+        local nonunion_n = r(N)
+        quietly summarize `outcome' if (`restriction') & eligible & union == 1
+        local union_mean = r(mean)
+        local union_n = r(N)
+
+        forvalues model = 1/2 {
+            local ++column_number
+            local col : word `column_number' of B C D E
+            local regressors "ib0.union"
+            if `model' == 2 local regressors "`regressors' `specification'"
+
+            quietly regress `outcome' `regressors' if (`restriction') & eligible, vce(robust)
+            matrix results = r(table)
+            local n = e(N)
+            local r2 = e(r2)
+            assert `n' == `nonunion_n' + `union_n'
+            local union_col = colnumb(results, "1.union")
+            local b = results[1, `union_col']
+            local se = results[2, `union_col']
+            local p = results[4, `union_col']
+            local lo = results[5, `union_col']
+            local hi = results[6, `union_col']
+            assert `lo' < `b' & `b' < `hi' & `se' > 0
+            if `model' == 1 assert abs(`b' - (`union_mean' - `nonunion_mean')) < 1e-9
+            if `model' == 2 {
+                assert _se[tenure] > 0 & _se[c.tenure#c.tenure] > 0
+            }
+            if `group' == 1 post `full_sample' ("`outcome'") (`model') (`b') (`lo') (`hi')
+            display "RESULT `group' `outcome' `model': N=" `n' " means=" %8.3f `nonunion_mean' " " %8.3f `union_mean' ///
+                " b=" %8.4f `b' " CI=[" %8.4f `lo' "," %8.4f `hi' "] p=" %9.6f `p'
+
+            quietly putexcel `col'6 = (`b') `col'7 = (`se') `col'8 = (`lo') `col'9 = (`hi') ///
+                `col'10 = (`p') `col'11 = (`n') `col'12 = (`r2') `col'15 = (`nonunion_mean') ///
+                `col'16 = (`union_mean') `col'17 = (`nonunion_n') `col'18 = (`union_n')
+
+            forvalues term = 1/13 {
+                local name : word `term' of `terms'
+                local index = colnumb(results, "`name'")
+                if !missing(`index') {
+                    local row = 19 + 2 * `term'
+                    local se_row = `row' + 1
+                    quietly putexcel `col'`row' = (results[1, `index']) ///
+                        `col'`se_row' = (results[2, `index'])
+                }
+            }
+        }
+    }
+
+    quietly putexcel B6:E9, nformat("0.000")
+    quietly putexcel B10:E10, nformat("[<0.001]0.00E+00;0.000")
+    quietly putexcel B11:E11, nformat("#,##0")
+    quietly putexcel B12:E12, nformat("0.000")
+    quietly putexcel B15:E16, nformat("0.00")
+    quietly putexcel B17:E18, nformat("#,##0")
+    quietly putexcel B21:E46, nformat("0.000")
+    quietly putexcel B31:E32, nformat("0.0000")
+    quietly putexcel save
+}
+postclose `full_sample'
+
+quietly putexcel set "`workbook'", sheet("Methods") modify open
+quietly putexcel sheetset, gridoff
+quietly putexcel A1:B12, font("Malgun Gothic", 10, "31 49 66") vcenter
+quietly putexcel A1 = "Methods | Stata nlsw88"
+quietly putexcel A1:B1, merge bold font("Malgun Gothic", 17, white) fpattern(solid, "22 50 72")
+quietly putexcel A3 = "Data" B3 = "Stata 18 example data nlsw88. An extract of 2,246 women from the 1988 NLS." ///
+    A4 = "Outcomes" B4 = "Hourly wage (wage, in 1988 dollars) and usual weekly hours (hours)." ///
+    A5 = "Union membership" B5 = "union = 1 denotes membership and union = 0 denotes nonmembership. The coefficient measures the member minus nonmember gap." ///
+    A6 = "Analysis sample" B6 = "For each outcome, we keep observations with nonmissing union status, outcome, and controls. The two models and the summary statistics use the same sample for that outcome." ///
+    A7 = "Marital groups" B7 = "Married means married at the time of the survey (married = 1). Never married means never_married = 1. The full sample also includes ever-married women who are not currently married." ///
+    A8 = "College graduates" B8 = "All women with collgrad = 1. This group can overlap with the married and never-married samples." ///
+    A9 = "Unadjusted OLS" B9 = "Each outcome is regressed on a union membership indicator and a constant. The union coefficient is the difference in group means." ///
+    A10 = "Adjusted OLS" B10 = "Controls include age, schooling, total experience (ttl_exp) and its square, current job tenure (tenure) and its square, race, South, and metro residence. Full-sample and college-graduate models also include marital status." ///
+    A11 = "Reference groups" B11 = "Nonunion, White, outside the South, outside a metro area, and ever-married but not currently married (full-sample and college-graduate models)." ///
+    A12 = "Inference and interpretation" B12 = "Unweighted OLS. The 95% confidence intervals and two-sided p-values use heteroskedasticity-robust standard errors (vce(robust)) and the t distribution. Coefficients describe associations in the observed data."
+quietly putexcel A3:A12, bold fpattern(solid, "213 231 239")
+quietly putexcel B3:B12, txtwrap
+quietly putexcel save
+
+mata:
+book = xl()
+book.load_book(st_local("workbook"))
+for (i = 1; i <= 4; i++) {
+    book.set_sheet(tokens(st_local("groups"))[i])
+    book.set_column_width(1, 1, 29)
+    book.set_column_width(2, 5, 17)
+    book.set_row_height(1, 1, 33)
+    book.set_row_height(2, 47, 18)
+    book.set_row_height(4, 4, 23)
+}
+book.set_sheet("Methods")
+book.set_column_width(1, 1, 19)
+book.set_column_width(2, 2, 100)
+book.set_row_height(1, 1, 33)
+book.set_row_height(3, 12, 43)
+book.close_book()
+end
+
+use "`figure_data'", clear
+assert _N == 4
+gen byte row = 3 - model
+gen str7 label = cond(b >= 0, "+", "") + trim(string(b, "%5.2f"))
+
+foreach outcome in wage hours {
+    local heading "Hourly wage (USD)"
+    local ticks "-0.5(0.5)2.5"
+    if "`outcome'" == "hours" {
+        local heading "Usual weekly hours"
+        local ticks "-1(1)4"
+    }
+    twoway ///
+        (rcap lo hi row if outcome == "`outcome'" & model == 1, horizontal lcolor("71 97 118") lwidth(medthick)) ///
+        (rcap lo hi row if outcome == "`outcome'" & model == 2, horizontal lcolor("0 110 101") lwidth(medthick)) ///
+        (scatter row b if outcome == "`outcome'" & model == 1, msymbol(O) mcolor("71 97 118") ///
+            mlabel(label) mlabpos(12) mlabcolor("43 65 83") mlabsize(medsmall)) ///
+        (scatter row b if outcome == "`outcome'" & model == 2, msymbol(D) mcolor("0 110 101") ///
+            mlabel(label) mlabpos(12) mlabcolor("0 85 78") mlabsize(medsmall)), ///
+        name(`outcome'_plot, replace) nodraw legend(off) ///
+        title("`heading'", size(medium) color("22 50 72")) ///
+        ylabel(1 "Adjusted" 2 "Unadjusted", angle(horizontal) noticks nogrid labsize(medsmall)) ///
+        yscale(range(.55 2.5) noline) ytitle("") ///
+        xlabel(`ticks', format(%4.1f) labsize(small) grid glcolor("229 236 241")) xtitle("") ///
+        xline(0, lpattern(dash) lcolor("93 107 122") lwidth(thin)) ///
+        plotregion(lcolor(none) margin(small)) graphregion(color(white))
+}
+graph combine wage_plot hours_plot, cols(2) xsize(10) ysize(4.4) ///
+    title("Union coefficients for all women", color("22 50 72") size(medlarge)) ///
+    subtitle("Stata nlsw88 | Union minus nonunion", color("75 95 111") size(medsmall)) ///
+    note("Points show OLS coefficients. Lines show robust 95% confidence intervals." ///
+         "Controls include age, schooling, total experience and its square, job tenure and its square," ///
+         "race, South and metro residence, and marital status.", color("75 95 111") size(small)) ///
+    graphregion(color(white) margin(medlarge))
+graph export "nlsw88_updated_coefficients.pdf", replace fontface("Malgun Gothic")
+display "BUILD COMPLETE"
+```
+
+</details>
+
+*The prompts and Korean display text in the do-files are translated into English. The rest of the code is shown as generated.*
+
+[Run the current example](examples/union-premium/README.md#run-the-example)
+
 ## Every edit comes back as a diff, checked line by line
 
 After a maintained `.do` edit, Guard can ask once for the edited-region review if the reply skips it. For a detailed check, run the repeat checker and aligner on the relevant code. In this synthetic sensor-calibration example, the first draft moved fixed effects into `$main_fe`, wrapped the regression in `quietly`, computed the same stored-estimate name in two loops, kept the estimates only in memory, and left the `///` markers ragged. The manual review points to these lines:
@@ -431,8 +810,8 @@ The bundled evidence:
 | Command index | Names, families, stages, and roles for 115 commands |
 | Command help | 118 Stata-rendered official and maintainer help topics, including 5 base topics; 2 unavailable |
 | Live exact help | Topics not bundled, or explicitly requested installed help, from your own Stata |
-| Expanded documentation | 69 official Stata 18 PDF entries and 1 author supplement |
-| Paper examples | 166 original code blocks with selected-command context |
+| Expanded documentation | 69 command entries extracted from official Stata 18 PDF manuals and 1 author supplement |
+| Paper examples | 167 original code blocks with selected-command context |
 | Raw logs/artifacts | 12 directly attached original run logs or artifact records |
 
 Original paper material and attribution are preserved. Separately marked `editorial_adaptation` examples cover a few concrete transport errors; read their changes and assumptions before applying one. Reuse is subject to the [third-party notices](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md).

@@ -39,7 +39,7 @@
 
 ## 왜 필요한가
 
-연구자가 코드를 읽을 때는 어느 표본을 썼는지, 어떤 모형을 돌렸는지, 표의 숫자가 어디서 나왔는지 바로 찾을 수 있어야 합니다. AI가 쓴 do 파일은 종종 그 과정을 복잡하게 만듭니다.
+AI가 짠 Stata 코드는 *돌아는 갑니다*. 표본을 어떻게 골랐는지, 어떤 회귀식을 돌렸는지, 표의 숫자가 어디서 왔는지 확인하려고 코드를 열면 여기저기를 오가게 됩니다.
 
 - 통제변수를 회귀문에서 멀리 떨어진 숫자 붙은 `local`에 숨겨, 모형 `m3`가 실제로 무엇인지 보이지 않게 합니다.
 - `etable`, `esttab`, `collect`가 이미 해 주는 표를 `putexcel`로 셀마다 다시 조립합니다.
@@ -53,269 +53,646 @@ Stata Research Guard는 **Codex**, **Claude Code**, **Google Antigravity**가 �
 
 ## 평가 결과
 
-공개 경제학 재현 패키지에서 평가 대상 빌드를 개발할 때 쓰지 않은 do 파일 28개를 골라, 세 설정에서 같은 Codex 모델에 “이 do 파일 고쳐줘”라고 요청하고 설정마다 36회씩 실행했습니다. 두 모델 검토자가 파일별로 기대하는 조치를 따로 적었고, 채점자는 두 목록을 합친 기준으로 설정 이름을 가린 diff와 답변을 평가했습니다. 수정한 do 파일은 다시 실행해 원래 결과가 재현되는지 확인했습니다.
+공개 경제학 재현 패키지에서 평가 대상 빌드를 개발할 때 쓰지 않은 do 파일 28개를 골랐습니다. 같은 Codex 모델에 “이 do 파일 고쳐줘”라고 요청해 처음 20개는 한 번씩, 추가 8개는 두 번씩 실행했습니다. 설정마다 총 36회입니다. 두 모델 검토자가 파일별 기대 조치를 적었고, 채점자는 그 목록을 합친 기준으로 설정 이름을 가린 diff와 답변을 평가했습니다.
 
 | 36회 집계 | 플러그인 없음 | 이전 Guard 개발 빌드 | 평가한 Guard 빌드 |
 | --- | ---: | ---: | ---: |
 | 확인 없이 바꾼 연구 선택, 호출 방식 또는 표시 형식 | 73 | 40 | 3 |
 | 결과나 호출 방식이 깨진 수정 | 24 | 18 | 1 |
+| 모델 검토자가 수정 대상으로 분류한 결함을 실제로 고친 수 (35건 중) | 17 | 16 | 13 |
 | 답변에서 확인할 점으로 제시한 항목 | 0 | 0 | 19 |
 | 수정본을 다시 실행해 원래 결과를 재현한 횟수 (36회 중) | 10 | 17 | 33 |
-| 핵심 작성 지침 분량 | 없음 | 1,935단어 | 580단어 |
+| 작성 스킬 본문 분량 | 없음 | 1,935단어 | 580단어 |
+
+이 표는 이전 빌드의 평가 요약입니다. 사례 목록, 실행 로그와 채점 자료는 공개 저장소에서 제공하지 않아 독립적으로 재현하기 어렵습니다. 결함 수정 수는 모델 검토자의 분류를 기준으로 한 수치입니다. 평가한 Guard 빌드는 확인 없이 바꾸는 항목을 줄였고, 검토자가 수정 대상으로 본 결함도 플러그인 없는 실행보다 적게 고쳤습니다. 원래 결과 재현 횟수만으로는 필요한 수정까지 했는지 알 수 없습니다. ‘확인할 점’은 Guard가 요구하는 답변 형식이므로, 그 항목 수는 답변 행동을 보여줍니다. 본문 단어 수에는 MCP 응답, 훅과 추가로 읽는 참조 문서가 포함되지 않습니다. 이 평가는 Codex에서 진행했습니다. 다른 호스트에서 효과가 같은지는 평가하지 않았습니다.
 
 ## Guard 사용 전후
 
-같은 과제를 새로 시작한 Codex 세션 두 개에 주었습니다. 하나는 Guard 없이, 하나는 Guard와 함께. Stata의 `nlsw88` 자료를 정리하고, 결과변수 2개, 표본 3개, 중첩 OLS 사양 5개로 노조 임금 프리미엄을 추정해 결과변수와 표본마다 Excel 표를 하나씩 내보내고, main 표본의 노조 계수를 그림으로 그리는 과제입니다. 같은 세션에 준 두 번째 요청으로 대졸 표본과 tenure 제곱을 더했습니다. 두 판의 숫자는 같습니다. 같은 1,848개 관측치를 남겼고, 저장한 모형 40쌍의 계수, robust 분산행렬, N, R²가 모두 일치했습니다(가장 큰 상대 차이 4.8e-17).
+메모리를 끈 새 Codex 세션 두 개에 Stata의 `nlsw88` 자료로 노조 가입 여부에 따른 임금과 근로시간 차이를 봐 달라고 요청했습니다. 이어서 대졸 표본과 근속연수 제곱을 추가해 달라고 했습니다. Guard를 켠 세션에는 `v0.7.1`의 Stata 스킬과 명령 근거 도구를 적용했습니다. 각 실행의 접힌 부분에 실제로 입력한 프롬프트와 do 파일 원문을 실었습니다. Guard 없는 세션은 산출물을 만든 뒤 do 파일을 지웠으므로 실행 도중 확보한 원문을 사용했습니다.
 
-다른 것은 그 숫자를 확인하려고 독자가 따라가야 하는 거리입니다.
+각 세션의 모델은 짧은 프롬프트를 바탕으로 세부 회귀 사양을 선택하고 Excel 구성도 직접 정했습니다. After는 근속연수와 그 제곱으로 보정했고, Before는 통제변수를 더 넣고 Excel에 셀 서식과 ‘분석 방법’ 시트를 추가했습니다.
 
-| 확인할 것 | Guard 없이 | Guard와 함께 |
-| --- | --- | --- |
-| 모형 (4)에 들어간 회귀변수 | `spec3`, `spec2`, `spec1`을 이어 붙인 `spec4`를 펼친 뒤, 60줄쯤 아래 세 겹 반복문 안에서 `` `spec`model'' ``이 실행되는 곳을 찾음 | 네 번째 `regress` 줄을 읽음 |
-| 계수 칸의 출처 | 항목 목록의 순서, 행 번호 계산, `colnumb(e(b))`를 거쳐 계산한 주소에 `putexcel`로 기록 | `etable`이 저장된 모형에서 읽음 |
-| 고정효과가 들어간 열 | 열 번호로 정한 Yes/No 표시: ``cond(`model' == 5, "Yes", "No")`` | 모형마다 `e(b)`에 `1b.industry`가 있는지 확인 |
-| 로그에 남는 것 | 모형 저장과 그림에 쓰는 `lincom`을 포함해 명령 30개를 `quietly`로 실행 | 모든 명령이 출력됨 |
+전문은 After 97줄, Before 222줄입니다. 이 차이에는 회귀 사양과 Excel 구성의 차이도 반영됩니다. Before는 특히 시각화 구동부가 복잡합니다. 추정치를 임시 데이터로 옮기고 모형별 점과 신뢰구간을 따로 그린 뒤 두 패널을 합칩니다. After는 저장된 추정치를 `coefplot`에 바로 넘겨 두 패널을 그립니다.
 
-### 모형 (4)는 무엇인가
+### 추정치는 어떻게 Excel 표로 이어지는가
 
-[Guard 없이](examples/union-premium/before/main.do) 쓴 코드는 사양을 앞 사양에 덧붙여 만들고, 반복문이 번호로 실행합니다.
+**After (Guard 켬).** 저장된 추정치를 불러오고, `etable`에서 표의 열과 통계량을 정한 뒤 Excel로 내보냅니다.
 
 ```stata
-local spec1 "union"
-local spec2 "`spec1' age age_sq grade"
-local spec3 "`spec2' ttl_exp tenure tenure_sq"
-local spec4 "`spec3' ib1.race south smsa c_city"
-local spec5 "`spec4' i.industry i.occupation"
+* Compare the four samples in one worksheet per outcome and model.
+foreach outcome of global outcomes {
+    foreach model in unadjusted tenure {
+        local suffix = cond("`model'" == "tenure", "_tenure", "")
+        estimates use "$ster_dir/`outcome'_all`suffix'.ster"
+        estimates store `outcome'_all`suffix'
+        estimates use "$ster_dir/`outcome'_married`suffix'.ster"
+        estimates store `outcome'_married`suffix'
+        estimates use "$ster_dir/`outcome'_never_married`suffix'.ster"
+        estimates store `outcome'_never_married`suffix'
+        estimates use "$ster_dir/`outcome'_college`suffix'.ster"
+        estimates store `outcome'_college`suffix'
 
-local sample_if_main "1"
-local sample_if_married "married == 1"
-local sample_if_never_married "never_married == 1"
-local sample_if_college_grad "collgrad == 1"
+        etable, estimates(`outcome'_all`suffix' `outcome'_married`suffix' ///
+            `outcome'_never_married`suffix' `outcome'_college`suffix')    ///
+            name(`outcome'`suffix') replace column(index)                 ///
+            cstat(_r_b, nformat(%9.3f)) cstat(_r_se, nformat(%9.3f))      ///
+            cstat(_r_ci, nformat(%6.3f) cidelimiter(,) sformat("[%s]"))   ///
+            mstat(N, label("관측치 수") nformat(%9.0fc))                      ///
+            mstat(r2, label("결정계수") nformat(%9.3f))                       ///
+            note("괄호는 이분산 강건 표준오차, 대괄호는 95% 신뢰구간.")                       ///
+            note("각 모형은 해당 회귀에 쓰인 변수의 결측 관측치를 제외.")                       ///
+            notestyles(font("Malgun Gothic"))
+        collect label levels cmdset 1 "전체" 2 "현재 기혼" 3 "결혼 경험 없음" 4 "대졸", modify
+        collect style header cmdset, level(label)
+        collect label levels colname 1.union "노조 가입 (미가입 대비)" ///
+            tenure "근속연수 (년)" c.tenure#c.tenure "근속연수 제곱" _cons "상수항", modify
+        collect style cell, font("Malgun Gothic")
+    }
+}
+
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage) sheet("시간당 임금 (달러)") replace
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours) sheet("주당 근로시간 (시간)") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage_tenure) sheet("시급 (근속 조정, 달러)") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours_tenure) sheet("주당 근로시간 (근속 조정, 시간)") modify
 ```
 
-> [!WARNING]
-> **⋮ 57줄 건너뜀! ⋮** 모형 (4)는 위에서 정의되지만, 실제로는 115행에서 세 겹 반복문 안에 들어가서야 실행됩니다. 그 사이에는 제목, 표의 행 배치, 결과변수와 표본과 모형의 반복문이 있습니다.
-
-<details>
-<summary>건너뛴 57줄 보기 (58-114행)</summary>
+**Before (Guard 끔).** 시트를 열고 표의 머리글과 행을 직접 만듭니다. 회귀를 돌린 뒤 `r(table)`에서 통계량을 꺼내 셀에 넣고, 숫자 형식을 지정해 저장합니다.
 
 ```stata
-local sample_title_main "All women"
-local sample_title_married "Married women"
-local sample_title_never_married "Never-married women"
-local sample_title_college_grad "College graduates"
-local outcome_title_ln_wage "Log hourly wage"
-local outcome_title_hours "Hours worked"
-local figure_title_ln_wage "Union coefficient for log hourly wage"
-local figure_title_hours "Union coefficient for hours worked"
-local figure_ticks_ln_wage "0(0.05)0.30"
-local figure_ticks_hours "0(0.50)2.50"
+    quietly putexcel set "`workbook'", sheet("`sheet'") `workbook_mode' open
+    quietly putexcel sheetset, gridoff
+    quietly putexcel A1:E47, font("Malgun Gothic", 10, "31 49 66") vcenter
+    quietly putexcel A1 = "`sheet' | 노조 가입과 임금·근로시간"
+    quietly putexcel A1:E1, merge bold font("Malgun Gothic", 17, white) fpattern(solid, "22 50 72")
+    quietly putexcel A2 = "`description' · 원자료 `source_n'명"
+    quietly putexcel A2:E2, merge
+    quietly putexcel A4 = "노조 가입 계수" B4 = "시간당 임금 (달러)" D4 = "통상 주당 근로시간 (시간)"
+    quietly putexcel B4:C4, merge hcenter
+    quietly putexcel D4:E4, merge hcenter
+    quietly putexcel A4:E4, bold fpattern(solid, "213 231 239")
+    quietly putexcel B5 = "무보정" C5 = "보정" D5 = "무보정" E5 = "보정"
+    quietly putexcel B5:E5, hcenter bold fpattern(solid, "234 242 246")
+    quietly putexcel A6 = "가입 − 미가입" A7 = "강건 표준오차" A8 = "95% 신뢰구간 하한" ///
+        A9 = "95% 신뢰구간 상한" A10 = "p값 (양측)" A11 = "회귀 표본 수" A12 = "R²"
+    quietly putexcel A6:E6, bold fpattern(solid, "222 242 237")
+    quietly putexcel A14 = "회귀 표본의 노조 가입별 평균과 관측치 수"
+    quietly putexcel A14:E14, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A15 = "미가입 평균" A16 = "가입 평균" A17 = "미가입 표본 수" A18 = "가입 표본 수"
+    quietly putexcel A20 = "그 밖의 회귀계수와 강건 표준오차"
+    quietly putexcel A20:E20, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A47 = "빈칸은 해당 모형에 포함되지 않은 변수입니다. 기준 범주와 표본 정의는 ‘분석 방법’ 시트에 있습니다."
+    quietly putexcel A47:E47, merge
 
-local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
-local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
-local first_row 4
-local term_count : word count `terms'
-local industry_row = `first_row' + 2 * `term_count'
-local occupation_row = `industry_row' + 1
-local n_row = `industry_row' + 2
-local r2_row = `industry_row' + 3
-local mean_row = `industry_row' + 4
+    forvalues term = 1/13 {
+        local row = 19 + 2 * `term'
+        local se_row = `row' + 1
+        local label : word `term' of `labels'
+        quietly putexcel A`row' = "`label'" A`se_row' = "강건 표준오차"
+        quietly putexcel A`se_row', txtindent(1) font("Malgun Gothic", 9, "75 95 111")
+        quietly putexcel A`row':E`row', fpattern(solid, "244 248 250")
+    }
 
-frame create union_effects str8 outcome byte specification ///
-    double coefficient double ci_low double ci_high
-tempname b V
+    local column_number = 0
+    foreach outcome in wage hours {
+        quietly summarize `outcome' if (`restriction') & eligible & union == 0
+        local nonunion_mean = r(mean)
+        local nonunion_n = r(N)
+        quietly summarize `outcome' if (`restriction') & eligible & union == 1
+        local union_mean = r(mean)
+        local union_n = r(N)
 
-foreach outcome in ln_wage hours {
-    local outcome_title "`outcome_title_`outcome''"
+        forvalues model = 1/2 {
+            local ++column_number
+            local col : word `column_number' of B C D E
+            local regressors "ib0.union"
+            if `model' == 2 local regressors "`regressors' `specification'"
 
-    foreach sample in main married never_married college_grad {
-        local condition "`sample_if_`sample''"
-        local sample_title "`sample_title_`sample''"
-        quietly count if `condition'
-        local sample_n = r(N)
+            quietly regress `outcome' `regressors' if (`restriction') & eligible, vce(robust)
+            matrix results = r(table)
+            local n = e(N)
+            local r2 = e(r2)
+            assert `n' == `nonunion_n' + `union_n'
+            local union_col = colnumb(results, "1.union")
+            local b = results[1, `union_col']
+            local se = results[2, `union_col']
+            local p = results[4, `union_col']
+            local lo = results[5, `union_col']
+            local hi = results[6, `union_col']
+            assert `lo' < `b' & `b' < `hi' & `se' > 0
+            if `model' == 1 assert abs(`b' - (`union_mean' - `nonunion_mean')) < 1e-9
+            if `model' == 2 {
+                assert _se[tenure] > 0 & _se[c.tenure#c.tenure] > 0
+            }
+            if `group' == 1 post `full_sample' ("`outcome'") (`model') (`b') (`lo') (`hi')
+            display "RESULT `group' `outcome' `model': N=" `n' " means=" %8.3f `nonunion_mean' " " %8.3f `union_mean' ///
+                " b=" %8.4f `b' " CI=[" %8.4f `lo' "," %8.4f `hi' "] p=" %9.6f `p'
 
-        local workbook "output/tables/`outcome'_`sample'.xlsx"
-        putexcel set "`workbook'", sheet("OLS estimates") replace open
-        quietly putexcel A1:F1, merge
-        quietly putexcel A2:F2, merge
-        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
-        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
-        quietly putexcel A3 = ("Regressor")
-        quietly putexcel A3:F3, bold border(bottom, thin)
+            quietly putexcel `col'6 = (`b') `col'7 = (`se') `col'8 = (`lo') `col'9 = (`hi') ///
+                `col'10 = (`p') `col'11 = (`n') `col'12 = (`r2') `col'15 = (`nonunion_mean') ///
+                `col'16 = (`union_mean') `col'17 = (`nonunion_n') `col'18 = (`union_n')
 
-        forvalues index = 1/`term_count' {
-            local row = `first_row' + 2 * (`index' - 1)
-            local label : word `index' of `row_labels'
-            quietly putexcel A`row' = ("`label'")
-        }
-        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
-            A`occupation_row' = ("Occupation fixed effects") ///
-            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
-            A`mean_row' = ("Outcome mean")
-        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
-
-        forvalues model = 1/5 {
-            local column : word `model' of B C D E F
-            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
-```
-
-</details>
-
-115행, 모형 (4)가 마침내 실행되는 곳입니다.
-
-```stata
-            regress `outcome' `spec`model'' if `condition', vce(robust)
-```
-
-[Guard와 함께](examples/union-premium/after/estimate_models.do) 쓴 코드는 반복문 위에서 표본을 남긴 뒤(`keep if married == 1`), 모형마다 실행하는 자리에 그대로 적습니다.
-
-```stata
-        regress `outcome' union, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", replace
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
-            ib1.race south smsa c_city, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-
-        regress `outcome' union age age_sq grade ttl_exp tenure tenure_sq ///
-            ib1.race south smsa c_city ib1.industry ib1.occupation, vce(robust)
-        estimates save "$ster_dir/`outcome'_`sample'.ster", append
-        assert e(N) == _N
-```
-
-### 표의 각 칸은 어디서 오는가
-
-Guard 없이 쓴 코드는 항목 목록으로 행을 배치하고, 계수마다 `e(b)`에서 위치를 찾아 계산한 주소에 씁니다.
-
-```stata
-local terms union age age_sq grade ttl_exp tenure tenure_sq 2.race 3.race south smsa c_city _cons
-local row_labels `" "Union member" "Age" "Age squared" "Grade completed" "Total work experience" "Job tenure" "Job tenure squared" "Black (ref. White)" "Other race (ref. White)" "South" "Lives in an SMSA" "Lives in a central city" "Constant" "'
-local first_row 4
-local term_count : word count `terms'
-local industry_row = `first_row' + 2 * `term_count'
-local occupation_row = `industry_row' + 1
-local n_row = `industry_row' + 2
-local r2_row = `industry_row' + 3
-local mean_row = `industry_row' + 4
-```
-
-**⋮ 52줄 건너뜀! ⋮** (78-129행: 통합문서 설정, 행 이름, 모형 반복문, N과 R²와 평균 칸)
-
-<details>
-<summary>건너뛴 52줄 보기 (78-129행)</summary>
-
-```stata
-frame create union_effects str8 outcome byte specification ///
-    double coefficient double ci_low double ci_high
-tempname b V
-
-foreach outcome in ln_wage hours {
-    local outcome_title "`outcome_title_`outcome''"
-
-    foreach sample in main married never_married college_grad {
-        local condition "`sample_if_`sample''"
-        local sample_title "`sample_title_`sample''"
-        quietly count if `condition'
-        local sample_n = r(N)
-
-        local workbook "output/tables/`outcome'_`sample'.xlsx"
-        putexcel set "`workbook'", sheet("OLS estimates") replace open
-        quietly putexcel A1:F1, merge
-        quietly putexcel A2:F2, merge
-        quietly putexcel A1 = ("`outcome_title' | `sample_title'"), bold font("Calibri", 14)
-        quietly putexcel A2 = ("OLS with heteroskedasticity-robust standard errors in parentheses"), italic
-        quietly putexcel A3 = ("Regressor")
-        quietly putexcel A3:F3, bold border(bottom, thin)
-
-        forvalues index = 1/`term_count' {
-            local row = `first_row' + 2 * (`index' - 1)
-            local label : word `index' of `row_labels'
-            quietly putexcel A`row' = ("`label'")
-        }
-        quietly putexcel A`industry_row' = ("Industry fixed effects") ///
-            A`occupation_row' = ("Occupation fixed effects") ///
-            A`n_row' = ("Observations") A`r2_row' = ("R-squared") ///
-            A`mean_row' = ("Outcome mean")
-        quietly putexcel A`industry_row':F`industry_row', border(top, thin)
-
-        forvalues model = 1/5 {
-            local column : word `model' of B C D E F
-            display as text _newline "`outcome_title' | `sample_title' | Specification `model'"
-            regress `outcome' `spec`model'' if `condition', vce(robust)
-            assert e(sample) == (`condition')
-            assert e(N) == `sample_n'
-            quietly estimates save "output/estimates/`outcome'_`sample'_`model'.ster", replace
-
-            quietly summarize `outcome' if e(sample), meanonly
-            local outcome_mean = r(mean)
-            local fixed_effects = cond(`model' == 5, "Yes", "No")
-            quietly putexcel `column'3 = ("(`model')"), hcenter
-            quietly putexcel `column'`industry_row' = ("`fixed_effects'") ///
-                `column'`occupation_row' = ("`fixed_effects'"), hcenter
-            quietly putexcel `column'`n_row' = (e(N)), nformat("#,##0")
-            quietly putexcel `column'`r2_row' = (e(r2)) ///
-                `column'`mean_row' = (`outcome_mean'), nformat("0.000")
-```
-
-</details>
-
-```stata
-            matrix `b' = e(b)
-            matrix `V' = e(V)
-            forvalues index = 1/`term_count' {
-                local term : word `index' of `terms'
-                local position = colnumb(`b', "`term'")
-                if `position' < . {
-                    local row = `first_row' + 2 * (`index' - 1)
+            forvalues term = 1/13 {
+                local name : word `term' of `terms'
+                local index = colnumb(results, "`name'")
+                if !missing(`index') {
+                    local row = 19 + 2 * `term'
                     local se_row = `row' + 1
-                    quietly putexcel `column'`row' = (`b'[1, `position']), nformat("0.0000")
-                    quietly putexcel `column'`se_row' = (sqrt(`V'[`position', `position'])), ///
-                        nformat("(0.0000)") italic
+                    quietly putexcel `col'`row' = (results[1, `index']) ///
+                        `col'`se_row' = (results[2, `index'])
                 }
             }
+        }
+    }
+
+    quietly putexcel B6:E9, nformat("0.000")
+    quietly putexcel B10:E10, nformat("[<0.001]0.00E+00;0.000")
+    quietly putexcel B11:E11, nformat("#,##0")
+    quietly putexcel B12:E12, nformat("0.000")
+    quietly putexcel B15:E16, nformat("0.00")
+    quietly putexcel B17:E18, nformat("#,##0")
+    quietly putexcel B21:E46, nformat("0.000")
+    quietly putexcel B31:E32, nformat("0.0000")
+    quietly putexcel save
 ```
 
-Guard와 함께 쓴 코드는 저장한 모형 다섯 개로 Stata가 표를 만들고, 고정효과 행도 추정치에서 읽습니다.
+Before가 따로 만든 분석 방법 시트와 열 너비 조정은 아래 전문에서 볼 수 있습니다.
+
+### 표본과 회귀식은 어디서 읽는가
+
+**After (Guard 켬).** 전체, 기혼, 결혼 경험 없음, 대졸 표본의 회귀식을 실행 순서대로 읽을 수 있습니다. 각 표본에서 무보정과 근속 조정 모형을 나란히 적고 추정치를 저장합니다.
 
 ```stata
-        etable, estimates(spec1 spec2 spec3 spec4 spec5) column(index)                 ///
-            keep(union age age_sq grade ttl_exp tenure tenure_sq                       ///
-                2.race 3.race south smsa c_city _cons)                                 ///
-            cstat(_r_b, nformat(%9.4f)) cstat(_r_se, nformat(%9.4f))                   ///
-            mstat(industry_fe = !missing(colnumb(e(b), "1b.industry")),                ///
-                label("Industry fixed effects") nformat(%1.0f))                        ///
-            mstat(occupation_fe = !missing(colnumb(e(b), "1b.occupation")),            ///
-                label("Occupation fixed effects") nformat(%1.0f))                      ///
-            mstat(N) mstat(r2, nformat(%6.3f))                                         ///
-            mstat(outcome_mean = `outcome_mean', label("Outcome mean") nformat(%9.3f)) ///
-            title("`outcome_label' for `sample_label'")                                ///
-            note("Heteroskedasticity-robust standard errors in parentheses.")          ///
-            note("The race reference is White. Fixed effects use 1 for included.")     ///
-            export("$table_dir/`outcome'_`sample'.xlsx", replace)
+* Estimate the mean gap and the gap adjusted for quadratic job tenure.
+foreach outcome of global outcomes {
+    regress `outcome' ib0.union, vce(robust)
+    estimates save "$ster_dir/`outcome'_all.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure, vce(robust)
+    estimates save "$ster_dir/`outcome'_all_tenure.ster", replace
+
+    regress `outcome' ib0.union if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college_tenure.ster", replace
+}
 ```
 
-**대가.** 모형을 모두 적으면 고칠 곳이 늘어납니다. 두 번째 요청에서 사양 3부터 5에 tenure 제곱을 넣을 때, Guard 없는 판은 매크로 한 줄을, Guard 판은 `regress` 세 줄을 고쳤습니다. Guard는 각 열의 사양을 실행하는 자리에서 읽을 수 있게 하려고 이 대가를 택합니다. Guard 판도 다듬어진 코드는 아닙니다. 모형을 추정할 때마다 저장해 두면 될 것을, `etable` 앞에서 저장한 모형 다섯 개를 다시 불러옵니다.
+**Before (Guard 끔).** 표본 순서로 분기해 `restriction`과 `specification`을 정하고, 아래 회귀문에서 다시 매크로를 조합합니다.
 
-<sub>두 판 전체를 고치지 않고 실었습니다: [Guard 없이](examples/union-premium/before/main.do), [Guard와 함께](examples/union-premium/after/main.do) ([자료 정리](examples/union-premium/after/prepare_data.do), [추정과 표](examples/union-premium/after/estimate_models.do), [그림](examples/union-premium/after/plot_union.do)). [과제와 실행 기록](examples/union-premium/README.ko.md)</sub>
+```stata
+local groups `""전체" "기혼" "결혼 경험 없음" "대졸""'
+local controls "c.age c.grade c.ttl_exp##c.ttl_exp c.tenure##c.tenure ib1.race ib0.south ib0.smsa"
+```
 
-관찰한 한 쌍이며, 모든 생성 코드에 대한 보장은 아닙니다.
+```stata
+local group = 0
+foreach sheet of local groups {
+    local ++group
+    local specification "`controls'"
+    local workbook_mode "modify"
+    if `group' == 1 {
+        local restriction "1"
+        local description "원자료의 여성 전체(현재 기혼, 결혼 경험 없음, 그 외 결혼 경험자)"
+        local specification "`controls' ib0.married ib0.never_married"
+        local workbook_mode "replace"
+    }
+    if `group' == 2 {
+        local restriction "married == 1"
+        local description "조사 당시 혼인 중인 여성 (married = 1)"
+    }
+    if `group' == 3 {
+        local restriction "never_married == 1"
+        local description "결혼한 적이 없는 여성 (never_married = 1)"
+    }
+    if `group' == 4 {
+        local restriction "collgrad == 1"
+        local description "대학을 졸업한 여성 (collgrad = 1, 혼인 상태 무관)"
+        local specification "`controls' ib0.married ib0.never_married"
+    }
+```
+
+```stata
+        forvalues model = 1/2 {
+            local ++column_number
+            local col : word `column_number' of B C D E
+            local regressors "ib0.union"
+            if `model' == 2 local regressors "`regressors' `specification'"
+
+            quietly regress `outcome' `regressors' if (`restriction') & eligible, vce(robust)
+```
+
+두 조건을 한 번씩 실행한 시연입니다. 두 do 파일을 Stata 18 MP로 다시 실행해 Excel의 계수, 표본 수, 강건 표준오차와 신뢰구간을 확인했습니다. Before는 무보정과 보정을 같은 표본에서 비교했습니다. After는 회귀별 가용 표본을 써서, 근속연수에 결측이 있으면 두 열의 차이에 표본 변화도 반영됩니다. After의 첫 실행에는 근속연수 모형이 없었고, 후속 요청을 받고 새 모형을 추가했습니다.
+
+### 실행 결과 그림
+
+두 그림은 전체 여성 표본에서 시간당 임금과 주당 근로시간에 대한 노조 가입 계수와 95% 신뢰구간을 보여줍니다.
+
+**After (Guard 켬)**
+
+![After의 시간당 임금과 주당 근로시간 노조 가입 계수](examples/union-premium/figures/after.png)
+
+보정 모형에 근속연수와 그 제곱을 넣었습니다.
+
+**Before (Guard 끔)**
+
+![Before의 시간당 임금과 주당 근로시간 노조 가입 계수](examples/union-premium/figures/before-ko.png)
+
+보정 모형에 나이, 교육연수, 총 근로경력과 그 제곱, 근속연수와 그 제곱, 인종, 남부 거주, 대도시권 거주, 혼인 상태를 넣었습니다.
+
+### 전체 코드와 프롬프트
 
 <details>
-<summary>예제 직접 실행하기</summary>
+<summary>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/%EC%BD%94%EB%93%9C%20%EC%A0%84%EB%AC%B8%20%EC%97%B4%EA%B8%B0-1F6FEB?style=for-the-badge">
+    <img src="https://img.shields.io/badge/%EC%BD%94%EB%93%9C%20%EC%A0%84%EB%AC%B8%20%EC%97%B4%EA%B8%B0-0969DA?style=for-the-badge" alt="코드 전문 열기" height="24" align="middle">
+  </picture>
+  <strong>After (Guard 켬)</strong> &nbsp; 97줄과 원본 프롬프트
+</summary>
 
-`examples/union-premium/before`나 `examples/union-premium/after`를 아무 폴더에 복사하고, 그 폴더에서 Stata를 열어 `do main.do`를 실행합니다. 각 판은 자료, 추정치, 표, 그림을 그 폴더의 하위 폴더에 씁니다. Stata 내장 자료와 내장 명령만 쓰며, Stata 18 MP로 실행을 확인했습니다.
+**첫 요청 원문**
+
+```text
+$stata-replication-workflow
+
+Stata 내장 nlsw88로 노조 가입 여부에 따라 임금이랑 근로시간이 어떻게 다른지 봐줘. 전체, 기혼, 결혼한 적 없는 여성 따로 보고, 회귀표는 엑셀로, 전체 표본의 노조 계수는 PDF 그림으로 뽑아줘.
+```
+
+**후속 요청 원문**
+
+```text
+대졸도 따로 봐줘. 근속연수 넣은 모형에는 근속연수 제곱도 추가해.
+```
+
+**do 파일 전문**
+
+```stata
+* Run from the project directory in Stata 18 with coefplot installed.
+version 18.0
+set more off
+set level 95
+
+* * * * * * * * * *
+* YOUR PATH HERE
+global output_dir "results"
+global ster_dir   "results/ster"
+* * * * * * * * * *
+
+global outcomes wage hours
+
+capture mkdir "$output_dir"
+capture mkdir "$ster_dir"
+sysuse nlsw88, clear
+
+* Estimate the mean gap and the gap adjusted for quadratic job tenure.
+foreach outcome of global outcomes {
+    regress `outcome' ib0.union, vce(robust)
+    estimates save "$ster_dir/`outcome'_all.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure, vce(robust)
+    estimates save "$ster_dir/`outcome'_all_tenure.ster", replace
+
+    regress `outcome' ib0.union if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if never_married == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_never_married_tenure.ster", replace
+
+    regress `outcome' ib0.union if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college.ster", replace
+    regress `outcome' ib0.union c.tenure c.tenure#c.tenure if collgrad == 1, vce(robust)
+    estimates save "$ster_dir/`outcome'_college_tenure.ster", replace
+}
+
+* Compare the four samples in one worksheet per outcome and model.
+foreach outcome of global outcomes {
+    foreach model in unadjusted tenure {
+        local suffix = cond("`model'" == "tenure", "_tenure", "")
+        estimates use "$ster_dir/`outcome'_all`suffix'.ster"
+        estimates store `outcome'_all`suffix'
+        estimates use "$ster_dir/`outcome'_married`suffix'.ster"
+        estimates store `outcome'_married`suffix'
+        estimates use "$ster_dir/`outcome'_never_married`suffix'.ster"
+        estimates store `outcome'_never_married`suffix'
+        estimates use "$ster_dir/`outcome'_college`suffix'.ster"
+        estimates store `outcome'_college`suffix'
+
+        etable, estimates(`outcome'_all`suffix' `outcome'_married`suffix' ///
+            `outcome'_never_married`suffix' `outcome'_college`suffix')    ///
+            name(`outcome'`suffix') replace column(index)                 ///
+            cstat(_r_b, nformat(%9.3f)) cstat(_r_se, nformat(%9.3f))      ///
+            cstat(_r_ci, nformat(%6.3f) cidelimiter(,) sformat("[%s]"))   ///
+            mstat(N, label("관측치 수") nformat(%9.0fc))                      ///
+            mstat(r2, label("결정계수") nformat(%9.3f))                       ///
+            note("괄호는 이분산 강건 표준오차, 대괄호는 95% 신뢰구간.")                       ///
+            note("각 모형은 해당 회귀에 쓰인 변수의 결측 관측치를 제외.")                       ///
+            notestyles(font("Malgun Gothic"))
+        collect label levels cmdset 1 "전체" 2 "현재 기혼" 3 "결혼 경험 없음" 4 "대졸", modify
+        collect style header cmdset, level(label)
+        collect label levels colname 1.union "노조 가입 (미가입 대비)" ///
+            tenure "근속연수 (년)" c.tenure#c.tenure "근속연수 제곱" _cons "상수항", modify
+        collect style cell, font("Malgun Gothic")
+    }
+}
+
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage) sheet("시간당 임금 (달러)") replace
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours) sheet("주당 근로시간 (시간)") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(wage_tenure) sheet("시급 (근속 조정, 달러)") modify
+collect export "$output_dir/nlsw88_union_regressions.xlsx", ///
+    name(hours_tenure) sheet("주당 근로시간 (근속 조정, 시간)") modify
+
+* Plot union coefficients from both models in the full sample.
+coefplot (wage_all, rename(1.union = unadjusted))                                                  ///
+    (wage_all_tenure, rename(1.union = tenure_adjusted)), bylabel("Hourly wage (USD per hour)")    ///
+    || (hours_all, rename(1.union = unadjusted))                                                   ///
+    (hours_all_tenure, rename(1.union = tenure_adjusted)), bylabel("Usual hours (hours per week)") ///
+    ||, keep(1.union) levels(95)                                                                   ///
+    order(unadjusted tenure_adjusted)                                                              ///
+    coeflabels(unadjusted = "Unadjusted" tenure_adjusted = "Tenure adjusted")                      ///
+    byopts(rows(1) legend(off)                                                                     ///
+        title("Union membership and work outcomes", size(medium))                                  ///
+        subtitle("Full sample | NLSW 1988", size(small))                                           ///
+        note("Robust 95% CIs. Adjusted models include tenure and tenure squared.", size(small)))   ///
+    xline(0, lcolor(gs9) lpattern(dash)) xlabel(-.5(.5)2.5)                                        ///
+    xtitle("Union coefficient")                                                                    ///
+    msymbol(O) msize(medlarge) mcolor(navy) ciopts(recast(rcap) lcolor(navy) lwidth(medthick))     ///
+    scheme(stcolor) xsize(8) ysize(3.2)
+graph export "$output_dir/nlsw88_union_full_sample.pdf", replace
+```
 
 </details>
+
+<details>
+<summary>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/%EC%BD%94%EB%93%9C%20%EC%A0%84%EB%AC%B8%20%EC%97%B4%EA%B8%B0-1F6FEB?style=for-the-badge">
+    <img src="https://img.shields.io/badge/%EC%BD%94%EB%93%9C%20%EC%A0%84%EB%AC%B8%20%EC%97%B4%EA%B8%B0-0969DA?style=for-the-badge" alt="코드 전문 열기" height="24" align="middle">
+  </picture>
+  <strong>Before (Guard 끔)</strong> &nbsp; 222줄과 원본 프롬프트
+</summary>
+
+**첫 요청 원문**
+
+```text
+Stata 내장 nlsw88로 노조 가입 여부에 따라 임금이랑 근로시간이 어떻게 다른지 봐줘. 전체, 기혼, 결혼한 적 없는 여성 따로 보고, 회귀표는 엑셀로, 전체 표본의 노조 계수는 PDF 그림으로 뽑아줘.
+```
+
+**후속 요청 원문**
+
+```text
+대졸도 따로 봐줘. 근속연수 넣은 모형에는 근속연수 제곱도 추가해.
+```
+
+**do 파일 전문**
+
+```stata
+version 18.0
+clear all
+set more off
+set linesize 150
+set scheme stcolor
+sysuse nlsw88, clear
+
+local workbook "nlsw88_updated_regressions.xlsx"
+local groups `""전체" "기혼" "결혼 경험 없음" "대졸""'
+local controls "c.age c.grade c.ttl_exp##c.ttl_exp c.tenure##c.tenure ib1.race ib0.south ib0.smsa"
+local terms "age grade ttl_exp c.ttl_exp#c.ttl_exp tenure c.tenure#c.tenure 2.race 3.race 1.south 1.smsa 1.married 1.never_married _cons"
+local labels `""나이" "교육연수" "총 근로경력(년)" "총 근로경력의 제곱" "현 직장 근속연수" "현 직장 근속연수의 제곱" "흑인" "기타 인종" "남부 거주" "대도시권 거주" "현재 기혼" "결혼 경험 없음" "상수항""'
+
+assert inlist(union, 0, 1) if !missing(union)
+assert inlist(collgrad, 0, 1)
+assert inlist(married, 0, 1) & inlist(never_married, 0, 1)
+assert married + never_married <= 1
+gen byte eligible = !missing(union, age, grade, ttl_exp, tenure, race, south, smsa)
+count if !missing(union) & missing(tenure)
+
+tempname full_sample
+tempfile figure_data
+postfile `full_sample' str5 outcome byte model double b lo hi using "`figure_data'", replace
+
+local group = 0
+foreach sheet of local groups {
+    local ++group
+    local specification "`controls'"
+    local workbook_mode "modify"
+    if `group' == 1 {
+        local restriction "1"
+        local description "원자료의 여성 전체(현재 기혼, 결혼 경험 없음, 그 외 결혼 경험자)"
+        local specification "`controls' ib0.married ib0.never_married"
+        local workbook_mode "replace"
+    }
+    if `group' == 2 {
+        local restriction "married == 1"
+        local description "조사 당시 혼인 중인 여성 (married = 1)"
+    }
+    if `group' == 3 {
+        local restriction "never_married == 1"
+        local description "결혼한 적이 없는 여성 (never_married = 1)"
+    }
+    if `group' == 4 {
+        local restriction "collgrad == 1"
+        local description "대학을 졸업한 여성 (collgrad = 1, 혼인 상태 무관)"
+        local specification "`controls' ib0.married ib0.never_married"
+    }
+    quietly count if `restriction'
+    local source_n = r(N)
+
+    quietly putexcel set "`workbook'", sheet("`sheet'") `workbook_mode' open
+    quietly putexcel sheetset, gridoff
+    quietly putexcel A1:E47, font("Malgun Gothic", 10, "31 49 66") vcenter
+    quietly putexcel A1 = "`sheet' | 노조 가입과 임금·근로시간"
+    quietly putexcel A1:E1, merge bold font("Malgun Gothic", 17, white) fpattern(solid, "22 50 72")
+    quietly putexcel A2 = "`description' · 원자료 `source_n'명"
+    quietly putexcel A2:E2, merge
+    quietly putexcel A4 = "노조 가입 계수" B4 = "시간당 임금 (달러)" D4 = "통상 주당 근로시간 (시간)"
+    quietly putexcel B4:C4, merge hcenter
+    quietly putexcel D4:E4, merge hcenter
+    quietly putexcel A4:E4, bold fpattern(solid, "213 231 239")
+    quietly putexcel B5 = "무보정" C5 = "보정" D5 = "무보정" E5 = "보정"
+    quietly putexcel B5:E5, hcenter bold fpattern(solid, "234 242 246")
+    quietly putexcel A6 = "가입 − 미가입" A7 = "강건 표준오차" A8 = "95% 신뢰구간 하한" ///
+        A9 = "95% 신뢰구간 상한" A10 = "p값 (양측)" A11 = "회귀 표본 수" A12 = "R²"
+    quietly putexcel A6:E6, bold fpattern(solid, "222 242 237")
+    quietly putexcel A14 = "회귀 표본의 노조 가입별 평균과 관측치 수"
+    quietly putexcel A14:E14, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A15 = "미가입 평균" A16 = "가입 평균" A17 = "미가입 표본 수" A18 = "가입 표본 수"
+    quietly putexcel A20 = "그 밖의 회귀계수와 강건 표준오차"
+    quietly putexcel A20:E20, merge bold fpattern(solid, "213 231 239")
+    quietly putexcel A47 = "빈칸은 해당 모형에 포함되지 않은 변수입니다. 기준 범주와 표본 정의는 ‘분석 방법’ 시트에 있습니다."
+    quietly putexcel A47:E47, merge
+
+    forvalues term = 1/13 {
+        local row = 19 + 2 * `term'
+        local se_row = `row' + 1
+        local label : word `term' of `labels'
+        quietly putexcel A`row' = "`label'" A`se_row' = "강건 표준오차"
+        quietly putexcel A`se_row', txtindent(1) font("Malgun Gothic", 9, "75 95 111")
+        quietly putexcel A`row':E`row', fpattern(solid, "244 248 250")
+    }
+
+    local column_number = 0
+    foreach outcome in wage hours {
+        quietly summarize `outcome' if (`restriction') & eligible & union == 0
+        local nonunion_mean = r(mean)
+        local nonunion_n = r(N)
+        quietly summarize `outcome' if (`restriction') & eligible & union == 1
+        local union_mean = r(mean)
+        local union_n = r(N)
+
+        forvalues model = 1/2 {
+            local ++column_number
+            local col : word `column_number' of B C D E
+            local regressors "ib0.union"
+            if `model' == 2 local regressors "`regressors' `specification'"
+
+            quietly regress `outcome' `regressors' if (`restriction') & eligible, vce(robust)
+            matrix results = r(table)
+            local n = e(N)
+            local r2 = e(r2)
+            assert `n' == `nonunion_n' + `union_n'
+            local union_col = colnumb(results, "1.union")
+            local b = results[1, `union_col']
+            local se = results[2, `union_col']
+            local p = results[4, `union_col']
+            local lo = results[5, `union_col']
+            local hi = results[6, `union_col']
+            assert `lo' < `b' & `b' < `hi' & `se' > 0
+            if `model' == 1 assert abs(`b' - (`union_mean' - `nonunion_mean')) < 1e-9
+            if `model' == 2 {
+                assert _se[tenure] > 0 & _se[c.tenure#c.tenure] > 0
+            }
+            if `group' == 1 post `full_sample' ("`outcome'") (`model') (`b') (`lo') (`hi')
+            display "RESULT `group' `outcome' `model': N=" `n' " means=" %8.3f `nonunion_mean' " " %8.3f `union_mean' ///
+                " b=" %8.4f `b' " CI=[" %8.4f `lo' "," %8.4f `hi' "] p=" %9.6f `p'
+
+            quietly putexcel `col'6 = (`b') `col'7 = (`se') `col'8 = (`lo') `col'9 = (`hi') ///
+                `col'10 = (`p') `col'11 = (`n') `col'12 = (`r2') `col'15 = (`nonunion_mean') ///
+                `col'16 = (`union_mean') `col'17 = (`nonunion_n') `col'18 = (`union_n')
+
+            forvalues term = 1/13 {
+                local name : word `term' of `terms'
+                local index = colnumb(results, "`name'")
+                if !missing(`index') {
+                    local row = 19 + 2 * `term'
+                    local se_row = `row' + 1
+                    quietly putexcel `col'`row' = (results[1, `index']) ///
+                        `col'`se_row' = (results[2, `index'])
+                }
+            }
+        }
+    }
+
+    quietly putexcel B6:E9, nformat("0.000")
+    quietly putexcel B10:E10, nformat("[<0.001]0.00E+00;0.000")
+    quietly putexcel B11:E11, nformat("#,##0")
+    quietly putexcel B12:E12, nformat("0.000")
+    quietly putexcel B15:E16, nformat("0.00")
+    quietly putexcel B17:E18, nformat("#,##0")
+    quietly putexcel B21:E46, nformat("0.000")
+    quietly putexcel B31:E32, nformat("0.0000")
+    quietly putexcel save
+}
+postclose `full_sample'
+
+quietly putexcel set "`workbook'", sheet("분석 방법") modify open
+quietly putexcel sheetset, gridoff
+quietly putexcel A1:B12, font("Malgun Gothic", 10, "31 49 66") vcenter
+quietly putexcel A1 = "분석 방법 | Stata nlsw88"
+quietly putexcel A1:B1, merge bold font("Malgun Gothic", 17, white) fpattern(solid, "22 50 72")
+quietly putexcel A3 = "자료" B3 = "Stata 18 예제 자료 nlsw88. 1988년 NLS 여성 표본의 발췌 자료(2,246명)." ///
+    A4 = "결과변수" B4 = "시간당 임금(wage, 1988년 달러)과 통상 주당 근로시간(hours)." ///
+    A5 = "노조 가입" B5 = "union = 1은 노조 가입, union = 0은 미가입입니다. 계수는 가입자와 미가입자의 차이입니다." ///
+    A6 = "분석 표본" B6 = "결과변수별로 노조 가입 여부, 해당 결과변수, 보정 변수에 결측이 없는 관측치를 사용했습니다. 같은 결과변수의 무보정·보정 모형과 기술통계는 같은 표본을 씁니다." ///
+    A7 = "혼인 집단" B7 = "기혼은 조사 당시 혼인 중(married = 1)입니다. 결혼 경험 없음은 never_married = 1입니다. 전체에는 현재 혼인 중이 아닌 결혼 경험자도 포함됩니다." ///
+    A8 = "대졸 집단" B8 = "collgrad = 1인 모든 여성입니다. 대졸 표본은 기혼 표본 및 결혼 경험이 없는 표본과 겹칠 수 있습니다." ///
+    A9 = "무보정 OLS" B9 = "종속변수를 노조 가입 지표와 상수항에 회귀했습니다. 노조 계수는 두 집단의 평균 차이입니다." ///
+    A10 = "보정 OLS" B10 = "나이, 교육연수, 총 근로경력(ttl_exp)과 그 제곱, 현 직장 근속연수(tenure)와 그 제곱, 인종, 남부 거주, 대도시권 거주를 포함했습니다. 전체 및 대졸 모형에는 혼인 상태도 포함했습니다." ///
+    A11 = "기준 범주" B11 = "노조 미가입, 백인, 남부 외 지역, 대도시권 외 지역, 현재 혼인 중이 아닌 결혼 경험자(전체 및 대졸 모형)." ///
+    A12 = "추론과 해석" B12 = "가중치 없는 OLS입니다. 이분산에 강건한 표준오차(vce(robust))와 t 분포를 사용해 95% 신뢰구간 및 양측 p값을 계산했습니다. 계수는 관찰자료의 연관성을 나타냅니다."
+quietly putexcel A3:A12, bold fpattern(solid, "213 231 239")
+quietly putexcel B3:B12, txtwrap
+quietly putexcel save
+
+mata:
+book = xl()
+book.load_book(st_local("workbook"))
+for (i = 1; i <= 4; i++) {
+    book.set_sheet(tokens(st_local("groups"))[i])
+    book.set_column_width(1, 1, 29)
+    book.set_column_width(2, 5, 17)
+    book.set_row_height(1, 1, 33)
+    book.set_row_height(2, 47, 18)
+    book.set_row_height(4, 4, 23)
+}
+book.set_sheet("분석 방법")
+book.set_column_width(1, 1, 19)
+book.set_column_width(2, 2, 100)
+book.set_row_height(1, 1, 33)
+book.set_row_height(3, 12, 43)
+book.close_book()
+end
+
+use "`figure_data'", clear
+assert _N == 4
+gen byte row = 3 - model
+gen str7 label = cond(b >= 0, "+", "") + trim(string(b, "%5.2f"))
+
+foreach outcome in wage hours {
+    local heading "시간당 임금 (달러)"
+    local ticks "-0.5(0.5)2.5"
+    if "`outcome'" == "hours" {
+        local heading "통상 주당 근로시간 (시간)"
+        local ticks "-1(1)4"
+    }
+    twoway ///
+        (rcap lo hi row if outcome == "`outcome'" & model == 1, horizontal lcolor("71 97 118") lwidth(medthick)) ///
+        (rcap lo hi row if outcome == "`outcome'" & model == 2, horizontal lcolor("0 110 101") lwidth(medthick)) ///
+        (scatter row b if outcome == "`outcome'" & model == 1, msymbol(O) mcolor("71 97 118") ///
+            mlabel(label) mlabpos(12) mlabcolor("43 65 83") mlabsize(medsmall)) ///
+        (scatter row b if outcome == "`outcome'" & model == 2, msymbol(D) mcolor("0 110 101") ///
+            mlabel(label) mlabpos(12) mlabcolor("0 85 78") mlabsize(medsmall)), ///
+        name(`outcome'_plot, replace) nodraw legend(off) ///
+        title("`heading'", size(medium) color("22 50 72")) ///
+        ylabel(1 "보정" 2 "무보정", angle(horizontal) noticks nogrid labsize(medsmall)) ///
+        yscale(range(.55 2.5) noline) ytitle("") ///
+        xlabel(`ticks', format(%4.1f) labsize(small) grid glcolor("229 236 241")) xtitle("") ///
+        xline(0, lpattern(dash) lcolor("93 107 122") lwidth(thin)) ///
+        plotregion(lcolor(none) margin(small)) graphregion(color(white))
+}
+graph combine wage_plot hours_plot, cols(2) xsize(10) ysize(4.4) ///
+    title("전체 여성의 노조 가입 계수", color("22 50 72") size(medlarge)) ///
+    subtitle("Stata nlsw88 · 노조 가입자와 미가입자의 차이", color("75 95 111") size(medsmall)) ///
+    note("점은 OLS 계수, 가로선은 강건 표준오차 기준 95% 신뢰구간입니다." ///
+         "보정 변수는 나이, 교육, 총 근로경력과 그 제곱, 현 직장 근속연수와 그 제곱," ///
+         "인종, 남부·대도시권 거주, 혼인 상태입니다.", color("75 95 111") size(small)) ///
+    graphregion(color(white) margin(medlarge))
+graph export "nlsw88_updated_coefficients.pdf", replace fontface("Malgun Gothic")
+display "BUILD COMPLETE"
+```
+
+</details>
+
+[현재 예제 실행하기](examples/union-premium/README.ko.md#예시-실행)
+
 ## 모든 수정은 diff로, 한 줄씩 검사받고 돌아옵니다
 
 유지 대상 `.do`를 수정한 뒤 답변에 검토한 범위가 빠지면 `Stop` 훅이 한 번 알립니다. 세부 검사가 필요할 때는 반복 검사기와 정렬 도구를 직접 실행할 수 있습니다. 아래 가상 센서 교정 분석에서는 고정효과를 `$main_fe`로 빼고 같은 저장 이름을 두 번 계산했습니다. 수동 검토에서 확인할 항목은 다음과 같습니다.
@@ -431,8 +808,8 @@ calibration.do: +6 -8 (net -2)
 | 명령 색인 | 명령 115개의 이름, 계열, 단계, 역할 |
 | 명령 도움말 | Stata로 렌더링한 공식 도움말과 명령 작성자의 도움말 118개 주제(기본 주제 5개 포함), 2개는 제공 불가 |
 | 실시간 정확한 도움말 | 번들에 없는 주제나 명시적으로 요청한 설치본 도움말을 사용자의 Stata에서 가져옴 |
-| 확장 문서 | Stata 18 공식 PDF 항목 69개와 저자 보충 자료 1개 |
-| 논문 용례 | 선택한 명령의 맥락을 담은 원본 코드 블록 166개 |
+| 확장 문서 | Stata 18 공식 PDF 매뉴얼에서 추출한 명령 69개와 저자 보충 자료 1개 |
+| 논문 용례 | 선택한 명령의 맥락을 담은 원본 코드 블록 167개 |
 | 원본 로그와 산출물 | 직접 첨부한 원본 실행 로그 또는 산출물 기록 12개 |
 
 원본 논문 자료와 출처 표기는 그대로 보존합니다. 몇몇 구체적인 이식 오류에는 `editorial_adaptation`으로 따로 표시한 예시가 있으니, 적용하기 전에 바뀐 점과 가정을 읽으세요. 재사용 조건은 [제3자 고지](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md)를 따릅니다.
