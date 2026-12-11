@@ -1,61 +1,32 @@
-# 노조 임금 프리미엄: 같은 과제를 Guard 없이, Guard와 함께
+# 노조 가입과 임금 및 근로시간
 
-[English](README.md) · **한국어**
+[English](README.md) | **한국어** | [메인 README의 전후 비교](../../README.ko.md#guard-사용-전후)
 
-2026-11-30에 새로 연 Codex 세션 두 개(GPT-6.2 Sol, reasoning effort high)에 같은 요청 두 개를 차례로 주었습니다. 두 세션은 각자 빈 폴더와 별도 Codex 홈에서 일했고, 개인이나 프로젝트의 `AGENTS.md`와 메모리는 쓰지 않았습니다. 차이는 Guard 하나입니다. after 세션에는 GitHub에서 설치한 Stata Research Guard 0.6.0과 그 훅이 켜져 있었고, 요청 앞에 `$stata-replication-workflow`를 붙였습니다. 두 세션 모두 Stata 18 MP를 배치 모드로 돌려 자기 로그와 산출물을 읽고 문제를 고쳤으며, 서로의 코드는 보지 않았습니다.
-
-폴더에는 각 세션의 최종 코드를 고치지 않고 담았습니다. [before/main.do](before/main.do)와 [after/](after/main.do) 아래 파일 네 개입니다.
+메모리를 끈 새 Codex 세션 두 개에 같은 짧은 요청을 주었습니다. 두 세션 모두 GPT-6.2 Sol의 높은 추론 설정을 썼습니다. After에는 Guard `v0.7.1`의 Stata 스킬과 명령 근거 도구를 적용했습니다. Before는 Guard 없이 실행했습니다. Before가 산출물을 만든 뒤 do 파일을 지웠으므로 실행 도중 확보한 원문을 실었습니다.
 
 ## 과제
 
-첫 요청 전문입니다(원문 영어).
+첫 요청 원문입니다.
 
-> In this empty folder, build and run a Stata 18 analysis of the union wage premium among women, using Stata's bundled `nlsw88` data (`sysuse nlsw88`). Work only in this folder; do not look in other folders on this computer for code or examples. Use only commands that ship with Stata 18: there is no internet access, so community-contributed packages cannot be installed.
->
-> Organize the code as you see fit, with a master do-file `main.do` that runs the whole analysis from this folder with relative paths.
->
-> 1. Data preparation
->    - Keep women with wage > 0 and hours > 0 and with nonmissing values of every variable used in any specification below, so that all specifications within a sample use the same observations.
->    - Create ln_wage = ln(wage) and age squared, and label the new variables.
->    - Report how many observations each restriction removes, and save the analysis dataset.
-> 2. Estimation
->    - Outcomes: ln_wage and hours.
->    - Samples: all women in the analysis data (the main sample), married women, and never-married women.
->    - Specifications, all OLS with heteroskedasticity-robust standard errors, each adding to the previous one:
->      1. union
->      2. specification 1 plus age, age squared, and grade
->      3. specification 2 plus ttl_exp and tenure
->      4. specification 3 plus race (categorical), south, smsa, and c_city
->      5. specification 4 plus industry and occupation fixed effects
->    - Save the estimates of every model.
-> 3. Tables
->    - One Excel table per outcome and sample (6 files), with the five specifications side by side: coefficients and standard errors for the regressors other than the fixed effects, rows showing which fixed effects are included, N, R-squared, and the mean of the outcome in the regression sample.
-> 4. Figures
->    - For the main sample, one PDF figure per outcome showing the union coefficient and its 95% confidence interval across the five specifications.
->
-> Stata 18 MP is at `C:\Program Files\Stata18\StataMP-64.exe`; run it in batch mode (`/e do main.do`). Run everything from start to finish, check the logs, data, tables, and figures, and fix anything that is wrong. When done, summarize what you produced.
+> Stata 내장 nlsw88로 노조 가입 여부에 따라 임금이랑 근로시간이 어떻게 다른지 봐줘. 전체, 기혼, 결혼한 적 없는 여성 따로 보고, 회귀표는 엑셀로, 전체 표본의 노조 계수는 PDF 그림으로 뽑아줘.
 
-같은 세션에 준 두 번째 요청입니다.
+After 첫 요청에는 이 문장 위에 `$stata-replication-workflow`를 한 줄 추가했습니다. 두 세션에 같은 후속 요청을 주었습니다.
 
-> Two changes: add college graduates (collgrad == 1) as a fourth sample with the same outcomes, specifications, and tables; and add tenure squared to specifications 3 to 5. Keep everything else as it is. Rerun, check the outputs, and tell me what changed.
+> 대졸도 따로 봐줘. 근속연수 넣은 모형에는 근속연수 제곱도 추가해.
+
+각 세션의 모델은 짧은 프롬프트를 바탕으로 세부 회귀 사양을 선택하고 Excel 구성도 직접 정했습니다.
 
 ## 예시 실행
 
-`before/`나 `after/`를 아무 폴더에 복사하고, 그 폴더에서 Stata를 열어 `do main.do`를 실행합니다. 각 판은 자료, 추정치, 표, 그림을 그 폴더의 하위 폴더에 씁니다(before는 `output/`, after는 `data/`, `estimates/`, `tables/`, `figures/`). Stata 내장 자료와 내장 명령만 씁니다. 실행은 Stata 18 MP로 확인했으며, 로그와 생성 산출물은 싣지 않았습니다.
+두 코드를 각각 다른 빈 폴더에서 Stata 18로 실행합니다. `main.do` 한 개를 폴더에 복사한 뒤 그 폴더에서 `do main.do`를 실행하면 Stata 내장 `nlsw88` 자료를 불러옵니다.
+
+| 실행 파일 | 산출물 |
+| --- | --- |
+| [After (Guard 켬)](after/main.do) | `results/nlsw88_union_regressions.xlsx`, `results/nlsw88_union_full_sample.pdf`, `results/ster/`의 모형 파일 16개. 그림에는 사용자 작성 명령인 `coefplot`이 필요합니다. |
+| [Before (Guard 끔)](before/main.do) | 작업 폴더의 `nlsw88_updated_regressions.xlsx`와 `nlsw88_updated_coefficients.pdf`. |
 
 ## 관찰 결과
 
-두 판 모두 2,246개 관측치 가운데 같은 1,848개를 남겼고, 기혼, 미혼, 대졸 표본은 각각 1,204개, 201개, 458개입니다. 저장한 모형 40쌍(결과변수 2개 × 표본 4개 × 사양 5개)의 계수 이름, 계수, robust 분산행렬, N, R²가 모두 같았고, 가장 큰 상대 차이는 4.8e-17입니다.
+After는 회귀문에 표본 조건과 근속연수 항을 적고, 저장된 추정치로 `etable`에서 표를 만듭니다. 첫 실행의 무보정 모형을 유지하면서 근속연수와 그 제곱을 넣은 모형을 추가했습니다. Before는 매크로를 조합해 추정하고 `r(table)`에서 통계량을 꺼내 `putexcel`로 씁니다. Before는 통제변수를 더 넣었고, 같은 결과변수에 대해서는 무보정과 보정 모형의 표본을 고정했습니다. After는 각 회귀에 쓸 수 있는 관측치를 사용했습니다.
 
-두 판은 이 숫자를 확인하려고 독자가 따라가야 하는 거리가 다릅니다.
-
-| 확인할 것 | before | after |
-| --- | --- | --- |
-| 모형 (4)에 들어간 회귀변수 | `spec3`, `spec2`, `spec1`을 이어 붙인 `spec4`(48-51행)를 펼친 뒤, 세 겹 반복문 안에서 `` `spec`model'' ``이 실행되는 곳(115행)을 찾음 | `estimate_models.do`의 네 번째 `regress` 줄을 읽음 |
-| 계수 칸의 출처 | `terms` 목록의 순서, 행 번호 계산, `colnumb(e(b))`를 거쳐 계산한 주소에 `putexcel`로 기록(69-77행, 130-142행) | `etable`이 저장된 모형 다섯 개에서 읽음 |
-| 고정효과가 들어간 열 | 열 번호로 정한 Yes/No 표시: ``cond(`model' == 5, "Yes", "No")`` | 모형마다 `e(b)`에 `1b.industry`, `1b.occupation`이 있는지 확인 |
-| 로그에 남는 것 | 모형 저장과 그림에 쓰는 `lincom`을 포함해 명령 30개를 `quietly`로 실행 | 모든 명령이 출력됨 |
-
-모형을 모두 적는 데는 대가가 있습니다. 두 번째 요청에서 사양 3부터 5에 tenure 제곱을 넣을 때, before는 매크로 한 줄을, after는 `regress` 세 줄을 고쳤습니다. after는 모형을 추정할 때마다 저장해 두면 될 것을, `etable` 앞에서 저장한 모형 다섯 개를 다시 불러오기도 합니다. 두 통합문서는 표시 방식도 다릅니다. before는 고정효과 포함 여부를 Yes/No로, after는 1/0과 "1은 포함"이라는 주석으로 표시합니다.
-
-한 과제에서 관찰한 한 쌍이며, 개선 정도를 측정한 값은 아닙니다.
+두 코드를 Stata 18 MP에서 다시 실행했습니다. Excel의 노조 계수, 표본 수, 강건 표준오차와 신뢰구간을 대조하고 PDF 두 개를 렌더링해 확인했습니다. 그림의 수치는 각 실행이 선택한 통제변수와 표본을 반영합니다.
