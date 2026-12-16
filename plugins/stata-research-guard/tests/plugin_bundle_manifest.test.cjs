@@ -110,34 +110,33 @@ test("byte, version and extra-file mutations each fail verification", (t) => {
   }
 });
 
-test("Codex, Claude Code, and Antigravity manifests describe the same plugin release", () => {
-  const readManifest = (relative) => JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, relative), "utf8"));
+const readManifest = (relative) => JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, relative), "utf8"));
+
+test("Codex, Claude Code, and Gemini manifests describe the same plugin release", () => {
   const codex = readManifest(".codex-plugin/plugin.json");
   const claude = readManifest(".claude-plugin/plugin.json");
-  const antigravity = readManifest("plugin.json");
-  const antigravityMcp = readManifest("mcp_config.json");
+  const gemini = readManifest("plugin.json");
+  const geminiMcp = readManifest("mcp_config.json");
   const coreVersion = (version) => version.split("+")[0];
   assert.equal(claude.name, codex.name);
   assert.equal(claude.description, codex.description);
   assert.equal(coreVersion(claude.version), coreVersion(codex.version));
-  assert.equal(antigravity.name, codex.name);
-  assert.equal(antigravity.description, codex.description);
-  assert.equal(coreVersion(antigravity.version), coreVersion(codex.version));
+  assert.equal(gemini.name, codex.name);
+  assert.equal(gemini.description, codex.description);
+  assert.equal(coreVersion(gemini.version), coreVersion(codex.version));
   assert.equal(claude.mcpServers.stataResearchGuard.args[0], "${CLAUDE_PLUGIN_ROOT}/mcp/server.cjs");
-  assert.equal(antigravityMcp.mcpServers.stata.args[0], "${PLUGIN_ROOT}/mcp/server.cjs");
-  assert.equal(antigravityMcp.mcpServers.stata.env.STATA_GUARD_HOST, "gemini");
+  assert.equal(geminiMcp.mcpServers.stata.args[0], "${PLUGIN_ROOT}/mcp/server.cjs");
+  assert.equal(geminiMcp.mcpServers.stata.env.STATA_GUARD_HOST, "gemini");
 });
 
 test("Antigravity MCP tool names fit the 64-character limit", async () => {
-  const plugin = require("../plugin.json");
-  const { mcpServers } = require("../mcp_config.json");
   const { dispatch } = require("../mcp/server.cjs");
   const { result } = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list" });
-  assert.ok(result.tools.some((tool) => tool.name === "get_stata_command_evidence"));
-  for (const serverName of Object.keys(mcpServers)) {
+  assert.ok(result.tools.some(tool => tool.name === "get_stata_command_evidence"));
+  for (const server of Object.keys(readManifest("mcp_config.json").mcpServers)) {
     for (const tool of result.tools) {
-      const registeredName = `mcp_${plugin.name}_${serverName}_${tool.name}`;
-      assert.ok(registeredName.length <= 64, registeredName);
+      const name = `mcp_${readManifest("plugin.json").name}_${server}_${tool.name}`;
+      assert.ok(name.length <= 64, name);
     }
   }
 });
@@ -157,7 +156,10 @@ test("Antigravity registers edit tracking only after tools run and at Stop", () 
   assert.ok(groups.every((group) => !Object.hasOwn(group, "PreToolUse")));
   const guard = config["stata-research-guard"];
   const command = "node ./hooks/stata-diff.cjs";
-  for (const name of ["run_command", "mcp_agy-fast_fast_run_checks", "edit_file", "write_file", "mcp_agy-fast_fast_apply_edits"]) {
+  for (const name of ["run_command", "mcp_agy-fast_fast_run_checks"]) {
+    assert.ok(guard.PostToolUse.every(group => !new RegExp(group.matcher).test(name)), name);
+  }
+  for (const name of ["edit_file", "write_file", "mcp_agy-fast_fast_apply_edits"]) {
     assert.ok(guard.PostToolUse.some((group) => new RegExp(group.matcher).test(name) &&
       group.hooks.some((hook) => hook.command === command)), name);
   }

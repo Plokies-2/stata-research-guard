@@ -1,0 +1,142 @@
+"use strict";
+const fs = require("node:fs");
+const zlib = require("node:zlib");
+const path = require("node:path").posix;
+
+// 압축을 디스크에 풀지 않고 필요한 OOXML 항목만 읽는다.
+function parts(file) {
+  const b = fs.readFileSync(file);
+  let end = b.length - 22;
+  while (end >= Math.max(0, b.length - 65557) &&
+    (b.readUInt32LE(end) !== 0x06054b50 || end+22+b.readUInt16LE(end+20)!==b.length)) end--;
+  if (end < Math.max(0,b.length-65557) || b.readUInt32LE(end+4)) throw Error("Invalid or multipart XLSX");
+  const entries = new Map();
+  let i = b.readUInt32LE(end+16), budget = 256*1024*1024;
+  const count = b.readUInt16LE(end+10);
+  if (count===65535) throw Error("ZIP64 unsupported");
+  for(let k=0;k<count;k++){
+    if(b.readUInt32LE(i)!==0x02014b50) throw Error("Invalid ZIP directory");
+    const n=b.readUInt16LE(i+28), name=b.toString("utf8",i+46,i+46+n);
+    if(entries.has(name)) throw Error("Duplicate part "+name);
+    entries.set(name,i);
+    i+=46+n+b.readUInt16LE(i+30)+b.readUInt16LE(i+32);
+  }
+  return (name,optional=false)=>{
+    const j=entries.get(name);
+    if(j===undefined){
+      if(optional) return "";
+      throw Error("Missing part "+name);
+    }
+    const h=b.readUInt32LE(j+42), how=b.readUInt16LE(j+10), size=b.readUInt32LE(j+24);
+    if(b.readUInt32LE(h)!==0x04034b50 || b.readUInt16LE(j+8)&1 || ![0,8].includes(how)
+       || size>67108864 || (budget-=size)<0) throw Error("Unsupported ZIP part "+name);
+    const start=h+30+b.readUInt16LE(h+26)+b.readUInt16LE(h+28);
+    const raw=b.subarray(start,start+b.readUInt32LE(j+20));
+    const data=how===0?raw:zlib.inflateRawSync(raw,{maxOutputLength:size||1});
+    if(data.length!==size || (zlib.crc32 && zlib.crc32(data)!==b.readUInt32LE(j+16))) throw Error("Damaged part "+name);
+    const xml=data.toString("utf8");
+    if(/<!DOCTYPE|<!ENTITY|\x00/.test(xml)) throw Error("Unsupported workbook XML");
+    return xml.replace(/<!--[\s\S]*?-->/g,"").replace(/(<\/?)[\w.-]+:/g,"$1");
+  };
+}
+function decode(s){
+  return s.replace(/&(amp|lt|gt|quot|apos|#x[\da-fA-F]+|#\d+);/g,(_,k)=>
+    k[0]==="#"?String.fromCodePoint(k[1]==="x"?parseInt(k.slice(2),16):Number(k.slice(1))):
+    ({amp:"&",lt:"<",gt:">",quot:'"',apos:"'"})[k]);
+}
+function* tags(xml,key) {
+  const pat=new RegExp("<"+key+"(?=[\\s/>])([^>]*?)(?:/>|>([\\s\\S]*?)</"+key+"\\s*>)","g");
+  for(const m of xml.matchAll(pat)){
+    const a=Object.fromEntries([...m[1].matchAll(/([\w:.-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)]
+      .map(x=>[x[1],decode(x[3]??x[4])]));
+    yield [a,m[2]||""];
+  }
+}
+const body=(xml,key)=>tags(xml,key).next().value?.[1]||"";
+const stringValue=xml=>[...tags(xml,"t")].map(([,v])=>decode(v)).join("");
+function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],visit}={}){
+  const read=parts(Workbook);
+  const styles=read("xl/styles.xml",true);
+  const formats={1:"0",2:"0.00",3:"#,##0",4:"#,##0.00",9:"0%",10:"0.00%"};
+  for(const [f] of tags(styles,"numFmt")) formats[f.numFmtId]=f.formatCode;
+  const codes=[...tags(body(styles,"cellXfs"),"xf")].map(([f])=>formats[f.numFmtId]);
+  const strings=[...tags(read("xl/sharedStrings.xml",true),"si")].map(([,v])=>stringValue(v));
+  const paths=new Map();
+  for(const [rel] of tags(read("xl/_rels/workbook.xml.rels"),"Relationship")){
+    if(rel.TargetMode!=="External") paths.set(rel.Id,path.normalize(rel.Target.replace(/^\/?(?:xl\/)?/,"xl/")));
+  }
+  const allowed=new Set(allowHeaders);
+  const names=new Set(variables.filter(name=>!allowed.has(name))), result=[];
+  const validRows=rows=>Array.isArray(rows)&&rows.length>0&&rows.every(n=>Number.isSafeInteger(n)&&n>=1);
+  if(headerRows!==undefined&&!validRows(headerRows)) throw Error("Invalid header rows");
+  if(rowsBySheet!==undefined&&(!rowsBySheet||typeof rowsBySheet!=="object"||Array.isArray(rowsBySheet)||
+      !Object.values(rowsBySheet).every(validRows))) throw Error("Invalid per-sheet header rows");
+  if(headerRows&&rowsBySheet) throw Error("Choose --rows or --rows-by-sheet");
+  for(const [sheet] of tags(body(read("xl/workbook.xml"),"sheets"),"sheet")){
+    const part=paths.get(sheet["r:id"]??sheet.id);
+    if(!part) throw Error("Missing sheet relationship");
+    if(!part.startsWith("xl/worksheets/")) continue;
+    const Sheet=sheet.name, examples=[], headers=[];
+    const rows=new Set(rowsBySheet ? (Object.hasOwn(rowsBySheet,Sheet)?rowsBySheet[Sheet]:[]) : (headerRows ?? [1]));
+    const checkHeaders=variables.length>0&&rows.size>0;
+    const seenRows=new Set(), unreadHeaders=[];
+    let Checked=0, OtherFormats=0, RoundedToZeroOrOne=0;
+    const xml=read(part);
+    if(!/<sheetData[\s/>]/.test(xml)) throw Error("Missing worksheet data");
+    const sheetData=body(xml,"sheetData");
+    for(const [c,v] of tags(sheetData,"c")){
+      const raw=body(v,"v");
+      // Worksheet rows may omit r even when the cell has a complete address.
+      const rowNumber=Number(c.r?.match(/\d+$/)?.[0]);
+      const header=checkHeaders&&rows.has(rowNumber);
+      if(header) seenRows.add(rowNumber);
+      if(c.t && c.t!=="n"){
+        const text=(c.t==="s"&&/^\d+$/.test(raw)?strings[Number(raw)]:
+          c.t==="inlineStr"?stringValue(v):c.t==="str"&&raw?decode(raw):undefined)?.trim();
+        if(text){
+          visit?.({Sheet,cell:c.r,text});
+          if(header&&names.has(text)) headers.push({cell:c.r,text});
+        }
+        if(header&&text===undefined) unreadHeaders.push(c.r);
+        continue;
+      }
+      if(header&&(/<f[\s/>]/.test(v)||raw.trim())) unreadHeaders.push(c.r);
+      if(!raw.trim()) continue;
+      const m=/^[#0,]+(?:\.([0#]+))?(%)?$/.exec(codes[c.s||0]);
+      const value=Number(raw), digits=m?.[1]?.length||0;
+      if(!m || digits>15 || !Number.isFinite(value)){OtherFormats++;continue;}
+      Checked++;
+      const scale=m[2]?100:1, factor=10**digits;
+      const shown=Math.sign(value)*Math.round(Math.abs(value)*scale*factor)/factor;
+      if((value!==0 && shown===0)||(value!==1 && shown===scale)){
+        RoundedToZeroOrOne++;
+        if(examples.length<6) examples.push(c.r);
+      }
+    }
+    const missingRows=[...rows].filter(n=>!seenRows.has(n));
+    result.push({Workbook,Sheet,Checked,OtherFormats,RoundedToZeroOrOne,Examples:examples.join(", "),
+      RawHeaders:checkHeaders&&seenRows.size?headers:null,
+      HeaderRows:[...rows], HeaderCheck:!checkHeaders||!seenRows.size?"unverified":missingRows.length||unreadHeaders.length?"partial":"checked",
+      UnverifiedHeaderRows:checkHeaders?missingRows:[], UnreadHeaderCells:unreadHeaders});
+  }
+  if(!result.length) throw Error("No worksheets found");
+  if(rowsBySheet) for(const name of Object.keys(rowsBySheet)){
+    if(!result.some(s=>s.Sheet===name)) throw Error("Unknown worksheet: "+name);
+  }
+  return result;
+}
+module.exports={inspect};
+if(require.main===module){
+  const args=process.argv.slice(2), files=[], options={};
+  for(const a of args){
+    if(a.startsWith("--variables=")) options.variables=a.slice(12).split(",").map(s=>s.trim()).filter(Boolean);
+    else if(a.startsWith("--allow-headers=")) options.allowHeaders=a.slice(16).split(",").map(s=>s.trim()).filter(Boolean);
+    else if(a.startsWith("--rows=")) {
+      options.headerRows=a.slice(7).split(",").map(Number);
+      if(options.headerRows.some(n=>!Number.isInteger(n)||n<1)) throw Error("Invalid header rows");
+    } else if(a.startsWith("--rows-by-sheet=")) options.rowsBySheet=JSON.parse(fs.readFileSync(a.slice(16),"utf8").replace(/^\uFEFF/,""));
+    else files.push(a);
+  }
+  if(!files.length) throw Error("node stata-excel.cjs [--variables=x,y] [--rows=1,2 | --rows-by-sheet=rows.json] [--allow-headers=x] file.xlsx ...");
+  console.log(JSON.stringify(files.flatMap(file=>inspect(file,options)),null,2));
+}

@@ -1,6 +1,1373 @@
 {
   "guides": [
     {
+      "command": "sysuse",
+      "content_file": "expanded_command_guides/sysuse.txt",
+      "content_sha256": "b71b629b18e9cf06c51bb2eaa72f129092435df9738384bb88fd4ed56cc93906",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 45
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks and examples",
+          "start": 46,
+          "end": 72
+        },
+        {
+          "id": "shipped-data",
+          "title": "A note concerning shipped datasets",
+          "start": 73,
+          "end": 84
+        },
+        {
+          "id": "user-installed-data",
+          "title": "Using user-installed datasets",
+          "start": 85,
+          "end": 98
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 99,
+          "end": 111
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "append",
+      "content_file": "expanded_command_guides/append.txt",
+      "content_sha256": "82a379c189874f737d2c3a660370bfa446cc425831ae866bd37e2406fb9010bb",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 68
+        },
+        {
+          "id": "worked-examples",
+          "title": "Remarks and examples",
+          "start": 69,
+          "end": 331
+        },
+        {
+          "id": "video",
+          "title": "Video example",
+          "start": 332,
+          "end": 346
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "assert",
+      "content_file": "expanded_command_guides/assert.txt",
+      "content_sha256": "4e300f54de09a597d1739bb5be989fcc4d437118efe9303f92e4829c59069da9",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 44
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 45,
+          "end": 115
+        },
+        {
+          "id": "speed",
+          "title": "Example 2: Speeding up assert",
+          "start": 116,
+          "end": 126
+        },
+        {
+          "id": "groups",
+          "title": "Example 3: Assertions by groups",
+          "start": 127,
+          "end": 153
+        },
+        {
+          "id": "technical-note",
+          "title": "Technical note",
+          "start": 154,
+          "end": 181
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "describe",
+      "content_file": "expanded_command_guides/describe.txt",
+      "content_sha256": "c4fba2033b1878b77dfb4cd6681f8344496c567f3971ce73969d225d01c3d761",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 67
+        },
+        {
+          "id": "in-memory",
+          "title": "Options to describe data in memory",
+          "start": 68,
+          "end": 95
+        },
+        {
+          "id": "on-disk",
+          "title": "Options to describe data in a file",
+          "start": 96,
+          "end": 111
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks and examples",
+          "start": 112,
+          "end": 264
+        },
+        {
+          "id": "replace",
+          "title": "describe, replace",
+          "start": 265,
+          "end": 301
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 302,
+          "end": 337
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "remarks": [
+          "reference",
+          "in-memory",
+          "on-disk"
+        ],
+        "replace": [
+          "reference",
+          "in-memory"
+        ]
+      }
+    },
+    {
+      "command": "ds",
+      "content_file": "expanded_command_guides/ds.txt",
+      "content_sha256": "3e0732814e10a960da8d35bddf048f7f3d614f5c7857481dc923fcff401d5757",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 102
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 103,
+          "end": 148
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 149,
+          "end": 194
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 195,
+          "end": 222
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "reference",
+          "options"
+        ]
+      }
+    },
+    {
+      "command": "levelsof",
+      "content_file": "expanded_command_guides/levelsof.txt",
+      "content_sha256": "2bea8add46f84ec39f3bd3f0867d850d99eccdb5eb37e5995a49ba6a136a359c",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 48
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks and examples",
+          "start": 49,
+          "end": 135
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 136,
+          "end": 173
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "collect_export",
+      "content_file": "expanded_command_guides/collect_export.txt",
+      "content_sha256": "93e6c9430389cc040771df8460716072fc70aaafc19c30ebe7386f855b599102",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 113
+        },
+        {
+          "id": "general-options",
+          "title": "Options",
+          "start": 114,
+          "end": 134
+        },
+        {
+          "id": "docx-html-pdf",
+          "title": "docx options",
+          "start": 135,
+          "end": 163
+        },
+        {
+          "id": "excel",
+          "title": "excel options",
+          "start": 164,
+          "end": 183
+        },
+        {
+          "id": "text",
+          "title": "tex options",
+          "start": 184,
+          "end": 201
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 202,
+          "end": 221
+        },
+        {
+          "id": "styles",
+          "title": "Styles for different documents",
+          "start": 222,
+          "end": 235
+        },
+        {
+          "id": "reports",
+          "title": "Creating more extensive documents",
+          "start": 236,
+          "end": 253
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 254,
+          "end": 271
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "general-options"
+      ]
+    },
+    {
+      "command": "collect_get",
+      "content_file": "expanded_command_guides/collect_get.txt",
+      "content_sha256": "0d94c82fe346e32de65078c91303554393ec20857089a14dda9e95a3a175958e",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 112
+        },
+        {
+          "id": "introduction",
+          "title": "Remarks and examples",
+          "start": 113,
+          "end": 173
+        },
+        {
+          "id": "prefix-commands",
+          "title": "Support for other prefix commands",
+          "start": 174,
+          "end": 252
+        },
+        {
+          "id": "postestimation",
+          "title": "Collecting results from margins, contrast, and pwcompare",
+          "start": 253,
+          "end": 280
+        },
+        {
+          "id": "additional-results",
+          "title": "Results not collected by default",
+          "start": 281,
+          "end": 323
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "introduction"
+      ]
+    },
+    {
+      "command": "collapse",
+      "content_file": "expanded_command_guides/collapse.txt",
+      "content_sha256": "520e0ceef1ee0916219c00fe0d1e7143d8f5d5df1572bb9777206757c9adf85c",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 103
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 104,
+          "end": 279
+        },
+        {
+          "id": "casewise",
+          "title": "Variablewise or casewise deletion",
+          "start": 280,
+          "end": 292
+        },
+        {
+          "id": "weights",
+          "title": "Weights",
+          "start": 293,
+          "end": 351
+        },
+        {
+          "id": "final-example",
+          "title": "A final example",
+          "start": 352,
+          "end": 414
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "casewise",
+        "weights"
+      ]
+    },
+    {
+      "command": "contract",
+      "content_file": "expanded_command_guides/contract.txt",
+      "content_sha256": "ba8832048f5472f5707c67341439204393187228aaa530968e3b2cfd3fb6ef17",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 74
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 75,
+          "end": 139
+        },
+        {
+          "id": "references",
+          "title": "Acknowledgments",
+          "start": 140,
+          "end": 155
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "duplicates",
+      "content_file": "expanded_command_guides/duplicates.txt",
+      "content_sha256": "367940fcbb0712a67d22752c2a018624017f11714a090e910244f988a59f7125",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 109
+        },
+        {
+          "id": "display-options",
+          "title": "Options",
+          "start": 110,
+          "end": 137
+        },
+        {
+          "id": "tag-drop",
+          "title": "Option for duplicates tag",
+          "start": 138,
+          "end": 147
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 148,
+          "end": 244
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 245,
+          "end": 279
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "reference",
+          "tag-drop"
+        ]
+      }
+    },
+    {
+      "command": "encode",
+      "content_file": "expanded_command_guides/encode.txt",
+      "content_sha256": "c1a2b00b6cb6b514013fb46b51a294eff0f329d801c14250aa428c969020b057",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 52
+        },
+        {
+          "id": "encode-options",
+          "title": "Options for encode",
+          "start": 53,
+          "end": 62
+        },
+        {
+          "id": "decode-options",
+          "title": "Options for decode",
+          "start": 63,
+          "end": 68
+        },
+        {
+          "id": "encode",
+          "title": "Remarks and examples",
+          "start": 69,
+          "end": 237
+        },
+        {
+          "id": "decode",
+          "title": "decode",
+          "start": 238,
+          "end": 323
+        },
+        {
+          "id": "video",
+          "title": "Video example",
+          "start": 324,
+          "end": 338
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "encode": [
+          "reference",
+          "encode-options"
+        ],
+        "decode": [
+          "reference",
+          "decode-options"
+        ]
+      }
+    },
+    {
+      "command": "decode",
+      "content_file": "expanded_command_guides/decode.txt",
+      "content_sha256": "c1a2b00b6cb6b514013fb46b51a294eff0f329d801c14250aa428c969020b057",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 52
+        },
+        {
+          "id": "encode-options",
+          "title": "Options for encode",
+          "start": 53,
+          "end": 62
+        },
+        {
+          "id": "decode-options",
+          "title": "Options for decode",
+          "start": 63,
+          "end": 68
+        },
+        {
+          "id": "encode",
+          "title": "Remarks and examples",
+          "start": 69,
+          "end": 237
+        },
+        {
+          "id": "decode",
+          "title": "decode",
+          "start": 238,
+          "end": 323
+        },
+        {
+          "id": "video",
+          "title": "Video example",
+          "start": 324,
+          "end": 338
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "encode": [
+          "reference",
+          "encode-options"
+        ],
+        "decode": [
+          "reference",
+          "decode-options"
+        ]
+      }
+    },
+    {
+      "command": "destring",
+      "content_file": "expanded_command_guides/destring.txt",
+      "content_sha256": "8bde93df3ed8add390516324694f8c13cbacf81210cd9bfff62eab19dfab98ab",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 81
+        },
+        {
+          "id": "destring-options",
+          "title": "Options for destring",
+          "start": 82,
+          "end": 115
+        },
+        {
+          "id": "tostring-options",
+          "title": "Options for tostring",
+          "start": 116,
+          "end": 140
+        },
+        {
+          "id": "destring",
+          "title": "Remarks and examples",
+          "start": 141,
+          "end": 304
+        },
+        {
+          "id": "tostring",
+          "title": "tostring",
+          "start": 305,
+          "end": 359
+        },
+        {
+          "id": "characteristics",
+          "title": "Saved characteristics",
+          "start": 360,
+          "end": 404
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "destring": [
+          "reference",
+          "destring-options"
+        ],
+        "tostring": [
+          "reference",
+          "tostring-options"
+        ]
+      }
+    },
+    {
+      "command": "export_excel",
+      "content_file": "expanded_command_guides/export_excel.txt",
+      "content_sha256": "bcace79474b67c57daa07e02d35c72b2078962709e8749753e34dfd5a1a8995e",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 109
+        },
+        {
+          "id": "import-options",
+          "title": "Options for import excel",
+          "start": 110,
+          "end": 134
+        },
+        {
+          "id": "export-options",
+          "title": "Options for export excel",
+          "start": 135,
+          "end": 169
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 170,
+          "end": 241
+        },
+        {
+          "id": "technical-notes",
+          "title": "Technical note: Excel data size limits",
+          "start": 242,
+          "end": 297
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "technical-notes"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "reference",
+          "technical-notes",
+          "import-options",
+          "export-options"
+        ]
+      }
+    },
+    {
+      "command": "generate",
+      "content_file": "expanded_command_guides/generate.txt",
+      "content_sha256": "691c4c8675db0a246c28d64e6c1b8dfc29e8e13889cd8592222b7968ebc9f46e",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 85
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 86,
+          "end": 181
+        },
+        {
+          "id": "technical-note",
+          "title": "Technical note",
+          "start": 182,
+          "end": 215
+        },
+        {
+          "id": "set-type",
+          "title": "set type",
+          "start": 216,
+          "end": 246
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "import",
+      "content_file": "expanded_command_guides/import.txt",
+      "content_sha256": "091ea42f30db2902012e8b290bf15adf69709b40ec5919eeb8f54dfc1579cd39",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 32
+        },
+        {
+          "id": "methods",
+          "title": "Summary of the different methods",
+          "start": 33,
+          "end": 134
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 135,
+          "end": 234
+        },
+        {
+          "id": "fixed-column",
+          "title": "Example 5: Fixed-column format",
+          "start": 235,
+          "end": 275
+        },
+        {
+          "id": "fixed-column-headers",
+          "title": "Example 6: Fixed-column format with headings",
+          "start": 276,
+          "end": 408
+        },
+        {
+          "id": "references",
+          "title": "Video example",
+          "start": 409,
+          "end": 433
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "methods"
+      ]
+    },
+    {
+      "command": "import_excel",
+      "content_file": "expanded_command_guides/import_excel.txt",
+      "content_sha256": "bcace79474b67c57daa07e02d35c72b2078962709e8749753e34dfd5a1a8995e",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 109
+        },
+        {
+          "id": "import-options",
+          "title": "Options for import excel",
+          "start": 110,
+          "end": 134
+        },
+        {
+          "id": "export-options",
+          "title": "Options for export excel",
+          "start": 135,
+          "end": 169
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 170,
+          "end": 241
+        },
+        {
+          "id": "technical-notes",
+          "title": "Technical note: Excel data size limits",
+          "start": 242,
+          "end": 297
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "technical-notes"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "reference",
+          "technical-notes",
+          "import-options",
+          "export-options"
+        ]
+      }
+    },
+    {
+      "command": "label",
+      "content_file": "expanded_command_guides/label.txt",
+      "content_sha256": "b2572ccb9e3a0521adbdf569b18aa3939401b64381d02b80ee3a3c1967f2e5b9",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 135
+        },
+        {
+          "id": "overview",
+          "title": "Remarks and examples",
+          "start": 136,
+          "end": 209
+        },
+        {
+          "id": "modify",
+          "title": "Example 2: Modifying a value label",
+          "start": 210,
+          "end": 255
+        },
+        {
+          "id": "drop",
+          "title": "Example 3: Dropping value labels",
+          "start": 256,
+          "end": 317
+        },
+        {
+          "id": "copy",
+          "title": "Example 4: Copying a value label",
+          "start": 318,
+          "end": 341
+        },
+        {
+          "id": "save",
+          "title": "Example 5: Saving value labels",
+          "start": 342,
+          "end": 389
+        },
+        {
+          "id": "technical-note",
+          "title": "Technical note",
+          "start": 390,
+          "end": 399
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 400,
+          "end": 429
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "overview"
+      ]
+    },
+    {
+      "command": "lincom",
+      "content_file": "expanded_command_guides/lincom.txt",
+      "content_sha256": "ca5626dafb10e9a72a0374d56fc98a0c551194d2748675f3e92b6832017145c3",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 78
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 79,
+          "end": 148
+        },
+        {
+          "id": "exponentiated",
+          "title": "Odds ratios and incidence-rate ratios",
+          "start": 149,
+          "end": 285
+        },
+        {
+          "id": "multiple-equations",
+          "title": "Multiple-equation models",
+          "start": 286,
+          "end": 320
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 321,
+          "end": 353
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "misstable",
+      "content_file": "expanded_command_guides/misstable.txt",
+      "content_sha256": "a6c1f9eae4ae67ce27be368612d654b119345051edf77cf3b4681ec5be38b4b9",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 105
+        },
+        {
+          "id": "summarize-options",
+          "title": "Options for misstable summarize",
+          "start": 106,
+          "end": 120
+        },
+        {
+          "id": "pattern-options",
+          "title": "Options for misstable patterns",
+          "start": 121,
+          "end": 132
+        },
+        {
+          "id": "tree-nested-options",
+          "title": "Options for misstable tree",
+          "start": 133,
+          "end": 139
+        },
+        {
+          "id": "common-options",
+          "title": "Common options",
+          "start": 140,
+          "end": 151
+        },
+        {
+          "id": "introduction",
+          "title": "Remarks and examples",
+          "start": 152,
+          "end": 177
+        },
+        {
+          "id": "summarize",
+          "title": "misstable summarize",
+          "start": 178,
+          "end": 225
+        },
+        {
+          "id": "patterns",
+          "title": "misstable patterns",
+          "start": 226,
+          "end": 290
+        },
+        {
+          "id": "tree",
+          "title": "misstable tree",
+          "start": 291,
+          "end": 324
+        },
+        {
+          "id": "nested",
+          "title": "misstable nested",
+          "start": 325,
+          "end": 370
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 371,
+          "end": 425
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "common-options",
+        "introduction"
+      ],
+      "required_sections_by_selection": {
+        "summarize": [
+          "reference",
+          "common-options",
+          "introduction",
+          "summarize-options"
+        ],
+        "patterns": [
+          "reference",
+          "common-options",
+          "introduction",
+          "pattern-options"
+        ],
+        "tree": [
+          "reference",
+          "common-options",
+          "introduction",
+          "tree-nested-options"
+        ],
+        "nested": [
+          "reference",
+          "common-options",
+          "introduction",
+          "tree-nested-options"
+        ]
+      }
+    },
+    {
+      "command": "recode",
+      "content_file": "expanded_command_guides/recode.txt",
+      "content_sha256": "0226f83d93a1864a671f59f78e15d45cbb9d8560537eb421d5792690b9cb27d3",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 113
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 114,
+          "end": 187
+        },
+        {
+          "id": "value-labels",
+          "title": "Setting up value labels with recode",
+          "start": 188,
+          "end": 272
+        },
+        {
+          "id": "range",
+          "title": "Referring to the minimum and maximum in rules",
+          "start": 273,
+          "end": 303
+        },
+        {
+          "id": "missing",
+          "title": "Recoding missing values",
+          "start": 304,
+          "end": 327
+        },
+        {
+          "id": "subsets",
+          "title": "Recoding subsets of the data",
+          "start": 328,
+          "end": 351
+        },
+        {
+          "id": "otherwise",
+          "title": "Otherwise rules",
+          "start": 352,
+          "end": 377
+        },
+        {
+          "id": "overlap",
+          "title": "Test for overlapping rules",
+          "start": 378,
+          "end": 415
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "examples"
+      ]
+    },
+    {
+      "command": "replace",
+      "content_file": "expanded_command_guides/replace.txt",
+      "content_sha256": "691c4c8675db0a246c28d64e6c1b8dfc29e8e13889cd8592222b7968ebc9f46e",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 85
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 86,
+          "end": 181
+        },
+        {
+          "id": "technical-note",
+          "title": "Technical note",
+          "start": 182,
+          "end": 215
+        },
+        {
+          "id": "set-type",
+          "title": "set type",
+          "start": 216,
+          "end": 246
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ]
+    },
+    {
+      "command": "save",
+      "content_file": "expanded_command_guides/save.txt",
+      "content_sha256": "2fb64213eeda4dc4a4910b474dd7acae0a6fb76d067b7906a16288015fc2205c",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 74
+        },
+        {
+          "id": "save",
+          "title": "Options for save",
+          "start": 75,
+          "end": 86
+        },
+        {
+          "id": "saveold",
+          "title": "Options for saveold",
+          "start": 87,
+          "end": 100
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 101,
+          "end": 192
+        },
+        {
+          "id": "example-2",
+          "title": "Example 2",
+          "start": 193,
+          "end": 254
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "reference",
+          "save",
+          "saveold"
+        ],
+        "example-2": [
+          "reference",
+          "save"
+        ]
+      }
+    },
+    {
+      "command": "tabstat",
+      "content_file": "expanded_command_guides/tabstat.txt",
+      "content_sha256": "d91b1341c67d656a7701a0f1ef880648d18c4c91b52f6571a3ac088ca59dd4bb",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 58
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 59,
+          "end": 121
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 122,
+          "end": 218
+        },
+        {
+          "id": "video",
+          "title": "Video example",
+          "start": 219,
+          "end": 237
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "reference",
+          "options"
+        ]
+      }
+    },
+    {
+      "command": "tostring",
+      "content_file": "expanded_command_guides/tostring.txt",
+      "content_sha256": "8bde93df3ed8add390516324694f8c13cbacf81210cd9bfff62eab19dfab98ab",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 81
+        },
+        {
+          "id": "destring-options",
+          "title": "Options for destring",
+          "start": 82,
+          "end": 115
+        },
+        {
+          "id": "tostring-options",
+          "title": "Options for tostring",
+          "start": 116,
+          "end": 140
+        },
+        {
+          "id": "destring",
+          "title": "Remarks and examples",
+          "start": 141,
+          "end": 304
+        },
+        {
+          "id": "tostring",
+          "title": "tostring",
+          "start": 305,
+          "end": 359
+        },
+        {
+          "id": "characteristics",
+          "title": "Saved characteristics",
+          "start": 360,
+          "end": 404
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "destring": [
+          "reference",
+          "destring-options"
+        ],
+        "tostring": [
+          "reference",
+          "tostring-options"
+        ]
+      }
+    },
+    {
+      "command": "tsfill",
+      "content_file": "expanded_command_guides/tsfill.txt",
+      "content_sha256": "a032b63cff4976ab840f02d381e430c77978907fb39d1140421e59e3faeadeda",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 46
+        },
+        {
+          "id": "introduction",
+          "title": "Remarks and examples",
+          "start": 47,
+          "end": 72
+        },
+        {
+          "id": "time-series",
+          "title": "Using tsfill with time-series data",
+          "start": 73,
+          "end": 128
+        },
+        {
+          "id": "panel",
+          "title": "Using tsfill with panel data",
+          "start": 129,
+          "end": 191
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "introduction"
+      ]
+    },
+    {
+      "command": "twoway",
+      "content_file": "expanded_command_guides/twoway.txt",
+      "content_sha256": "b2d80c3fb964157abbb78daf0edf89050683267a2b914f1901830b1167e8abc8",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 80
+        },
+        {
+          "id": "definition",
+          "title": "Remarks and examples",
+          "start": 81,
+          "end": 243
+        },
+        {
+          "id": "syntax",
+          "title": "Syntax",
+          "start": 244,
+          "end": 295
+        },
+        {
+          "id": "restrictions",
+          "title": "Multiple if and in restrictions",
+          "start": 296,
+          "end": 331
+        },
+        {
+          "id": "plot-options",
+          "title": "twoway and plot options",
+          "start": 332,
+          "end": 371
+        }
+      ],
+      "required_sections": [
+        "reference",
+        "definition"
+      ]
+    },
+    {
+      "command": "use",
+      "content_file": "expanded_command_guides/use.txt",
+      "content_sha256": "bd73706c04b62760d2d53ae967ac09ccad5011b6ae0c703a2a34ee8479d89af4",
+      "sections": [
+        {
+          "id": "reference",
+          "title": "Description, quick start and syntax",
+          "start": 1,
+          "end": 50
+        },
+        {
+          "id": "examples",
+          "title": "Remarks and examples",
+          "start": 51,
+          "end": 84
+        },
+        {
+          "id": "technical-note",
+          "title": "Technical note",
+          "start": 85,
+          "end": 100
+        },
+        {
+          "id": "subset",
+          "title": "Example 3",
+          "start": 101,
+          "end": 127
+        },
+        {
+          "id": "example-4",
+          "title": "Example 4",
+          "start": 128,
+          "end": 151
+        }
+      ],
+      "required_sections": [
+        "reference"
+      ],
+      "required_sections_by_selection": {
+        "example-4": [
+          "reference",
+          "subset"
+        ]
+      }
+    },
+    {
       "command": "areg",
       "content_file": "expanded_command_guides/areg.txt",
       "content_sha256": "c5fe69d39a6c7ea07f6ef8af73b15f617c4ef2aa6a3420c60253d1fb3a7fe319",
@@ -108,6 +1475,280 @@
     {
       "command": "collect_style",
       "content_file": "expanded_command_guides/collect_style.txt",
+      "detail": {
+        "sections": [
+          {
+            "id": "autolevels",
+            "title": "collect style autolevels",
+            "start": 1,
+            "end": 117
+          },
+          {
+            "id": "cell-syntax",
+            "title": "Cell syntax",
+            "start": 118,
+            "end": 245
+          },
+          {
+            "id": "cell-main",
+            "title": "Cell main",
+            "start": 246,
+            "end": 267
+          },
+          {
+            "id": "cell-borders-fonts",
+            "title": "Cell borders fonts",
+            "start": 268,
+            "end": 326
+          },
+          {
+            "id": "cell-shading-alignment",
+            "title": "Cell shading alignment",
+            "start": 327,
+            "end": 354
+          },
+          {
+            "id": "cell-formats",
+            "title": "Cell formats",
+            "start": 355,
+            "end": 383,
+            "read_when": "nformat() for numbers, sformat() for surrounding text."
+          },
+          {
+            "id": "cell-remarks",
+            "title": "Cell remarks",
+            "start": 384,
+            "end": 390
+          },
+          {
+            "id": "cell-results",
+            "title": "Cell results",
+            "start": 391,
+            "end": 409
+          },
+          {
+            "id": "clear",
+            "title": "collect style clear",
+            "start": 410,
+            "end": 448
+          },
+          {
+            "id": "column",
+            "title": "collect style column",
+            "start": 449,
+            "end": 683
+          },
+          {
+            "id": "cons",
+            "title": "collect style cons",
+            "start": 684,
+            "end": 767
+          },
+          {
+            "id": "header",
+            "title": "collect style header",
+            "start": 768,
+            "end": 945
+          },
+          {
+            "id": "html",
+            "title": "collect style html",
+            "start": 946,
+            "end": 1027
+          },
+          {
+            "id": "notes",
+            "title": "collect style notes",
+            "start": 1028,
+            "end": 1220
+          },
+          {
+            "id": "putdocx",
+            "title": "collect style putdocx",
+            "start": 1221,
+            "end": 1351
+          },
+          {
+            "id": "putpdf",
+            "title": "collect style putpdf",
+            "start": 1352,
+            "end": 1478
+          },
+          {
+            "id": "row-syntax",
+            "title": "Row syntax",
+            "start": 1479,
+            "end": 1549
+          },
+          {
+            "id": "row-main",
+            "title": "Row main",
+            "start": 1550,
+            "end": 1583
+          },
+          {
+            "id": "row-split",
+            "title": "Row split",
+            "start": 1584,
+            "end": 1608
+          },
+          {
+            "id": "row-stack",
+            "title": "Row stack",
+            "start": 1609,
+            "end": 1638
+          },
+          {
+            "id": "row-examples",
+            "title": "Row examples",
+            "start": 1639,
+            "end": 1829
+          },
+          {
+            "id": "row-results",
+            "title": "Row results",
+            "start": 1830,
+            "end": 1847
+          },
+          {
+            "id": "save",
+            "title": "collect style save",
+            "start": 1848,
+            "end": 1913
+          },
+          {
+            "id": "showbase",
+            "title": "collect style showbase",
+            "start": 1914,
+            "end": 2066
+          },
+          {
+            "id": "showempty",
+            "title": "collect style showempty",
+            "start": 2067,
+            "end": 2200
+          },
+          {
+            "id": "showomit",
+            "title": "collect style showomit",
+            "start": 2201,
+            "end": 2258
+          },
+          {
+            "id": "table",
+            "title": "collect style table",
+            "start": 2259,
+            "end": 2424
+          },
+          {
+            "id": "tex",
+            "title": "collect style tex",
+            "start": 2425,
+            "end": 2503
+          },
+          {
+            "id": "title",
+            "title": "collect style title",
+            "start": 2504,
+            "end": 2692
+          },
+          {
+            "id": "use",
+            "title": "collect style use",
+            "start": 2693,
+            "end": 2855
+          }
+        ],
+        "required_sections": [],
+        "required_sections_by_selection": {
+          "cell-syntax": [
+            "cell-main"
+          ],
+          "cell-main": [
+            "cell-syntax"
+          ],
+          "cell-borders-fonts": [
+            "cell-syntax",
+            "cell-main"
+          ],
+          "cell-shading-alignment": [
+            "cell-syntax",
+            "cell-main"
+          ],
+          "cell-formats": [
+            "cell-syntax",
+            "cell-main"
+          ],
+          "cell-remarks": [
+            "cell-syntax",
+            "cell-main"
+          ],
+          "cell-results": [
+            "cell-syntax",
+            "cell-main"
+          ],
+          "row-syntax": [
+            "row-main"
+          ],
+          "row-main": [
+            "row-syntax"
+          ],
+          "row-split": [
+            "row-syntax",
+            "row-main"
+          ],
+          "row-stack": [
+            "row-syntax",
+            "row-main"
+          ],
+          "row-examples": [
+            "row-syntax",
+            "row-main",
+            "row-split",
+            "row-stack"
+          ],
+          "row-results": [
+            "row-syntax",
+            "row-main"
+          ],
+          "autolevels": [],
+          "clear": [],
+          "column": [],
+          "cons": [],
+          "header": [],
+          "html": [],
+          "notes": [],
+          "putdocx": [],
+          "putpdf": [],
+          "save": [],
+          "showbase": [],
+          "showempty": [],
+          "showomit": [],
+          "table": [],
+          "tex": [],
+          "title": [],
+          "use": []
+        },
+        "section_groups": {
+          "cell": [
+            "cell-syntax",
+            "cell-main",
+            "cell-borders-fonts",
+            "cell-shading-alignment",
+            "cell-formats",
+            "cell-remarks",
+            "cell-results"
+          ],
+          "row": [
+            "row-syntax",
+            "row-main",
+            "row-split",
+            "row-stack",
+            "row-examples",
+            "row-results"
+          ]
+        }
+      },
       "content_sha256": "cfe2573557fc4a2f6315c297d1e1fb267d909d9ad11d73b1aa3857156d671400",
       "sections": [
         {
@@ -230,6 +1871,464 @@
     {
       "command": "dtable",
       "content_file": "expanded_command_guides/dtable.txt",
+      "detail": {
+        "sections": [
+          {
+            "id": "command",
+            "title": "Command",
+            "start": 1,
+            "end": 88
+          },
+          {
+            "id": "layout-syntax",
+            "title": "Layout syntax",
+            "start": 89,
+            "end": 112
+          },
+          {
+            "id": "style-syntax",
+            "title": "Style syntax",
+            "start": 113,
+            "end": 128
+          },
+          {
+            "id": "stat-syntax",
+            "title": "Stat syntax",
+            "start": 129,
+            "end": 150
+          },
+          {
+            "id": "export-syntax",
+            "title": "Export syntax",
+            "start": 151,
+            "end": 217
+          },
+          {
+            "id": "qualifiers",
+            "title": "Qualifiers",
+            "start": 218,
+            "end": 222
+          },
+          {
+            "id": "text-specifications",
+            "title": "Text specifications",
+            "start": 223,
+            "end": 261
+          },
+          {
+            "id": "table-options",
+            "title": "Table options",
+            "start": 262,
+            "end": 347
+          },
+          {
+            "id": "survey-sample",
+            "title": "Survey sample",
+            "start": 348,
+            "end": 395
+          },
+          {
+            "id": "continuous-options",
+            "title": "Continuous options",
+            "start": 396,
+            "end": 465
+          },
+          {
+            "id": "factor-options",
+            "title": "Factor options",
+            "start": 466,
+            "end": 514
+          },
+          {
+            "id": "composite-options",
+            "title": "Composite options",
+            "start": 515,
+            "end": 530
+          },
+          {
+            "id": "formats",
+            "title": "Formats",
+            "start": 531,
+            "end": 554
+          },
+          {
+            "id": "titles-notes",
+            "title": "Titles notes",
+            "start": 555,
+            "end": 623
+          },
+          {
+            "id": "export-options",
+            "title": "Export options",
+            "start": 624,
+            "end": 659
+          },
+          {
+            "id": "collection-options",
+            "title": "Collection options",
+            "start": 660,
+            "end": 692
+          },
+          {
+            "id": "introduction",
+            "title": "Remarks contents and Introduction: the DTable collection",
+            "start": 693,
+            "end": 718
+          },
+          {
+            "id": "first_example",
+            "title": "A first example",
+            "start": 719,
+            "end": 799
+          },
+          {
+            "id": "groups",
+            "title": "Describe variables across groups",
+            "start": 800,
+            "end": 865
+          },
+          {
+            "id": "survey",
+            "title": "Survey data",
+            "start": 866,
+            "end": 940
+          },
+          {
+            "id": "reuse_styles",
+            "title": "Save your style choices for next time",
+            "start": 941,
+            "end": 1017
+          },
+          {
+            "id": "composite_results",
+            "title": "Composite results",
+            "start": 1018,
+            "end": 1086
+          },
+          {
+            "id": "default_style",
+            "title": "The default style",
+            "start": 1087,
+            "end": 1198
+          },
+          {
+            "id": "methods",
+            "title": "Methods and formulas",
+            "start": 1199,
+            "end": 1264
+          },
+          {
+            "id": "appendix",
+            "title": "Appendix",
+            "start": 1265,
+            "end": 1344
+          },
+          {
+            "id": "references",
+            "title": "References and closing material",
+            "start": 1345,
+            "end": 1361
+          }
+        ],
+        "required_sections": [
+          "introduction",
+          "first_example",
+          "default_style",
+          "command",
+          "layout-syntax",
+          "qualifiers",
+          "table-options",
+          "survey-sample"
+        ],
+        "required_sections_by_selection": {
+          "continuous-options": [
+            "introduction",
+            "first_example",
+            "default_style",
+            "command",
+            "layout-syntax",
+            "qualifiers",
+            "table-options",
+            "survey-sample",
+            "stat-syntax"
+          ],
+          "factor-options": [
+            "introduction",
+            "first_example",
+            "default_style",
+            "command",
+            "layout-syntax",
+            "qualifiers",
+            "table-options",
+            "survey-sample",
+            "stat-syntax"
+          ],
+          "composite-options": [
+            "introduction",
+            "first_example",
+            "default_style",
+            "command",
+            "layout-syntax",
+            "qualifiers",
+            "table-options",
+            "survey-sample",
+            "stat-syntax"
+          ],
+          "titles-notes": [
+            "introduction",
+            "first_example",
+            "default_style",
+            "command",
+            "layout-syntax",
+            "qualifiers",
+            "table-options",
+            "survey-sample",
+            "style-syntax",
+            "text-specifications"
+          ],
+          "export-options": [
+            "introduction",
+            "first_example",
+            "default_style",
+            "command",
+            "layout-syntax",
+            "qualifiers",
+            "table-options",
+            "survey-sample",
+            "export-syntax"
+          ],
+          "introduction": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "first_example": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "groups": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "survey": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "reuse_styles": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "composite_results": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "default_style": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "methods": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "appendix": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ],
+          "references": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example",
+            "default_style"
+          ]
+        },
+        "section_groups": {
+          "reference": [
+            "command",
+            "layout-syntax",
+            "style-syntax",
+            "stat-syntax",
+            "export-syntax",
+            "qualifiers",
+            "text-specifications",
+            "table-options",
+            "survey-sample",
+            "continuous-options",
+            "factor-options",
+            "composite-options",
+            "formats",
+            "titles-notes",
+            "export-options",
+            "collection-options"
+          ]
+        }
+      },
       "content_sha256": "b5073781b61515cd64f941590551a3e62bf6b778b41a1f0d1fe3424f3a1b6c23",
       "sections": [
         {
@@ -387,6 +2486,293 @@
     {
       "command": "etable",
       "content_file": "expanded_command_guides/etable.txt",
+      "detail": {
+        "sections": [
+          {
+            "id": "command",
+            "title": "Command",
+            "start": 1,
+            "end": 85
+          },
+          {
+            "id": "stat-syntax",
+            "title": "Stat syntax",
+            "start": 86,
+            "end": 105
+          },
+          {
+            "id": "style-syntax",
+            "title": "Style syntax",
+            "start": 106,
+            "end": 139
+          },
+          {
+            "id": "export-syntax",
+            "title": "Export syntax",
+            "start": 140,
+            "end": 207
+          },
+          {
+            "id": "text-specifications",
+            "title": "Text specifications",
+            "start": 208,
+            "end": 246
+          },
+          {
+            "id": "table-options",
+            "title": "Table options",
+            "start": 247,
+            "end": 278
+          },
+          {
+            "id": "coefficient-options",
+            "title": "Coefficient options",
+            "start": 279,
+            "end": 345,
+            "read_when": "cstat() for coefficients and SEs. See model-options for N."
+          },
+          {
+            "id": "model-options",
+            "title": "Model options",
+            "start": 346,
+            "end": 405,
+            "read_when": "mstat() for N and fit statistics."
+          },
+          {
+            "id": "equation-options",
+            "title": "Equation options",
+            "start": 406,
+            "end": 415
+          },
+          {
+            "id": "star-options",
+            "title": "Star options",
+            "start": 416,
+            "end": 445
+          },
+          {
+            "id": "titles-notes",
+            "title": "Titles notes",
+            "start": 446,
+            "end": 514
+          },
+          {
+            "id": "export-options",
+            "title": "Export options",
+            "start": 515,
+            "end": 552
+          },
+          {
+            "id": "collection-options",
+            "title": "Collection options",
+            "start": 553,
+            "end": 580
+          },
+          {
+            "id": "introduction",
+            "title": "Remarks contents and Introduction: the ETable collection",
+            "start": 581,
+            "end": 601
+          },
+          {
+            "id": "first_example",
+            "title": "A first example",
+            "start": 602,
+            "end": 690
+          },
+          {
+            "id": "comparing_models",
+            "title": "Table comparing regression results",
+            "start": 691,
+            "end": 783
+          },
+          {
+            "id": "multiple_equations",
+            "title": "Multiple-equation models",
+            "start": 784,
+            "end": 851
+          },
+          {
+            "id": "appendix",
+            "title": "Appendix",
+            "start": 852,
+            "end": 931
+          },
+          {
+            "id": "references",
+            "title": "References and closing material",
+            "start": 932,
+            "end": 946
+          }
+        ],
+        "required_sections": [
+          "introduction",
+          "first_example",
+          "command",
+          "table-options"
+        ],
+        "required_sections_by_selection": {
+          "coefficient-options": [
+            "introduction",
+            "first_example",
+            "command",
+            "table-options",
+            "stat-syntax",
+            "style-syntax",
+            "text-specifications"
+          ],
+          "model-options": [
+            "introduction",
+            "first_example",
+            "command",
+            "table-options",
+            "stat-syntax",
+            "style-syntax",
+            "text-specifications"
+          ],
+          "star-options": [
+            "introduction",
+            "first_example",
+            "command",
+            "table-options",
+            "style-syntax"
+          ],
+          "titles-notes": [
+            "introduction",
+            "first_example",
+            "command",
+            "table-options",
+            "style-syntax",
+            "text-specifications"
+          ],
+          "export-options": [
+            "introduction",
+            "first_example",
+            "command",
+            "table-options",
+            "export-syntax"
+          ],
+          "introduction": [
+            "command",
+            "stat-syntax",
+            "style-syntax",
+            "export-syntax",
+            "text-specifications",
+            "table-options",
+            "coefficient-options",
+            "model-options",
+            "equation-options",
+            "star-options",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example"
+          ],
+          "first_example": [
+            "command",
+            "stat-syntax",
+            "style-syntax",
+            "export-syntax",
+            "text-specifications",
+            "table-options",
+            "coefficient-options",
+            "model-options",
+            "equation-options",
+            "star-options",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example"
+          ],
+          "comparing_models": [
+            "command",
+            "stat-syntax",
+            "style-syntax",
+            "export-syntax",
+            "text-specifications",
+            "table-options",
+            "coefficient-options",
+            "model-options",
+            "equation-options",
+            "star-options",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example"
+          ],
+          "multiple_equations": [
+            "command",
+            "stat-syntax",
+            "style-syntax",
+            "export-syntax",
+            "text-specifications",
+            "table-options",
+            "coefficient-options",
+            "model-options",
+            "equation-options",
+            "star-options",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example"
+          ],
+          "appendix": [
+            "command",
+            "stat-syntax",
+            "style-syntax",
+            "export-syntax",
+            "text-specifications",
+            "table-options",
+            "coefficient-options",
+            "model-options",
+            "equation-options",
+            "star-options",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example"
+          ],
+          "references": [
+            "command",
+            "stat-syntax",
+            "style-syntax",
+            "export-syntax",
+            "text-specifications",
+            "table-options",
+            "coefficient-options",
+            "model-options",
+            "equation-options",
+            "star-options",
+            "titles-notes",
+            "export-options",
+            "collection-options",
+            "introduction",
+            "first_example"
+          ]
+        },
+        "section_groups": {
+          "reference": [
+            "command",
+            "stat-syntax",
+            "style-syntax",
+            "export-syntax",
+            "text-specifications",
+            "table-options",
+            "coefficient-options",
+            "model-options",
+            "equation-options",
+            "star-options",
+            "titles-notes",
+            "export-options",
+            "collection-options"
+          ]
+        }
+      },
       "content_sha256": "fab0953effcae9313bc278786cd2df7b4ea24d3d5749be18475768441f560a86",
       "sections": [
         {
@@ -1479,6 +3865,374 @@
     {
       "command": "putexcel",
       "content_file": "expanded_command_guides/putexcel.txt",
+      "detail": {
+        "sections": [
+          {
+            "id": "command",
+            "title": "Command",
+            "start": 1,
+            "end": 97
+          },
+          {
+            "id": "workbook-syntax",
+            "title": "Workbook syntax",
+            "start": 98,
+            "end": 113
+          },
+          {
+            "id": "write-syntax",
+            "title": "Write syntax",
+            "start": 114,
+            "end": 133
+          },
+          {
+            "id": "format-syntax",
+            "title": "Format syntax",
+            "start": 134,
+            "end": 162
+          },
+          {
+            "id": "collection-syntax",
+            "title": "Collection syntax",
+            "start": 163,
+            "end": 170
+          },
+          {
+            "id": "output-types",
+            "title": "Output types",
+            "start": 171,
+            "end": 223
+          },
+          {
+            "id": "workbook-options",
+            "title": "Workbook options",
+            "start": 224,
+            "end": 236,
+            "read_when": "File mode and sheet(). For layout see sheet-settings."
+          },
+          {
+            "id": "sheet-settings",
+            "title": "Sheet settings",
+            "start": 237,
+            "end": 248
+          },
+          {
+            "id": "write-options",
+            "title": "Write options",
+            "start": 249,
+            "end": 283,
+            "read_when": "Use overwritefmt to clear existing cell formats."
+          },
+          {
+            "id": "number-options",
+            "title": "Number options",
+            "start": 284,
+            "end": 309,
+            "read_when": "Use nformat() for precision. Codes in appendix."
+          },
+          {
+            "id": "alignment-font",
+            "title": "Alignment font",
+            "start": 310,
+            "end": 378
+          },
+          {
+            "id": "border-fill",
+            "title": "Border fill",
+            "start": 379,
+            "end": 416
+          },
+          {
+            "id": "collection-options",
+            "title": "Options for exporting a collection",
+            "start": 417,
+            "end": 424
+          },
+          {
+            "id": "introduction_and_workbook",
+            "title": "Remarks contents, Introduction, and Example 1: Setting the workbook and sheet",
+            "start": 425,
+            "end": 458
+          },
+          {
+            "id": "expressions_formatting",
+            "title": "Writing expressions and formatting cells",
+            "start": 459,
+            "end": 553
+          },
+          {
+            "id": "summary_statistics",
+            "title": "Exporting summary statistics to Excel",
+            "start": 554,
+            "end": 637
+          },
+          {
+            "id": "estimation_results",
+            "title": "Exporting estimation results",
+            "start": 638,
+            "end": 696
+          },
+          {
+            "id": "collection_table",
+            "title": "Exporting a table from a collection",
+            "start": 697,
+            "end": 859
+          },
+          {
+            "id": "graphs_images",
+            "title": "Exporting graphs and other images",
+            "start": 860,
+            "end": 913
+          },
+          {
+            "id": "appendix",
+            "title": "Appendix",
+            "start": 914,
+            "end": 1072
+          },
+          {
+            "id": "stored_results",
+            "title": "Stored results",
+            "start": 1073,
+            "end": 1080
+          },
+          {
+            "id": "references",
+            "title": "References and closing material",
+            "start": 1081,
+            "end": 1107
+          }
+        ],
+        "required_sections": [
+          "introduction_and_workbook",
+          "stored_results",
+          "command",
+          "workbook-syntax",
+          "workbook-options"
+        ],
+        "required_sections_by_selection": {
+          "write-options": [
+            "introduction_and_workbook",
+            "stored_results",
+            "command",
+            "workbook-syntax",
+            "workbook-options",
+            "write-syntax",
+            "output-types"
+          ],
+          "number-options": [
+            "introduction_and_workbook",
+            "stored_results",
+            "command",
+            "workbook-syntax",
+            "workbook-options",
+            "format-syntax"
+          ],
+          "alignment-font": [
+            "introduction_and_workbook",
+            "stored_results",
+            "command",
+            "workbook-syntax",
+            "workbook-options",
+            "format-syntax"
+          ],
+          "border-fill": [
+            "introduction_and_workbook",
+            "stored_results",
+            "command",
+            "workbook-syntax",
+            "workbook-options",
+            "format-syntax"
+          ],
+          "introduction_and_workbook": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "expressions_formatting": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "summary_statistics": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "estimation_results": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "collection_table": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "graphs_images": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "appendix": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "stored_results": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "references": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options",
+            "introduction_and_workbook",
+            "expressions_formatting",
+            "stored_results"
+          ],
+          "collection-options": [
+            "introduction_and_workbook",
+            "stored_results",
+            "command",
+            "workbook-syntax",
+            "workbook-options",
+            "collection-syntax"
+          ]
+        },
+        "section_groups": {
+          "reference": [
+            "command",
+            "workbook-syntax",
+            "write-syntax",
+            "format-syntax",
+            "collection-syntax",
+            "output-types",
+            "workbook-options",
+            "sheet-settings",
+            "write-options",
+            "number-options",
+            "alignment-font",
+            "border-fill",
+            "collection-options"
+          ]
+        }
+      },
       "content_sha256": "a8e3c542c87745ed9d6d2fce860b582f63dfb79a1a7087ef96219e1d05d2d337",
       "sections": [
         {
@@ -2010,6 +4764,180 @@
     {
       "command": "table",
       "content_file": "expanded_command_guides/table.txt",
+      "detail": {
+        "sections": [
+          {
+            "id": "command",
+            "title": "Command",
+            "start": 1,
+            "end": 110
+          },
+          {
+            "id": "layout-options",
+            "title": "Layout options",
+            "start": 111,
+            "end": 120
+          },
+          {
+            "id": "statistic-options",
+            "title": "Statistic options",
+            "start": 121,
+            "end": 197
+          },
+          {
+            "id": "command-options",
+            "title": "Command options",
+            "start": 198,
+            "end": 236
+          },
+          {
+            "id": "format-options",
+            "title": "Format options",
+            "start": 237,
+            "end": 268
+          },
+          {
+            "id": "stars",
+            "title": "Stars",
+            "start": 269,
+            "end": 308
+          },
+          {
+            "id": "collection-options",
+            "title": "Collection options",
+            "start": 309,
+            "end": 347
+          },
+          {
+            "id": "introduction",
+            "title": "Remarks contents and Introduction",
+            "start": 348,
+            "end": 387
+          },
+          {
+            "id": "layout",
+            "title": "Specifying the table layout",
+            "start": 388,
+            "end": 490
+          },
+          {
+            "id": "advanced_customization",
+            "title": "Advanced table customization",
+            "start": 491,
+            "end": 505
+          },
+          {
+            "id": "stored_results",
+            "title": "Stored results",
+            "start": 506,
+            "end": 512
+          },
+          {
+            "id": "methods",
+            "title": "Methods and formulas",
+            "start": 513,
+            "end": 723
+          },
+          {
+            "id": "references",
+            "title": "References and closing material",
+            "start": 724,
+            "end": 735
+          }
+        ],
+        "required_sections": [
+          "introduction",
+          "layout",
+          "stored_results",
+          "command",
+          "layout-options"
+        ],
+        "required_sections_by_selection": {
+          "introduction": [
+            "command",
+            "layout-options",
+            "statistic-options",
+            "command-options",
+            "format-options",
+            "stars",
+            "collection-options",
+            "introduction",
+            "layout",
+            "stored_results"
+          ],
+          "layout": [
+            "command",
+            "layout-options",
+            "statistic-options",
+            "command-options",
+            "format-options",
+            "stars",
+            "collection-options",
+            "introduction",
+            "layout",
+            "stored_results"
+          ],
+          "advanced_customization": [
+            "command",
+            "layout-options",
+            "statistic-options",
+            "command-options",
+            "format-options",
+            "stars",
+            "collection-options",
+            "introduction",
+            "layout",
+            "stored_results"
+          ],
+          "stored_results": [
+            "command",
+            "layout-options",
+            "statistic-options",
+            "command-options",
+            "format-options",
+            "stars",
+            "collection-options",
+            "introduction",
+            "layout",
+            "stored_results"
+          ],
+          "methods": [
+            "command",
+            "layout-options",
+            "statistic-options",
+            "command-options",
+            "format-options",
+            "stars",
+            "collection-options",
+            "introduction",
+            "layout",
+            "stored_results"
+          ],
+          "references": [
+            "command",
+            "layout-options",
+            "statistic-options",
+            "command-options",
+            "format-options",
+            "stars",
+            "collection-options",
+            "introduction",
+            "layout",
+            "stored_results"
+          ]
+        },
+        "section_groups": {
+          "reference": [
+            "command",
+            "layout-options",
+            "statistic-options",
+            "command-options",
+            "format-options",
+            "stars",
+            "collection-options"
+          ]
+        }
+      },
       "content_sha256": "a86a4405ad3e33d239a76e26a42d0bda7edc92ad31177aa2a9d5f86de2d8727e",
       "sections": [
         {
@@ -2065,6 +4993,106 @@
     {
       "command": "tabulate",
       "content_file": "expanded_command_guides/tabulate.txt",
+      "detail": {
+        "sections": [
+          {
+            "id": "oneway-syntax",
+            "title": "Oneway syntax",
+            "start": 1,
+            "end": 80
+          },
+          {
+            "id": "oneway-options",
+            "title": "Oneway options",
+            "start": 81,
+            "end": 118
+          },
+          {
+            "id": "oneway-examples",
+            "title": "Oneway examples",
+            "start": 119,
+            "end": 366
+          },
+          {
+            "id": "oneway-results",
+            "title": "Oneway results",
+            "start": 367,
+            "end": 395
+          },
+          {
+            "id": "twoway-syntax",
+            "title": "Twoway syntax",
+            "start": 396,
+            "end": 509
+          },
+          {
+            "id": "twoway-options",
+            "title": "Twoway options",
+            "start": 510,
+            "end": 590
+          },
+          {
+            "id": "twoway-examples",
+            "title": "Twoway examples",
+            "start": 591,
+            "end": 1025
+          },
+          {
+            "id": "twoway-results",
+            "title": "Twoway results",
+            "start": 1026,
+            "end": 1040
+          },
+          {
+            "id": "twoway-methods",
+            "title": "Twoway methods",
+            "start": 1041,
+            "end": 1190
+          }
+        ],
+        "required_sections": [],
+        "required_sections_by_selection": {
+          "oneway-options": [
+            "oneway-syntax"
+          ],
+          "oneway-examples": [
+            "oneway-syntax",
+            "oneway-options"
+          ],
+          "oneway-results": [
+            "oneway-syntax"
+          ],
+          "twoway-options": [
+            "twoway-syntax"
+          ],
+          "twoway-examples": [
+            "twoway-syntax",
+            "twoway-options"
+          ],
+          "twoway-results": [
+            "twoway-syntax"
+          ],
+          "twoway-methods": [
+            "twoway-syntax",
+            "twoway-options"
+          ]
+        },
+        "section_groups": {
+          "oneway": [
+            "oneway-syntax",
+            "oneway-options",
+            "oneway-examples",
+            "oneway-results"
+          ],
+          "twoway": [
+            "twoway-syntax",
+            "twoway-options",
+            "twoway-examples",
+            "twoway-results",
+            "twoway-methods"
+          ]
+        }
+      },
       "content_sha256": "e1e8f2703b2d24fb93224ed67de11ffd137e6056c2df54a365fe197d62221747",
       "sections": [
         {

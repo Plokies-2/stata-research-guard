@@ -5,6 +5,37 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { analyzeArtifacts, formatArtifacts } = require("../scripts/stata-artifacts.cjs");
 
+test("read the workbook's decimals, percent scale and raw values across sheets", t => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const { execFileSync, spawnSync } = require("node:child_process");
+  if (spawnSync("pwsh", ["-Version"]).error?.code === "ENOENT") return t.skip("PowerShell 7 unavailable");
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "sheet-check-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const files = {
+    "styles.xml": '<styleSheet><numFmts><numFmt numFmtId="165" formatCode="0.0000"/></numFmts>' +
+      '<cellXfs><xf numFmtId="1"/><xf numFmtId="165"/><xf numFmtId="9"/></cellXfs></styleSheet>',
+    "workbook.xml": '<workbook xmlns:r="urn:r"><sheets><sheet name="First" r:id="a"/><sheet name="Next" r:id="b"/></sheets></workbook>',
+    "_rels/workbook.xml.rels": '<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="b" Target="/xl/worksheets/sheet2.xml"/></Relationships>',
+    "worksheets/sheet1.xml": '<worksheet><sheetData><row><c r="A1"><v>-0.2</v></c><c r="B1"><v>0.8</v></c>' +
+      '<c r="C1"><v>1</v></c><c r="D1"><v>0</v></c><c r="E1" t="s"><v>4</v></c></row></sheetData></worksheet>',
+    "worksheets/sheet2.xml": '<worksheet><sheetData><row><c r="A1" s="1"><v>0.002</v></c>' +
+      '<c r="B1" s="2"><v>0.01</v></c><c r="C1" s="2"><v>0.0002</v></c></row></sheetData></worksheet>',
+  };
+  for (const [file, xml] of Object.entries(files)) {
+    const dst = path.join(cwd, "book/xl", file);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.writeFileSync(dst, xml);
+  }
+  const shell = (cmd) => execFileSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", cmd], { cwd, encoding: "utf8" });
+  shell("Add-Type -AssemblyName System.IO.Compression.FileSystem; " +
+    "[IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path book).Path, (Join-Path $pwd 'report.xlsx'))");
+  const rows = require("../scripts/stata-excel.cjs").inspect(path.join(cwd, "report.xlsx"));
+  assert.deepEqual(rows.map(r => [r.Sheet, r.Checked, r.RoundedToZeroOrOne, r.Examples]),
+    [["First", 4, 2, "A1, B1"], ["Next", 3, 1, "C1"]]);
+});
+
 const project = path.resolve("example project");
 const caller = [
   "global base " + '"`c(pwd)\'"',

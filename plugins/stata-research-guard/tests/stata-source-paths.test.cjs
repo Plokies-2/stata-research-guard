@@ -24,7 +24,8 @@ test("refuses outside paths, traversal and process commands even on lines with a
     'use "D:/paperwork/input.dta"', 'use "D:/paper/../private.dta"', 'use "D:/paper/.. /private.dta"',
     'copy "D:/Paper/input" "C:/external/out"', 'global root C:/outside', 'cd "~/outside"',
     'use "//server/other/a.dta"', 'cd ../outside', 'quietly shell echo test', 'capture ! echo test',
-    'python:', 'cd "D:/Paper"; shell echo test', 'use "D:/Paper/$other"',
+    'cd "D:/Paper"; shell echo test', 'use "D:/Paper/$other"',
+    'outsheet x using "C:/outside/a.csv"', 'outfile x using "C:/outside/a.raw"', 'postfile h x using "C:/outside/a"',
   ]) assert.throws(() => run(source), /External path or process command/, source);
   for (const tooBroad of ["C:/", "/", ".", "../a", "D:/proj/../outside", "//server"]) {
     assert.throws(() => normalizeRootAlias(tooBroad));
@@ -39,6 +40,7 @@ test("keeps merge cardinalities, time-series operators, and colon syntax verbati
     'regress y L1.x F2.x D.x',
     'do command.do L1.x c:x',
     'local title "A: label"',
+    'local cardinality "m:1"',
   ].join("\n");
   for (const aliases of [[], ["D:/Paper"]]) {
     const result = run(source, aliases);
@@ -47,11 +49,111 @@ test("keeps merge cardinalities, time-series operators, and colon syntax verbati
   }
 });
 
+test("keeps binscatter patterns and texdoc messages verbatim by their argument roles", () => {
+  const source = [
+    "if regexm(`\"`savegraph'\"',\"\\.[a-zA-Z0-9]+$\") confirm new file `\"`savegraph'\"'",
+    'if 1 & !inlist("line", "linear", "quadratic") {',
+    '    di as text "Continuing"',
+    '}',
+    "if `message' di _n as txt \"\\TeXdoc_OOM\"",
+    String.raw`quietly display ustrregexrf("sample", "\p{L}+(,|;)", "x")`,
+    String.raw`local changed = regexr(substr("a,b", 1, 2), "\b", "z")`,
+    String.raw`local matches = ustrregexm("abc", "\p{L}+")`,
+    String.raw`local wide_matches = regexmatch("abc", "\d+")`,
+  ].join("\n");
+  assert.equal(run(source).buffer.toString(), source);
+  assert.deepEqual(run(source).rewrites, []);
+});
+
+test("keeps paths and escapes used as text in displays, labels, and macro replacements", () => {
+  const source = [
+    'esttab, varlabels( ///',
+    String.raw`    contribution "\% Contribution" ///`,
+    '    level "/level")',
+    "display as error `group_id' as error \"/\"`e(N_clust)'",
+    'capture noisily display "D:/Paper" "../raw" "/outside/data"',
+    String.raw`di "\% label" "\\server\share\f.dta"`,
+    String.raw`label define groups 1 "\Control" 2 "/Treated"`,
+    String.raw`label variable x "\delta"`,
+    String.raw`lab var x "/absolute-looking label"`,
+    String.raw`local output_name: subinstr local output_name "\" "/", all`,
+    "matrix data = (`=subinstr(\"`rows'\",\" \",\"\\\",.)' \\ .)",
+  ].join("\n");
+  for (const aliases of [[], ["D:/Paper"]]) {
+    const result = run(source, aliases);
+    assert.equal(result.buffer.toString(), source);
+    assert.deepEqual(result.rewrites, []);
+  }
+});
+
+test("keeps graph labels, LaTeX table options and file write content verbatim", () => {
+  const source = [
+    "twoway scatter y x, legend(label(1 \"B`=ustrunescape(\"ᴀ\")'/outside\"))",
+    String.raw`esttab using "x.tex", mgroups(A, prefix(\multicolumn{@span}{c}{) suffix(}) span erepeat(\cmidrule(lr){@span}))`,
+    String.raw`file write ofile "\begin{tabular}{l c c c}" _n`,
+    String.raw`twoway scatter y x, title(saving(/display-only))`,
+  ].join("\n");
+  const result = run(source);
+  assert.equal(result.buffer.toString(), source);
+  assert.deepEqual(result.rewrites, []);
+});
+
+test("checks file arguments next to harmless strings, including inside a display expression", () => {
+  for (const source of [
+    String.raw`if regexm(name, "\.[a-z]+$") confirm new file "C:/outside/a.dta"`,
+    String.raw`if regexm(name, "\.[a-z]+$") confirm new file C:/outside/a.dta`,
+    String.raw`if regexm(name, "\d+") use "/outside/a.dta"`,
+    'display "/output"; use "/outside/a.dta"',
+    'display fileexists("/outside/a.dta")',
+    'display regexm(fileread("/outside/a.dta"), "a")',
+    'esttab using "/outside/result.tex", varlabels(x "/label")',
+    'log using "/outside/run.log"', 'graph export "/outside/exhibit.png"',
+    'file open handle using "/outside/result.txt", write', 'if 1 shell echo test',
+    'display "message"; winexec echo test', 'if (1) ! echo test',
+    'capture javacall Example method',
+  ]) assert.throws(() => run(source), /External path or process command/, source);
+  const mixed = String.raw`if regexm(name, "\.[a-z]+$") confirm new file "D:/Paper/out.dta"`;
+  const result = run(mixed);
+  assert.equal(result.buffer.toString(), mixed.replace("D:/Paper", target));
+  assert.equal(result.rewrites.length, 1);
+});
+
+test("checks positional, using and saving filenames, including across continuations", () => {
+  for (const source of [
+    'use x if inlist(group, 1, 2) using "/outside/input.dta"',
+    'saveold "/outside/input.dta"', 'append using "input.dta" "/outside/other.dta"',
+    'joinby id using "/outside/input.dta"', 'import delimited using "/outside/input.csv"',
+    'export excel x using "/outside/result.xlsx"', 'outreg2 using "/outside/result.tex"',
+    'estout using "/outside/result.tex"', 'texsave using "/outside/result.tex"',
+    'putexcel using "/outside/result.xlsx"', 'putexcel set "/outside/result.xlsx"',
+    'graph save plot "/outside/result.gph"', 'graph use "/outside/result.gph"',
+    'cmdlog using "/outside/run.txt"', 'do "/outside/model.do"', 'run "/outside/model.do"',
+    'include "/outside/model.do"', 'mkdir "/outside/output"', 'rmdir "/outside/output"',
+    'estimates save "/outside/result.ster"', 'estimates use "/outside/result.ster"',
+    'infile x using "/outside/input.raw"', 'insheet using "/outside/input.csv"',
+    'twoway scatter y x, saving("/outside/result.gph", replace)',
+    'twoway scatter y x, title("/label") ///\n  saving(///\n    "/outside/result.gph", replace)',
+    'merge m:1 id using ///\n  "/outside/input.dta"',
+    "local input=\"/outside/input.dta\"\nuse \"`input'\"",
+    'global dir "relative"\nuse "$dir/../outside.dta"',
+    "local file \"../outside.dta\"\nuse \"`file'\"",
+    'cd ".."',
+  ]) assert.throws(() => run(source), /External path or process command/, source);
+  const source = 'twoway scatter y x, title("D:/Paper") ///\n  saving("D:/Paper/out.gph", replace)';
+  const result = run(source);
+  assert.equal(result.buffer.toString(), source.replace("D:/Paper/out.gph", target + "/out.gph"));
+  assert.deepEqual(result.rewrites.map(({ line, from }) => [line, from]), [[2, "D:/Paper/out.gph"]]);
+});
+
 test("still refuses absolute paths and external processes alongside Stata colon syntax", () => {
   for (const source of [
-    'use C:/x', String.raw`use C:\x`, 'display "C:/x"', String.raw`display "C:\x"`,
-    'display "/outside/data"', 'merge m:1 id using "C:/x"', String.raw`merge m:1 id using C:\x`,
+    'use C:/x', String.raw`use C:\x`, 'save "C:/x"', String.raw`save "C:\x"`,
+    'use "/outside/data"', 'merge m:1 id using "C:/x"', String.raw`merge m:1 id using C:\x`,
     'global inputs "C:/x"', 'use C:/x, clear',
+    'import delimited "/outside/data.csv"', String.raw`copy "sample.dta" "\\server\share\f.dta"`,
+    String.raw`erase "C:\data"`, 'export delimited "../raw"',
+    'cd "/"', 'cd "\\"', String.raw`use "\% input.dta"`,
+    'global root "/"', String.raw`copy "\% label" "/outside/file"`,
     'shell echo test', '! echo test', 'python:', 'merge m:1 id using inputs.dta; shell echo test',
   ]) {
     assert.throws(() => run(source, []), /External path or process command in master\.do:1/, source);

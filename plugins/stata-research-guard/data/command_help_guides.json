@@ -331,7 +331,7 @@
         }
       ],
       "content_file": "command_help_guides/levelsof.txt",
-      "content_sha256": "29065ce53fa1dba764ece589df9b27dd0a6424d71a1604459b00ed412463b05e",
+      "content_sha256": "c067a48f293d26acfc51683f3728a04fcee5640deb4aa9527cb3400c7aced78b",
       "content_format": "plain_text",
       "renderer": "Stata translate with translator(smcl2txt)",
       "renderer_options": "replace header(off) logo(off) cmdnumber(off) lmargin(0) linesize(255) pagelines(0)",
@@ -414,7 +414,7 @@
         }
       ],
       "content_file": "command_help_guides/coefplot.txt",
-      "content_sha256": "a680ae5563c0df924184d7864c641b9180747526efbc44cb4e1764c86930a8e2",
+      "content_sha256": "6d3d95032c4fc45759f0193d4fc18353b3f5485852d494ea59c17b79a10e78db",
       "content_format": "plain_text",
       "renderer": "Stata translate with translator(smcl2txt)",
       "renderer_options": "replace header(off) logo(off) cmdnumber(off) lmargin(0) linesize(255) pagelines(0)",
@@ -2706,7 +2706,7 @@
         }
       ],
       "content_file": "command_help_guides/ritest.txt",
-      "content_sha256": "c5385c2ccc7bfe754061a2285b2d6670725fa0fdb87513ca075a5781fb4d9d9f",
+      "content_sha256": "3f359feeff9874ad01e53e02d875796f7a308a9fd440782f57028e5bd6a34a81",
       "content_format": "plain_text",
       "renderer": "Stata translate with translator(smcl2txt)",
       "renderer_options": "replace header(off) logo(off) cmdnumber(off) lmargin(0) linesize(255) pagelines(0)",
@@ -2942,7 +2942,7 @@
         }
       ],
       "content_file": "command_help_guides/tabstat.txt",
-      "content_sha256": "569cd579d03c6a3dac656131c240af34833b8956477033b366563db8208ac7c5",
+      "content_sha256": "6599a5ee347081b40f345f51ddd4f9322c31b467635ca08879c438d2b08be2ba",
       "content_format": "plain_text",
       "renderer": "Stata translate with translator(smcl2txt)",
       "renderer_options": "replace header(off) logo(off) cmdnumber(off) lmargin(0) linesize(255) pagelines(0)",

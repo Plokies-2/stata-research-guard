@@ -7,7 +7,7 @@ const path = require("node:path");
 const childProcess = require("node:child_process");
 const { EventEmitter } = require("node:events");
 const test = require("node:test");
-const { lookupLiveStataHelp, expandHelpIncludes, runStataBatch } = require("../mcp/live-help.cjs");
+const { lookupLiveStataHelp, expandHelpIncludes, smclForText, runStataBatch } = require("../mcp/live-help.cjs");
 
 function workspace(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "guard-live-help-test-"));
@@ -25,6 +25,18 @@ test("help expansion retains repeated fragments, aliases, and Windows-1252 sourc
   assert.equal(result.content, "Before\nOriginal fragment\nBetween\nOriginal fragment\ncafé\nAfter");
   assert.deepEqual(result.unresolved, []);
   assert.equal(result.sourceFiles.length, 3);
+});
+
+test("inclusive bounds survive text rendering without changing the original SMCL or source hash", (t) => {
+  const directory = workspace(t);
+  const root = path.join(directory, "topic.sthlp");
+  const source = "a {ul:<} x {ul:<} b, z {ul:>} . and n {ul:<} y < n + 1; {ul:word} x > y";
+  fs.writeFileSync(root, "INCLUDE help limits");
+  fs.writeFileSync(path.join(directory, "limits.ihlp"), source);
+  const expanded = expandHelpIncludes(root);
+  assert.equal(smclForText(expanded.content), "a <= x <= b, z >= . and n <= y < n + 1; {ul:word} x > y");
+  assert.equal(expanded.content, source);
+  assert.equal(expanded.sourceFiles[1][1], require("node:crypto").createHash("sha256").update(source).digest("hex"));
 });
 
 test("cyclic and missing help references retain the original directive and report it", (t) => {
@@ -83,6 +95,9 @@ test("failed and partial help retries recover; success is cached, refreshed, and
   });
   const source = path.join(directory, "fixture.sthlp");
   fs.writeFileSync(source, "Original help body");
+  const broken = path.join(directory, "broken.sthlp");
+  fs.writeFileSync(broken, "Cannot translate");
+  const translations = [];
   let missing = true;
   let launches = 0;
   let active = 0;
@@ -95,13 +110,28 @@ test("failed and partial help retries recover; success is cached, refreshed, and
     const child = new EventEmitter();
     child.kill = () => { setImmediate(() => child.emit("close", null, "SIGKILL")); return true; };
     setImmediate(() => {
-      if (path.basename(args[2]) === "locate.do") {
-        fs.writeFileSync(path.join(options.cwd, "located.txt"), missing ? "NOT_FOUND" : `FOUND\n${source}`);
+      const stage = path.basename(args[2], ".do");
+      const script = fs.readFileSync(path.join(options.cwd, args[2]), "utf8");
+      const status = [];
+      if (stage === "locate") {
+        const topics = script.match(/foreach topic in (.+) \{/)[1].split(" ");
+        for (const topic of topics) {
+          const file = topic === "guardbroken" ? broken : source;
+          status.push(topic + "\t" + (missing || topic === "guardabsent" ? "NOT_FOUND" : file));
+        }
       } else {
-        const staged = fs.readdirSync(options.cwd).find((name) => name.endsWith(".sthlp"));
-        fs.copyFileSync(path.join(options.cwd, staged), path.join(options.cwd, staged.replace(/\.sthlp$/, ".txt")));
-        fs.writeFileSync(path.join(options.cwd, "rendered.status"), "0");
+        for (const file of fs.readdirSync(options.cwd).filter((name) => name.endsWith(".sthlp"))) {
+          const id = path.parse(file).name;
+          assert.match(id, /^\d+$/);
+          const content = fs.readFileSync(path.join(options.cwd, file), "utf8");
+          const rc = content === "Cannot translate" ? 601 : 0;
+          if (!rc) fs.writeFileSync(path.join(options.cwd, id + ".txt"), content);
+          status.push(id + "\t" + rc);
+        }
+        translations.push(status.length);
       }
+      fs.writeFileSync(path.join(options.cwd, stage + ".status"), status.join("\r\n") + "\r\n");
+      setTimeout(() => fs.writeFileSync(path.join(options.cwd, stage + ".done"), ""), 5);
       active--;
       child.emit("close", 0, null);
     });
@@ -132,9 +162,47 @@ test("failed and partial help retries recover; success is cached, refreshed, and
   assert.equal(recovered.help.content, "Changed original body\nRecovered original fragment");
   assert.ok(recovered.help.source_files.some((file) => file.source_path === fs.realpathSync(officialFragment)));
   assert.equal(launches, 7);
-  await Promise.all([lookupLiveStataHelp("guardotherone"), lookupLiveStataHelp("guardothertwo")]);
-  assert.equal((await lookupLiveStataHelp("_guardfixture")).status, "available");
+  const together = await Promise.all(["guardotherone", "guardabsent", "guardbroken", "guardothertwo", "_guardfixture"]
+    .map(topic => lookupLiveStataHelp(topic)));
+  assert.equal(launches, 9);
+  assert.equal(translations.at(-1), 2);
+  assert.deepEqual(together.map(r => r.status), ["available", "unavailable", "unavailable", "available", "available"]);
+  assert.match(together[1].limitations[0], /guardabsent was not found/);
+  assert.match(together[2].limitations[0], /translate rc=601/);
+  assert.equal(together[3].help.command, "guardothertwo");
+  assert.equal(together[4].help.command, "_guardfixture");
+  assert.equal(together[0].help.content_sha256, together[3].help.content_sha256);
+  fs.writeFileSync(broken, "Recovered second topic");
+  const retry = lookupLiveStataHelp("guardbroken");
+  await Promise.resolve();
+  const next = lookupLiveStataHelp("guardotherone", { refresh: true });
+  assert.equal((await retry).help.content, "Recovered second topic");
+  assert.equal((await next).status, "available");
+  assert.equal(launches, 13);
   assert.equal(maximumActive, 1);
+});
+
+test("installed help resolves Stata aliases and preserves the selected command", async (t) => {
+  const stata = process.env.STATA_PATH || "C:\\Program Files\\Stata18\\StataMP-64.exe";
+  if (!fs.existsSync(stata)) return t.skip("Stata is unavailable");
+  const { buildCommandEvidence } = require("../mcp/server.cjs");
+  const result = await buildCommandEvidence({
+    request: "Check weighted groups and cut points", selected_commands: ["xtile", "_pctile", "pctile"],
+    help_source: "installed", help_view: "full", include_paper_flow: false,
+  });
+  const rows = result.command_evidence;
+  assert.deepEqual(rows.map(row => row.command), ["xtile", "_pctile", "pctile"]);
+  for (const row of rows) {
+    assert.equal(row.help_status, "available", JSON.stringify(row.limitations));
+    assert.equal(row.help_topic, "pctile");
+    assert.deepEqual(row.command_help.help_topics, ["pctile"]);
+    assert.match(row.command_help.content, /xtile[\s\S]*nquantiles/i);
+    assert.equal(row.command_help.source_path, rows[2].command_help.source_path);
+    assert.equal(row.command_help.content_sha256, rows[2].command_help.content_sha256);
+  }
+  const absent = await lookupLiveStataHelp("guard_topic_does_not_exist");
+  assert.equal(absent.status, "unavailable");
+  assert.equal(absent.help, null);
 });
 
 test("live help renders under TEMP paths containing braces and spaces", async (t) => {

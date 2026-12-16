@@ -27,12 +27,14 @@ function fixture(t) {
   return { project, temporary, before, entry, instructions };
 }
 
-function run(f, source, proposed, extra = [], { preload, ...runner } = {}) {
+function run(f, source, proposed, extra = [], {
+  preload, entry = "run all.do", target = "model with spaces.do", ...runner
+} = {}) {
   fs.writeFileSync(f.before, source);
   const projectEntries = fs.readdirSync(f.project, { recursive: true });
   const nodeArgs = preload ? ["--require", preload] : [];
   const result = spawnSync(process.execPath, [...nodeArgs, script, "--json", "--before", f.before, "--after", "-",
-    "--project", f.project, "--entry", "run all.do", "--target", "model with spaces.do",
+    "--project", f.project, "--entry", entry, "--target", target,
     "--include", "sensor inputs.csv", ...extra], {
     input: proposed,
     encoding: "utf8",
@@ -98,6 +100,45 @@ test("detects a changed saved fit and graph while comparing unchanged active sta
   assert.ok(!receipt.differences.some(line => line.includes("active") || line.includes("returned data")));
 });
 
+test("compares live and frozen GPH drawings and detects missing files", t => {
+  const f = fixture(t);
+  const source = `clear
+set obs 4
+generate x = _n
+generate y = 2 * x
+sleep 1100
+scatter y x, title("Readings")
+graph save "live plot.gph"
+graph save "frozen plot.gph", asis
+graph save "second plot.gph"
+clear
+`;
+  const same = run(f, source, source);
+  if (same.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(same.receipt.reason);
+  assert.equal(same.code, 0, JSON.stringify(same.receipt));
+  assert.equal(same.receipt.status, "equivalent");
+  assert.deepEqual(same.receipt.inspected.before.exports, ["frozen plot.gph", "live plot.gph", "second plot.gph"]);
+  assert.equal(same.receipt.stataLaunches, 2);
+
+  const changed = run(f, source, source.replace("2 * x", "2 * x + 1").replace('graph save "second plot.gph"\n', ""));
+  assert.equal(changed.code, 1, JSON.stringify(changed.receipt));
+  assert.equal(changed.receipt.status, "different");
+  assert.deepEqual(changed.receipt.differences.sort(), [
+    "export frozen plot.gph: graph content differs",
+    "export live plot.gph: graph content differs",
+    "export second plot.gph: file set differs",
+  ]);
+});
+
+test("refuses to certify a GPH that Stata cannot open", t => {
+  const f = fixture(t);
+  const source = 'file open report using "bad.gph", write text\nfile write report "invalid"\nfile close report\n';
+  const { code, receipt } = run(f, source, source);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 2, JSON.stringify(receipt));
+  assert.match(receipt.reason, /Stata did not complete the result snapshot/);
+});
+
 const postedEstimate = `version 18
 clear all
 program define example_fit, eclass
@@ -157,7 +198,7 @@ function mockSavedEstimateRunner() {
         fs.writeFileSync(path.join(directory, "saved-0-count.txt"), `${slopes.length}\n`);
         slopes.forEach((slope, index) => {
           fs.writeFileSync(path.join(directory, `saved-0-${index + 1}.txt`),
-            `N\t5\nb\ty\tx\t1\t1\n${slope}\nv\tx\tx\t1\t1\n1\n`);
+            `estimate\nscalar\tN\t5\nmatrix\tb\ty\tx\t1\t1\n${slope}\nmatrix\tV\tx\tx\t1\t1\n1\n`);
         });
       }
     }
@@ -234,6 +275,110 @@ test("detects coefficient changes below the covariance tolerance", t => {
   assert.deepEqual(receipt.differences, postedModels.map(name => `estimate ${name}: e(b) values differ`));
 });
 
+const postedSummary = `version 18
+clear all
+program define example_summary, eclass
+    tempname b V table
+    matrix \`b' = (1, 2)
+    matrix \`V' = (1, 0 \\ 0, 1)
+    matrix colnames \`b' = x y
+    matrix rownames \`V' = x y
+    matrix colnames \`V' = x y
+    ereturn post
+    ereturn local cmd "example_summary"
+    matrix \`table' = (10, .a \\ 20, .)
+    matrix rownames \`table' = groups:first groups:second
+    matrix colnames \`table' = sensor:x sensor:y
+    ereturn matrix mean = \`table', copy
+    ereturn matrix sd = \`table', copy
+    ereturn matrix p50 = \`table'
+end
+quietly example_summary
+estimates store trend
+quietly estimates save "stored model.ster", replace
+`;
+
+test("compares all e() matrix values, stripes and dimensions without e(b), e(V) or e(N)", t => {
+  const f = fixture(t);
+  const same = run(f, postedSummary, postedSummary);
+  if (same.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(same.receipt.reason);
+  assert.equal(same.code, 0, JSON.stringify(same.receipt));
+  assert.deepEqual(same.receipt.inspected.before.estimates, [...postedModels].sort());
+  const proposal = postedSummary.replace("10, .a", "10, .b")
+    .replace("    ereturn matrix sd", "    matrix colnames `table' = sensor:y sensor:x\n    ereturn matrix sd")
+    .replace("    ereturn matrix p50", "    matrix `table' = (10, 20)\n    ereturn matrix p50");
+  const { code, receipt } = run(f, postedSummary, proposal);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, postedModels.flatMap(name => [
+    `estimate ${name}: e(mean) values differ`,
+    `estimate ${name}: e(p50) names, order or dimensions differ`,
+    `estimate ${name}: e(sd) names, order or dimensions differ`,
+  ]));
+});
+
+test("compares absence of e(b), e(V), and other e() matrices independently", t => {
+  const f = fixture(t);
+  const bOnly = postedSummary.replace("ereturn post\n", "ereturn post `b'\n")
+    .replace("    ereturn matrix p50 = `table'\n", "");
+  const { code, receipt } = run(f, postedSummary, bOnly);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 1, JSON.stringify(receipt));
+  for (const name of postedModels) {
+    assert.ok(receipt.differences.includes(`estimate ${name}: e(b) differs (absent → present)`));
+    assert.ok(receipt.differences.includes(`estimate ${name}: e(p50) differs (present → absent)`));
+  }
+  assert.ok(!receipt.differences.some(line => line.includes("e(V)")));
+  const withV = run(f, bOnly, bOnly.replace("ereturn post `b'", "ereturn post `b' `V'"));
+  assert.equal(withV.code, 1, JSON.stringify(withV.receipt));
+  assert.equal(withV.receipt.status, "different", JSON.stringify(withV.receipt));
+  assert.ok(withV.receipt.differences, JSON.stringify(withV.receipt));
+  for (const name of postedModels) {
+    assert.ok(withV.receipt.differences.includes(`estimate ${name}: e(V) differs (absent → present)`));
+  }
+});
+
+test("compares installed estpost summarize results in memory and on disk", t => {
+  const f = fixture(t);
+  const source = `version 18
+clear all
+capture which estpost
+if _rc exit 199
+args input_file
+quietly import delimited using "\`input_file'", clear
+preserve
+quietly estpost summarize x y, detail
+restore
+estimates store trend
+quietly estimates save "stored model.ster", replace
+`;
+  const same = run(f, source, source);
+  if (same.receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(same.receipt.reason);
+  if (same.receipt.runs?.before.rc === 199) return t.skip("estpost unavailable");
+  assert.equal(same.code, 0, JSON.stringify(same.receipt));
+  assert.deepEqual(same.receipt.inspected.before.estimates, [...postedModels].sort());
+  const changed = run(f, source, source.replace("preserve\n", "preserve\nquietly replace y = y + 1\n"));
+  assert.equal(changed.code, 1, JSON.stringify(changed.receipt));
+  for (const name of postedModels) {
+    assert.ok(changed.receipt.differences.includes(`estimate ${name}: e(mean) values differ`));
+    assert.ok(changed.receipt.differences.includes(`estimate ${name}: e(p50) values differ`));
+  }
+  assert.ok(!changed.receipt.differences.some(line => line.includes("returned data")));
+});
+
+test("calls out changed or lost r() scalars without treating every last diagnostic as a requested output", t => {
+  const f = fixture(t);
+  const setup = "clear\nset obs 3\ngen x = _n\n";
+  const original = setup + "quietly count if x > 3\n";
+  const changed = run(f, original, setup + "quietly count\n").receipt;
+  if (changed.reason?.startsWith("Stata executable unavailable")) return t.skip(changed.reason);
+  assert.equal(changed.status, "equivalent", JSON.stringify(changed));
+  assert.deepEqual(changed.notes, ["returned r(N): 0 -> 3"]);
+  const dropped = run(f, original, setup + "return clear\n").receipt;
+  assert.deepEqual(dropped.notes, ["returned r(N): 0 -> absent"]);
+  const same = run(f, original, setup + "quietly count if missing(x)\n").receipt;
+  assert.equal(same.notes, undefined);
+});
+
 test("detects returned metadata and excludes project logs", t => {
   const f = fixture(t);
   const logSource = 'clear\nquietly set obs 2\ngenerate x = _n\nlog using "commands.log", text replace\nlist x\nlog close\n';
@@ -291,6 +436,17 @@ test("refuses visible external writes and incomplete setup", t => {
   assert.match(missing.receipt.reason, /Stata executable unavailable/);
 });
 
+test("copies project packages unchanged without source-checking them", t => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.project, "rowend.ado"),
+    "program rowend, rclass\n  local end \\\\\\\n  return local end `\"`end'\"'\nend\n");
+  const source = "clear\nrowend\nquietly set obs 1\ngenerate str3 ending = r(end)\n";
+  const { code, receipt } = run(f, source, source, ["--include", "rowend.ado"]);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(code, 0, JSON.stringify(receipt));
+  assert.equal(receipt.status, "equivalent");
+});
+
 test("a failing relative entry selects repair and reports file names", t => {
   const f = fixture(t);
   const proposal = 'clear\nquietly set obs 2\ngenerate byte reading = _n\nexport delimited using "results table.csv", replace\n';
@@ -311,6 +467,61 @@ test("entries start with independent session and ado settings", t => {
   assert.equal(code, 0, JSON.stringify(receipt));
   assert.equal(receipt.status, "equivalent");
   assert.equal(receipt.stataLaunches, 2);
+});
+
+test("both copies run the root profile once at Stata startup", t => {
+  const f = fixture(t);
+  const profile = path.join(f.project, "profile.do");
+  const startup = `assert "$startup_runs" == ""
+global startup_runs 1
+quietly import delimited using "sensor inputs.csv", clear
+quietly xtset x
+set scheme s2color
+`;
+  fs.writeFileSync(profile, startup);
+  const source = `assert "$startup_runs" == "1"
+assert _N == 5
+quietly xtset
+assert "\`r(panelvar)'" == "x"
+assert "\`c(scheme)'" == "s2color"
+`;
+  for (const extra of [[], ["--include", "profile.do"]]) {
+    const { code, receipt } = run(f, source, source, extra);
+    if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+    assert.equal(code, 0, JSON.stringify(receipt));
+    assert.equal(receipt.status, "equivalent");
+    assert.equal(receipt.stataLaunches, 2);
+    assert.equal(receipt.budget.filesPerSide, 4);
+    assert.deepEqual(receipt.inspected.before.exports, []);
+    assert.deepEqual(receipt.inspected.before.data, { rows: 5, columns: 2 });
+    assert.equal(fs.readFileSync(profile, "utf8"), startup);
+  }
+});
+
+test("checks root profile source and still refuses other startup files and startup entry points", t => {
+  const f = fixture(t);
+  const profile = path.join(f.project, "profile.do");
+  const source = "clear\n";
+  function refused(extra, reason, options) {
+    const { code, receipt } = run(f, source, source, extra, options);
+    assert.equal(code, 2, JSON.stringify(receipt));
+    assert.match(receipt.reason, reason);
+    assert.equal(receipt.stataLaunches, 0);
+  }
+  for (const unsafe of ['use "/external/input.dta"', "quietly shell echo test"]) {
+    fs.writeFileSync(profile, unsafe + "\n");
+    refused([], /External path or process command in profile\.do:1/);
+  }
+  fs.writeFileSync(profile, "* Safe startup\n");
+  for (const key of ["entry", "target"]) {
+    refused([], /Stata startup files cannot be used as the entry or target/, { [key]: "profile.do" });
+  }
+  const nested = path.join(f.project, "nested");
+  fs.mkdirSync(nested);
+  fs.writeFileSync(path.join(nested, "profile.do"), "* Nested startup\n");
+  fs.writeFileSync(path.join(f.project, "sysprofile.do"), "* System startup\n");
+  refused(["--include", "nested"], /Stata startup files are not copied/);
+  refused(["--include", "sysprofile.do"], /Stata startup files are not copied/);
 });
 
 test("repair distinguishes unchanged failure, absent failure, and an unaliased path", t => {

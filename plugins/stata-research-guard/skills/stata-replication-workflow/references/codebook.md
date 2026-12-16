@@ -39,10 +39,10 @@ Examples of the intended level of detail (illustrative definitions, not research
 
 ## Plain worksheet formatting
 
-- **White/no-fill cells and black text are the default.** Use Malgun Gothic for Korean. Keep normal body text and readable widths; bold column headers and short group headings suffice.
+- Leave workbook styling unchanged unless the user requests a template or formatting. For requested styling, follow [Excel output guidance](output-checks.md#what-the-reader-sees). The following style choices apply only within that request.
 - **Do not apply Word/Office-style blue header fills, white-on-blue text, accent-color themes, Excel table styles, alternating row bands, decorative title bars or colored tab palettes.** Generic spreadsheet/document styling defaults do not override this rule. Do not add highlights merely to make the workbook look polished.
 - Use column widths, wrapping and row height only as needed to read the content. Keep borders minimal. Do not merge cells or add ornamental blocks for presentation.
-- Preserve an existing workbook's unrelated formatting during a narrow update. New codebook cells use the plain style; do not extend incidental highlights into a new color scheme. Apply a user-requested format change only to its authorized scope.
+- Preserve an existing workbook's unrelated formatting during a narrow update. Do not extend incidental highlights into a new color scheme. Apply a user-requested format change only to its authorized scope.
 
 ## Focused readback
 

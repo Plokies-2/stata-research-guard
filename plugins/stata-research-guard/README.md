@@ -4,13 +4,13 @@
 
 프로젝트에서 “Stata 고쳐줘”나 “자료 병합에서 나는 오류를 고쳐줘”라고 말하면 됩니다. Guard는 실제 `.do`와 연결된 자료를 읽고, 문제가 생긴 단계에서 저장 결과까지 따라가며 코드를 수정하고 확인합니다.
 
-“표에 이상한 값이 있는데 원인만 짚어줘”라고 하면 동료 검토자가 어느 줄에서 값이 바뀌었는지 설명합니다. “검토하고 잘못된 데 있으면 고쳐줘”라고 하면 작성자가 해당 파일을 수정합니다. 설치 방법과 전체 분석 비교 예제는 공개 저장소에 있습니다. [공개 README](https://github.com/Plokies-2/stata-research-guard)
+“표에 이상한 값이 있는데 원인만 짚어줘”라고 하면 AI가 파일을 수정하지 않고 어느 줄에서 값이 바뀌었는지 설명합니다. “검토하고 잘못된 데 있으면 고쳐줘”라고 하면 작성자가 해당 파일을 수정합니다. 설치 방법과 코드 비교 예시는 공개 저장소에 있습니다. [공개 README](https://github.com/Plokies-2/stata-research-guard)
 
 [짧은 코드 비교 예시](skills/stata-replication-workflow/references/code-examples.md)는 사양을 드러내는 반복, native 예측, 반환값과 해당 결과의 연결, 작은 수정의 범위를 설명합니다. 모형별 요약과 의도한 공통 통계량을 구분하면서 요청한 표본 정책을 보존합니다. 구현을 선택할 때 관련 예시를 참고할 수 있습니다.
 
 ## 연구 코드 작성 흐름
 
-`stata-replication-workflow`는 실제 파일과 호출 관계를 읽은 뒤 필요한 근거를 확인하고, 코드를 작성·실행해 결과를 읽도록 안내합니다. 새 분석 구역이나 자료·표본·추정·출력 연결을 실질적으로 재구성한 작업은 초안과 자체 확인 뒤 독립된 동료가 한 번 읽습니다. 작은 값·문구·서식 변경이나 동일 흐름의 기계적 추가에는 의무 검토를 붙이지 않습니다. 사용자 요청을 우선하며, 사전·사후 두 차례 검토를 고정하지 않습니다.
+`stata-replication-workflow`는 AI가 실제 파일과 호출 관계를 읽고 필요한 근거를 확인한 뒤 코드를 작성하고 실행 결과를 검토하도록 안내합니다. 검토만 요청하면 `stata-peer-audit` 지침을 따릅니다. 별도 의견이 필요하면 새 세션에서 이 검토를 요청할 수 있습니다.
 
 기존 분석에는 작업 단위마다 유지하는 `.do` 하나를 두고 그 파일을 편집·확장·재실행·필요한 범위에서 리팩터링합니다. 아래 역할은 새 작업의 이름을 고를 때 도움이 될 뿐, 기존 분석을 쪼개거나 결과 갱신마다 새 파일을 만들라는 규칙이 아닙니다.
 
@@ -51,12 +51,12 @@
 도구는 `get_stata_command_evidence` 하나입니다. 명령이 명확하면 Phase 2로 바로 갑니다.
 
 ```json
-{"request":"Read the relevant regression syntax","selected_commands":["regress"]}
+{"request":"Read the relevant regression syntax","selected_commands":["regress"],"include_paper_flow":false}
 ```
 
-명령을 정하지 못한 경우만 `request`로 Phase 1 사전을 읽습니다. Phase 2의 `paper_flow.steps`는 저자가 쓴 명령을 원문 순서대로 골라 보여 줍니다. 예를 들어 `predict …, residuals`에서 모델은 이 코드가 잔차를 만든다는 점을 바로 확인할 수 있습니다. 화살표 사이에는 다른 명령이, 말줄임표 자리에는 같은 줄의 코드가 생략될 수 있습니다. 원문이 필요하면 같은 명령에 `expanded: true`를 지정하고 `paper_flow.block_id`를 `selected_block_ids`에 넣습니다. 응답에서 원본 파일 경로와 줄 범위를 함께 확인할 수 있습니다. 긴 도움말은 `expanded_commands`로 선택합니다.
+명령을 정하지 못한 경우만 `request`로 Phase 1 사전을 읽습니다. 명령의 기능만 확인할 때는 위 예시처럼 `include_paper_flow: false`를 씁니다. 논문에 관한 질문이 있거나 구체적인 구현 사례가 필요하면 `true`로 요청합니다. 이 옵션을 생략한 기존 호출에서도 사례가 있으면 `paper_flow.steps`가 저자의 명령을 원문 순서대로 보여 줍니다. 이 순서는 해당 사례를 설명합니다. 현재 작업의 순서는 연구 요청과 자료의 의존 관계에 따라 정합니다. 예를 들어 `predict …, residuals`에서 모델은 이 코드가 잔차를 만든다는 점을 바로 확인할 수 있습니다. 화살표 사이에는 다른 명령이, 말줄임표 자리에는 같은 줄의 코드가 생략될 수 있습니다. 원문이 필요하면 같은 명령에 `expanded: true`를 지정하고 `paper_flow.block_id`를 `selected_block_ids`에 넣습니다. 응답에서 원본 파일 경로와 줄 범위를 함께 확인할 수 있습니다. 긴 도움말은 `expanded_commands`로 선택합니다.
 
-다른 논문 사례가 필요하면 모델이 Phase 2에서 `include_paper_catalog: "brief"`로 사례명과 원문 ID만 받아 선택합니다. 제목이 비슷해 구분하기 어려울 때는 `true`로 상세 설명을 읽습니다. 같은 흐름을 이미 읽었거나 좁은 후속 질문만 남았으면 `include_paper_flow: false`로 한 줄 안내를 생략할 수 있습니다. 여러 명령의 도움말을 함께 읽을 때는 Phase 2와 3에서 `deduplicate_help: true`를 사용하면 동일한 본문을 한 번만 전달하고, 나머지 항목의 `content_ref`가 같은 응답 안의 본문을 가리킵니다. 명령별 출처와 구획 정보는 유지합니다.
+다른 논문 사례가 필요하면 모델이 Phase 2에서 `include_paper_catalog: "brief"`로 사례명과 원문 ID만 받아 선택합니다. 제목이 비슷해 구분하기 어려울 때는 `true`로 상세 설명을 읽습니다. 여러 명령의 도움말을 함께 읽을 때는 Phase 2와 3에서 `deduplicate_help: true`를 사용하면 동일한 본문을 한 번만 전달하고, 나머지 항목의 `content_ref`가 같은 응답 안의 본문을 가리킵니다. 명령별 출처와 구획 정보는 유지합니다.
 
 원문 24,000자(Unicode 문자)를 초과하는 모든 도움말은 먼저 구획 목록을 제공합니다. 일반 도움말·설치된 live help·확장 매뉴얼에 같은 기준을 적용합니다. 작은 도움말은 전체 본문이 기본입니다. 이 값은 토큰 수나 본문 절단 길이가 아니라 먼저 선택할지 정하는 기준입니다. 모델이 원문 제목과 연구 문맥을 보고 필요한 구획을 선택하며 서버가 관련성을 판단하지 않습니다.
 
@@ -64,6 +64,7 @@
 {
   "request":"Find current source sections for stored-estimate and Excel output",
   "selected_commands":["outreg2"],
+  "include_paper_flow":false,
   "help_view":"catalog"
 }
 ```
@@ -98,9 +99,9 @@ claude plugin marketplace add Plokies-2/stata-research-guard
 claude plugin install stata-research-guard@stata-research-guard-team
 ```
 
-Claude Code는 `.claude-plugin/plugin.json`을 읽어 MCP 서버를 `node`로 실행합니다. Claude Code에서는 `Edit`, `Write`, `MultiEdit`, Codex에서는 `apply_patch`와 Code Mode 편집 기록을 확인합니다. 셸 명령은 직접 지정한 `.do` 파일이나 한 폴더 안의 파일명 패턴만 확인합니다. 편집을 추적할 기록이나 비교할 원본이 없으면 수정 시각을 참고합니다.
+Claude Code와 Codex는 `hooks/hooks.json`의 훅을 사용합니다. Claude Code는 `Edit`, `Write`, `MultiEdit`를, Codex는 패치와 Code Mode의 완료된 파일 변경을 확인합니다. 셸에서는 명령에 직접 지정된 `.do` 경로와 단일 폴더의 파일 패턴을 추적합니다. 단순 조회와 알려진 읽기 파이프는 제외합니다. 동적으로 구성한 경로나 임의의 스크립트 내부에서 일어난 쓰기는 놓칠 수 있습니다.
 
-Gemini / Antigravity에서는 플러그인 루트의 `plugin.json`, `mcp_config.json`, `hooks.json`을 통해 MCP 서버(`STATA_GUARD_HOST=gemini`)와 훅을 불러옵니다. `PostToolUse`는 편집 도구가 바꾼 `.do` 파일과 셸 명령이 직접 지정한 대상의 수정 시각을 확인합니다. `Stop`은 최종 답변에서 수정 구간 검토가 빠지면 한 번 알립니다.
+Gemini / Antigravity에서는 `plugin.json`, `mcp_config.json`, `hooks.json`을 사용합니다. 도움말 서버 이름은 `stata`입니다. 편집 도구에서 확인한 변경을 기록하고 종료 시 남은 결과 변경을 요약합니다. 셸로만 수정하면 원문을 알 수 없어 자동 비교하지 않습니다. 최종 답변 형식은 검사하지 않습니다. 도구 실행 권한은 호스트 설정을 따릅니다.
 
 로컬 정본을 Antigravity에 다시 설치하려면 저장소 루트에서 실행합니다. 설치 경로는 `~/.gemini/config/plugins/stata-research-guard`이며, 설치 후 새 Antigravity 대화에서 훅을 확인합니다.
 
@@ -112,19 +113,23 @@ agy plugin list
 
 Codex의 훅 설정에 신뢰가 필요하다고 표시되면 해당 훅을 확인하고 신뢰 여부를 선택합니다. 호스트와 편집 방식에 따라 중간 알림 없이 종료 시점에 변경 사항을 검토하기도 합니다.
 
-수정 후에는 변경한 블록과 관련 변수 정의, 호출 코드와 산출물을 읽고 기존 코드가 같은 일을 하는지 확인합니다. 답변에 `(model.do 12-21행, controls 정의 3-5행)`처럼 읽은 범위를 적으면 `Stop` 훅은 그대로 마칩니다. 수정 구간 검토가 빠진 경우에만 한 번 다시 요청합니다. 기존 주석은 사용자가 편집을 요청한 경우에만 바꿉니다.
+편집 직후 훅은 연구용 `.do` 파일의 변경 구간에서 `///` 정렬과 결과 변경 줄을 알려 줍니다. 반복을 합치거나 표를 재구성하라는 제안은 자동으로 띄우지 않습니다. 시험 입력과 임시 검증 파일은 검토 대상에서 뺍니다. 편집할 때에는 변경한 명령과 관련 정의를 직접 읽고 같은 작업이 실제로 반복됐는지 확인합니다. Stop 훅은 남은 결과 변경만 요약합니다. 파일을 수정하거나 최종 답변 재작성을 요구하지 않습니다.
 
-중복이나 추정 결과 저장을 확인하려면 `node hooks/stata-repeats.cjs <파일.do>`를 직접 실행합니다. 표나 그림에서 해당 추정을 어디서 읽는지 함께 확인합니다.
+새 분석의 경로와 결과변수군은 맨 위나 마스터에 내용별 global로 한 번 정의합니다. 이름을 나열한 목록은 `foreach y of global scores`로 순회하고, 변수 범위나 와일드카드는 자료를 연 뒤 `foreach y of varlist $scores`로 펼칩니다. 회귀식과 표본, 표와 그림 옵션은 각 명령에서 확인할 수 있어야 합니다. 기존 분석에서 쓰던 로그는 보존합니다. 기존 코드의 출력 설정과 호출 조건은 유지합니다.
+
+출력 억제, 결과군과 경로 표기, 세 겹 반복, `merge m:m`, 임시 경로의 따옴표 등은 필요할 때만 플러그인 루트에서 `node hooks/stata-repeats.cjs --checks-only <파일.do>`로 직접 확인할 수 있습니다.
+
+반복되는 계산이나 저장 누락을 확인할 때 필요에 따라 `node hooks/stata-repeats.cjs --writing <파일.do>`를 실행합니다. 이 명령은 메모리에 보관하거나 출력에 전달한 추정 결과를 어느 줄에서 확인할지 알려 줍니다. 모델은 그 결과를 실제로 쓰는 표나 그림과 저장 위치를 대조합니다. 예측값만 쓰는 회귀에는 별도의 추정 파일이 필요하지 않을 수 있습니다.
 
 병합 코드를 고칠 때는 매칭된 행, 원자료에만 있는 행, 결합할 자료에만 있는 행 중 어느 행이 표본에 들어가는지 모델이 확인합니다. 필터에 앞서 미매칭 건수를 집계한다면 그 진단도 보존합니다. `merge, assert()`에는 프로젝트에서 실제로 요구하는 병합 결과만 지정합니다.
 
-`node hooks/stata-align.cjs <파일.do> --lines 120-134`를 직접 실행하면 지정한 명령에서 `///` 앞의 공백을 맞춥니다. 코드와 주석은 그대로 둡니다.
+`node hooks/stata-align.cjs <파일.do> --check`는 파일 전체를 읽기 전용으로 검사합니다. 정렬이나 직접 검토가 필요하면 종료 코드 1을 반환합니다. `--lines 120-134`를 붙이면 그 범위만 검사합니다. `node hooks/stata-align.cjs <파일.do> --lines 120-134`는 지정한 줄의 `///` 앞 공백만 조정합니다. 문자열과 주석 속 표식, 세미콜론 구간, 줄바꿈 형식은 보존합니다. 탭이 섞였거나 기존 열에 맞출 수 없는 경우 해당 명령을 안내합니다.
 
-스킬은 결과변수 묶음을 `global`로 이어 쓰는 방식을 기본으로 합니다. 묶음마다 내용을 드러내는 짧은 이름(예시의 센서 정확도 `$accuracy`와 작동 상태 `$operation`)을 붙여 do 파일 맨 위에서 한 번 정의하고, 추정, 기초통계, 그림, 표에서 그 이름을 계속 불러 씁니다. 이름만 보고 내용을 짐작할 수 있으니 정의를 찾아 위로 올라갈 일이 줄어듭니다. 통제변수, `absorb()` 고정효과, `vce()`, 표본 조건, `keep()` 계수 범위, 축 옵션처럼 모형과 산출물을 만드는 인자는 global로 빼지 않고 각 명령에 그대로 적어, 명령만 보고 핵심 구현을 알 수 있게 합니다. `local`은 반복문 변수, 반복마다 계산하는 값, tempfile, 보관할 반환 결과에만 씁니다. 이것은 작성자의 선호이므로 입맛에 맞게 바꿔 쓰면 됩니다. `skills/stata-replication-workflow/references/general-rules.md`의 `Globals for outcome groups`와 `Keep what a command does inside the command` 규칙과, `SKILL.md`와 `references/code-examples.md`의 관련 예시를 고치세요.
+편집 전후 비교는 표본, 가중치, `absorb()` 고정효과, 분산 추정 옵션 등과 명시적인 `foreach ... in` 목록 변경을 알립니다. 목록에서 첫 `in` 뒤에 다시 나오는 `in`은 실제 항목일 수 있습니다. 매크로를 실행해 목록을 추론하지 않습니다. 저장된 모형과 표의 누락은 [산출물 검사](skills/stata-replication-workflow/references/output-checks.md)로 별도 확인합니다.
 
-이 플러그인을 설치하고 활성화하면 지원하는 user-written 명령과 실행에 필요한 의존 패키지를 SSC 또는 공식 maintainer 출처에서 필요할 때 내려받아 주 Stata 환경의 일반 공유 ado 위치에 설치·사용하는 데 동의한 것으로 취급합니다. 사용자가 범위를 제한하면 그 지시를 따릅니다. 명령 전체를 미리 설치하거나 격리된 ado 환경을 만들지 않으며, 이 승인 범위의 설치를 반복 확인하지 않습니다. Codex 자체의 승인 제어를 해제하는 설정은 아닙니다.
+플러그인 활성화만으로 패키지 설치를 허용한 것으로 간주하지 않습니다. 사용자와 실행 환경이 허용한 범위에서 AI가 SSC 또는 공식 배포처의 필요한 패키지만 주 Stata 환경의 일반 공유 ado 폴더에 설치합니다. 설치는 분석 코드와 분리합니다.
 
-연구 결과표는 요청한 출력에 맞고 결과와 추론을 보존하는 문서화된 표·내보내기 인터페이스를 선택합니다. 계수·표준오차 행을 직접 조립하기 전에 선택한 명령의 표 작성 기능을 사용합니다. 선택한 명령의 미설치 자체는 추정·추론 방식을 바꾸는 이유가 아닙니다.
+새 회귀표는 `etable`이나 `collect`로 작성합니다. 기존에 `esttab`이나 `outreg2`를 사용한다면 그 방식을 따릅니다. 필요한 명령이 없을 때는 설치가 필요하다고 알리고 해당 내보내기를 보류합니다.
 
 도표는 연구 맥락 안에서 읽습니다. 변수·사양·축·통계량·집단을 구분하는 짧은 표지만 남기고, 정의와 상세한 방법은 본문이나 README에 둡니다. 구체적인 오독을 막을 때만 짧은 주석을 쓰며 중복 제목과 과대한 글자를 피합니다.
 
@@ -142,7 +147,7 @@ Live help는 작업 폴더 기준의 상대경로로 do-file을 실행하므로 
 
 변경이 모인 뒤 해당 transport와 bundle을 확인합니다. 예를 들어 서버·live help 변경은 다음 명령으로 검사합니다.
 
-현재 번들 빌드는 `0.7.1+codex.2026121101`입니다.
+현재 번들 빌드는 `0.7.2+codex.2026121701`입니다.
 
 ```powershell
 node --test tests/server.test.cjs tests/live-help.test.cjs tests/help-sections.test.cjs tests/optional-evidence.test.cjs tests/plugin_bundle_manifest.test.cjs tests/stata-diff.test.cjs

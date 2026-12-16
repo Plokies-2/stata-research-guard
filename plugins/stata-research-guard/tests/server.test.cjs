@@ -16,6 +16,69 @@ const {
   lookupLiveStataHelp,
 } = require(SERVER_PATH);
 
+test("command evidence delivers the complete rules linked by the writing skill", async () => {
+  const dir = path.join(ROOT, "skills", "stata-replication-workflow");
+  const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
+  const { main_rules } = await buildCommandEvidence({ request: "Fit the new specification", selected_commands: ["regress"] });
+  const commonPath = "references/general-rules.md";
+  assert.ok(skill.includes("(" + commonPath + ")"));
+  const rules = fs.readFileSync(path.join(dir, commonPath), "utf8");
+  assert.equal(main_rules.content, rules);
+  assert.equal(main_rules.sha256, require("node:crypto").createHash("sha256").update(rules).digest("hex"));
+  for (const file of ["INSTRUCTIONS.md", "skills/stata-peer-audit/SKILL.md",
+      "skills/stata-replication-workflow/SKILL.md", "skills/stata-replication-workflow/references/after-editing.md"]) {
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), "utf8"), /--checks-only/, file);
+  }
+});
+
+test("the outcome list diagnostic distinguishes the two published examples", () => {
+  const dir = path.join(ROOT, "skills", "stata-replication-workflow");
+  const examples = fs.readFileSync(path.join(dir, "references", "code-examples.md"), "utf8");
+  const groupExample = examples.split("## Name each outcome group")[1].split("\n## ")[0];
+  const code = [...groupExample.matchAll(/```stata\r?\n([\s\S]*?)```/g)].map(m => m[1]);
+  const { writingFindings } = require("../hooks/stata-repeats.cjs");
+  assert.ok(writingFindings(code[0]).some(f => f.kind === "outcome list"));
+  assert.match(code[1], /foreach \w+ of global \w+/);
+  assert.match(code[1], /estimates save /);
+  assert.deepEqual(writingFindings(code[1]), []);
+});
+
+test("the writer shows one complete outcome-to-table path with visible fits", () => {
+  const section = fs.readFileSync(path.join(ROOT, "skills/stata-replication-workflow/SKILL.md"), "utf8");
+  const example = section?.match(/```stata\r?\n([\s\S]*?)```/)?.[1];
+  assert.ok(example);
+  assert.match(example, /foreach \w+ of global \w+/);
+  const names = [...example.matchAll(/^\s*estimates store (\w+)/gm)].map(m => m[1]);
+  assert.equal(names.length, 2);
+  assert.notEqual(names[0], names[1]);
+  const fits = example.split(/^\s*regress /m).slice(1);
+  assert.equal(fits.length, 2);
+  const formulas = fits.map(fit => fit.split(",")[0].trim().split(/\s+/));
+  assert.equal(formulas[0].length, 2);
+  assert.deepEqual(formulas[1].slice(0, 2), formulas[0]);
+  assert.ok(formulas[1].length > formulas[0].length);
+  for (const [index, fit] of fits.entries()) {
+    assert.ok(fit.includes("estimates title: " + names[index]));
+    assert.ok(fit.includes("estimates store " + names[index]));
+    assert.match(fit, /vce\(robust\)/);
+    assert.match(fit, /estimates save /);
+  }
+  const saves = [...example.matchAll(/estimates save "([^"]+)", (replace|append)/g)];
+  assert.deepEqual(saves.map(m => m[2]), ["replace", "append"]);
+  assert.equal(saves[0][1], saves[1][1]);
+  assert.ok(example.includes("etable, estimates(" + names.join(" ") + ")"));
+  assert.ok(example.includes("coefplot " + names.join(" ") + ","));
+  for (const stat of ["_r_b", "_r_se"]) assert.ok(example.includes("cstat(" + stat + ", nformat("));
+  assert.doesNotMatch(example, /(?:postfile|frame post|putexcel|matrix |mata\s*:|\bxl\s*\(|python\s*:|estimates use )/i);
+  const { writingFindings, findRepeats } = require("../hooks/stata-repeats.cjs");
+  const { alignContinuations } = require("../hooks/stata-align.cjs");
+  assert.deepEqual(writingFindings(example), []);
+  assert.deepEqual(findRepeats(example).filter(f => !f.advisory), []);
+  const alignment = alignContinuations(example);
+  assert.deepEqual(alignment.changed, []);
+  assert.deepEqual(alignment.review, []);
+});
+
 function readJsonl(name) {
   return fs.readFileSync(path.join(ROOT, "data", name), "utf8")
     .split(/\r?\n/)
@@ -479,7 +542,9 @@ test("supplemental basic topics and aliases deliver the bundled originals withou
 test("macro aliases retain the source section map and explicit foundation reuse", async () => {
   const args = { request: "Read selected macro sections", selected_commands: ["local"], include_paper_catalog: false };
   const catalog = (await buildCommandEvidence(args)).command_evidence[0].command_help;
-  assert.deepEqual(catalog.section_catalog.map((section) => section.id), ["syntax", "description", "remarks"]);
+  assert.ok(catalog.section_groups.remarks.includes("paths"));
+  assert.deepEqual(catalog.section_catalog.map((section) => section.id),
+    ["syntax", "description", ...catalog.section_groups.remarks]);
   const first = (await buildCommandEvidence({ ...args, help_sections: { local: ["syntax"] } })).command_evidence[0].command_help;
   const next = (await buildCommandEvidence({ ...args, help_sections: { local: ["remarks"] },
     known_help_foundations: { local: first.foundation_sha256 } })).command_evidence[0].command_help;
@@ -526,16 +591,198 @@ test("spaced, underscore and multiword spellings normalize to exact topics", asy
   }
 });
 
+test("exact function and multiword topics preserve identity and never accept arguments", async () => {
+  const request = "Check coding and display syntax";
+  const lookedUp = [];
+  const selected_commands = ["inrange()", "missing()", "inlist()", "graph combine", "graph save",
+    "tabulate oneway", "tabulate twoway"];
+  const result = await buildCommandEvidence({ request, selected_commands }, recordingLookup(lookedUp));
+  assert.deepEqual(lookedUp, ["f_inrange", "f_missing", "f_inlist", "graph_combine", "graph_save",
+    "tabulate_oneway", "tabulate_twoway"]);
+  assert.deepEqual(result.topic_normalizations.map(t => t.requested), selected_commands);
+  assert.equal(result.topic_normalizations[0].reason, "function_help_topic");
+  await assert.rejects(buildCommandEvidence({ request, selected_commands: ["inlist()", "f_inlist"] }),
+    /duplicate_selected_command/);
+  for (const name of ["inrange(x,1,3)", "inlist() if x", "inlist();", "../inlist()", "tabulate income"]) {
+    await assert.rejects(buildCommandEvidence({ request, selected_commands: [name] }), /invalid_help_topic/);
+  }
+});
+
+test("frame operations resolve exact Stata help names without accepting a frame name", async () => {
+  const request = "Read and update a results frame";
+  const selected_commands = ["frame prefix", "frame create", "frame post", "frames describe", "frame put"];
+  const lookedUp = [];
+  const result = await buildCommandEvidence({ request, selected_commands }, recordingLookup(lookedUp));
+  assert.deepEqual(lookedUp, ["frame_prefix", "frame_create", "frame_post", "frames_describe", "frame_put"]);
+  assert.deepEqual(result.topic_normalizations.map(t => t.requested), selected_commands);
+  for (const topic of ["frame results", "frame create panel", "frame data:", "frames list"]) {
+    await assert.rejects(buildCommandEvidence({ request, selected_commands: [topic] }), /invalid_help_topic/);
+  }
+});
+
+test("graph option headings and the Mata Excel class use exact installed topics", async () => {
+  const request = "Inspect graph headings and Excel cell formats";
+  const selected_commands = ["putexcel", "xl()", "axis label options", "axis scale options",
+    "axis title options", "axis choice options", "legend options", "title options", "region options",
+    "twoway options"];
+  const expected = ["putexcel", "mf_xl", ...selected_commands.slice(2).map(s => s.replaceAll(" ", "_"))];
+  const lookedUp = [];
+  const result = await buildCommandEvidence({ request, selected_commands, help_source: "installed" }, recordingLookup(lookedUp));
+  assert.deepEqual(lookedUp, expected);
+  assert.deepEqual(result.command_evidence.map(row => row.help_topic), expected);
+  assert.deepEqual(result.topic_normalizations[0], {
+    requested: "xl()", resolved: "mf_xl", reason: "mata_class_help_topic",
+  });
+  const retry = await buildCommandEvidence({ request, selected_commands: ["xl", "axis_label_options"] },
+    recordingLookup([]));
+  assert.deepEqual(retry.selected_commands, ["xl", "axis_label_options"]);
+  assert.deepEqual(retry.command_evidence.map(row => row.help_topic), ["mf_xl", "axis_label_options"]);
+  await assert.rejects(buildCommandEvidence({ request, selected_commands: ["xl()", "mf_xl"] }),
+    /duplicate_selected_command/);
+  for (const topic of ["axis sample options", "axis label options 1", "title the results", "xl(book)",
+    "collect label levels result", "collect label unknown"]) {
+    await assert.rejects(buildCommandEvidence({ request, selected_commands: [topic] }), /invalid_help_topic/);
+  }
+});
+
+test("plot names and commands sharing a help file preserve requested keys", async () => {
+  const commands = ["twoway line", "twoway scatter", "twoway area", "twoway connected", "twoway rcap",
+    "twoway rarea", "twoway lfit", "keep", "restore", "cond", "floor", "inlist", "inrange", "missing"];
+  const expected = ["line", "scatter", "twoway_area", "twoway_connected", "twoway_rcap", "twoway_rarea",
+    "twoway_lfit", "drop", "preserve", "f_cond", "f_floor", "f_inlist", "f_inrange", "f_missing"];
+  const lookedUp = [];
+  const request = "Check how the plots and their sample are made";
+  const result = await buildCommandEvidence({ request, selected_commands: commands }, recordingLookup(lookedUp));
+  assert.deepEqual(lookedUp, expected);
+  assert.deepEqual(result.command_evidence.map(row => row.help_topic), expected);
+  assert.deepEqual(result.selected_commands, commands.map(s => s.replaceAll(" ", "_")));
+  for (const topic of ["twoway unknown", "twoway line y x", "keep var", "restore preserve"]) {
+    await assert.rejects(buildCommandEvidence({ request, selected_commands: [topic] }), /invalid_help_topic/);
+  }
+});
+
+test("estimator postestimation is one exact help topic, without arguments", async () => {
+  const lookedUp = [];
+  const request = "Find the predict options";
+  const result = await buildCommandEvidence({
+    request, selected_commands: ["pca postestimation", "regress postestimation"],
+  }, recordingLookup(lookedUp));
+  assert.deepEqual(lookedUp, ["pca_postestimation", "regress_postestimation"]);
+  assert.deepEqual(result.selected_commands, lookedUp);
+  assert.equal(result.topic_normalizations[0].requested, "pca postestimation");
+  await assert.rejects(buildCommandEvidence({
+    request, selected_commands: ["pca_postestimation", "pca postestimation"],
+  }), /duplicate_selected_command/);
+  for (const command of ["pca x postestimation", "pca postestimation predict", "pca, postestimation"]) {
+    await assert.rejects(buildCommandEvidence({ request, selected_commands: [command] }), /invalid_help_topic/);
+  }
+});
+
+test("verified IV estimators and estat subcommands keep their exact help topics", async () => {
+  const request = "Compare excluded-instrument tests and fitted samples";
+  const methods = ["ivregress 2sls", "ivregress gmm", "ivregress liml"];
+  const post = ["firststage", "endogenous", "overid", "weakrobust", "ic", "vif", "hettest",
+    "summarize", "ovtest", "ptrends", "trendplots"].map(name => "estat " + name);
+  const selected_commands = [...methods, ...post];
+  const topics = selected_commands.map(s => s.replace(" ", "_"));
+  const calls = [];
+  const r = await buildCommandEvidence({ request, selected_commands, help_source: "installed" }, recordingLookup(calls));
+  assert.deepEqual(r.selected_commands, topics);
+  assert.deepEqual(r.topic_normalizations.map(row => row.requested), selected_commands);
+  assert.deepEqual(r.command_evidence.map(row => row.command), topics);
+  assert.deepEqual(new Set(calls), new Set(["ivregress", ...topics.slice(methods.length)]));
+  for (const command of ["estat firststage, all", "estat arbitrary", "ivregress 2sls y", "ivregress 2", "estat ./file"]) {
+    await assert.rejects(buildCommandEvidence({ request, selected_commands: [command] }), /invalid_help_topic/);
+  }
+  await assert.rejects(buildCommandEvidence({ request, selected_commands: ["estat_firststage", "estat firststage"] }),
+    /duplicate_selected_command/);
+});
+
+test("installed package lookup uses command names, never bundle provenance labels", async () => {
+  const packages = COMMAND_HELP_INDEX.guides.filter(row => row.authority !== "StataCorp official")
+    .map(row => row.command);
+  const lookedUp = [];
+  const result = await buildCommandEvidence({
+    request: "Check installed model and output commands together",
+    selected_commands: [...packages, "replace", "export excel", "twoway rcap"],
+    help_source: "installed", include_paper_flow: false,
+  }, recordingLookup(lookedUp));
+  assert.deepEqual(lookedUp, [...packages, "generate", "import_excel", "twoway_rcap"]);
+  assert.ok(result.command_evidence.every(row => row.command_help.content === "source for " + row.help_topic));
+
+  // Asking for the bundled evidence must still return its original source and version.
+  const bundled = await buildCommandEvidence({ request: "Check the distributed plot command", selected_commands: ["coefplot"] });
+  assert.equal(bundled.command_evidence[0].command_help.help_topics[0], "coefplot-github");
+});
+
+test("help selections accept the requested spelling without merging distinct topics", async () => {
+  const selected_commands = ["lincom", "etable", "estimates save", "coefplot"];
+  const request = "Read the documentation for the selected commands";
+  const options = recordingLookup([]);
+  const help_sections = Object.freeze({ "estimates save": ["whole-source"] });
+  const result = await buildCommandEvidence(Object.freeze({ request, selected_commands, help_sections,
+    known_help_foundations: { "estimates save": "0".repeat(64) } }), options);
+  assert.equal(result.command_evidence[2].command, "estimates_save");
+  const canonical = await buildCommandEvidence({ request, selected_commands: ["estimates_save"],
+    help_sections: { estimates_save: ["whole-source"] } }, options);
+  assert.match(result.command_evidence[2].command_help.content, /estimates save/);
+  assert.equal(result.command_evidence[2].command_help.content, canonical.command_evidence[0].command_help.content);
+  const expanded = await buildCommandEvidence({ request, selected_commands: ["graph bar"],
+    expanded: true, expanded_commands: ["graph_bar"], expanded_sections: { "graph bar": ["reference"] } });
+  assert.ok(expanded.expanded_command_evidence[0].expanded_documentation.content.length > 0);
+  await assert.rejects(buildCommandEvidence({ request, selected_commands,
+    help_sections: { ...help_sections, estimates_save: ["whole-source"] } }, options), /duplicate help_sections/);
+  await assert.rejects(buildCommandEvidence({ request, selected_commands: ["estimates use"], help_sections }, options),
+    /unavailable for selected command/);
+  await assert.rejects(buildCommandEvidence({ request, selected_commands,
+    help_sections: { "estimates save report": ["whole-source"] } }, options), /invalid_help_topic/);
+});
+
+test("table headers, list operations and graph topics in mixed requests resolve without arguments", async () => {
+  const requested = [
+    "collect create", "collect set", "collect dims", "collect levelsof", "collect stars",
+    "collect preview", "collect get", "collect recode", "collect notes", "collect export",
+    "collect style clear", "collect style column", "collect style row", "collect style header",
+    "collect style showbase", "collect style showempty", "collect style showomit",
+    "matrix define", "matrix functions", "macro lists", "set scheme", "by option",
+    "graph by", "graph bar", "twoway bar", "rcap",
+  ];
+  const topics = requested.map(name => name.replaceAll(" ", "_"));
+  const lookedUp = [];
+  const request = "Check the actual coefficient and SE headings in a table of interactions";
+  const result = await buildCommandEvidence({ request, selected_commands: requested, help_source: "installed" },
+    recordingLookup(lookedUp));
+  assert.deepEqual(result.selected_commands, topics);
+  assert.deepEqual(lookedUp, [...topics.slice(0, -1), "twoway_rcap"]);
+  assert.deepEqual(result.command_evidence.map(row => row.help_topic), lookedUp);
+  assert.deepEqual(result.command_evidence.map(row => row.command_help.content),
+    lookedUp.map(topic => `source for ${topic}`));
+  for (const name of ["collect dims results", "collect style header colname", "collect style widget",
+    "matrix define A", "matrix functions A", "macro lists x", "set scheme stcolor", "set arbitrary",
+    "graph by sector", "twoway bar y x", "rcap lower upper x"]) {
+    await assert.rejects(buildCommandEvidence({ request, selected_commands: [name] }), /invalid_help_topic/);
+  }
+});
+
 test("commands sharing an installed help topic keep their own labels", async () => {
   const cases = [
     [["estimates save", "estimates use", "estimates esample", "estimates store", "estimates restore"],
       ["estimates_save", "estimates_use", "estimates_esample", "estimates_store", "estimates_restore"],
       ["estimates_save", "estimates_save", "estimates_save", "estimates_store", "estimates_store"]],
+    [["estimates title", "estimates describe", "estimates notes", "estimates replay", "collect layout", "collect style cell"],
+      ["estimates_title", "estimates_describe", "estimates_notes", "estimates_replay", "collect_layout", "collect_style_cell"],
+      ["estimates_title", "estimates_describe", "estimates_notes", "estimates_replay", "collect_layout", "collect_style_cell"]],
+    [["collect label", "collect label dim", "collect label levels", "collect label save",
+      "collect label use", "collect label drop", "collect label list"],
+      ["collect_label", "collect_label_dim", "collect_label_levels", "collect_label_save",
+        "collect_label_use", "collect_label_drop", "collect_label_list"],
+      Array(7).fill("collect_label")],
     [["estimates query", "estimates dir", "estimates drop", "estimates clear"],
       ["estimates_query", "estimates_dir", "estimates_drop", "estimates_clear"],
       Array(4).fill("estimates_store")],
     [["global", "local", "tempfile", "tempname"], ["global", "local", "tempfile", "tempname"], ["macro", "macro", "macro", "macro"]],
     [["postfile", "postclose", "postutil"], ["postfile", "postclose", "postutil"], ["post", "post", "post"]],
+    [["mvdecode", "mvencode"], ["mvdecode", "mvencode"], ["mvencode", "mvencode"]],
     [["confirm variable", "confirm_numeric_variable", "confirm string variable", "confirm file", "_rc"],
       ["confirm_variable", "confirm_numeric_variable", "confirm_string_variable", "confirm_file", "_rc"],
       ["confirm", "confirm", "confirm", "confirm", "capture"]],
@@ -700,7 +947,8 @@ test("JSON-RPC transport lists and calls the lookup tool", async () => {
     params: { name: "get_stata_command_evidence", arguments: { request: "Discover" } },
   });
   assert.equal(call.result.isError, undefined);
-  assert.equal(JSON.parse(call.result.content[0].text).command_dictionary.length, 115);
+  const dictionary = JSON.parse(call.result.content[0].text).command_dictionary;
+  assert.deepEqual(dictionary.map(row => row.command), COMMAND_SOURCE_CATALOG.commands.map(row => row.command));
   assert.equal(await dispatch({ jsonrpc: "2.0", method: "notifications/initialized" }), null);
 });
 

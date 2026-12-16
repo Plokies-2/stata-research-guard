@@ -1,0 +1,4279 @@
+{
+  "guides": [
+    {
+      "topic": "stackedev",
+      "content_sha256": "7934e5eb6954f090a4ab672b828331a0fc92627f27049f3c18e8a04d7ae7000b",
+      "source_files": {
+        "stackedev.sthlp": "0c1a70632bd5ef9dbdebb855350ef7d9bbcd3aae15af636fd03102250ca4281b"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 38
+        },
+        {
+          "id": "worked-example",
+          "title": "Example",
+          "start": 39,
+          "end": 118
+        }
+      ],
+      "required_sections": [
+        "syntax"
+      ]
+    },
+    {
+      "topic": "acreg",
+      "content_sha256": "6b77f469acdf1d156bf1744fe7bc0d92764e3a8dcf469b0fb17f8c39b894426c",
+      "source_files": {
+        "acreg.sthlp": "f3b8c244bd1b8745163c668fcf895b307c0f4375e0c77ee39d60a09ffe7292f9"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 35
+        },
+        {
+          "id": "spatial",
+          "title": "Spatial Environment",
+          "start": 36,
+          "end": 53
+        },
+        {
+          "id": "network",
+          "title": "Network Environment",
+          "start": 54,
+          "end": 70
+        },
+        {
+          "id": "cluster",
+          "title": "Multiway Clustering Environment",
+          "start": 71,
+          "end": 81
+        },
+        {
+          "id": "correlation",
+          "title": "Correlation Structure",
+          "start": 82,
+          "end": 103
+        },
+        {
+          "id": "storing",
+          "title": "Storing",
+          "start": 104,
+          "end": 126
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 127,
+          "end": 173
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 174,
+          "end": 197
+        },
+        {
+          "id": "installation",
+          "title": "Installation",
+          "start": 198,
+          "end": 223
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "correlation"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "syntax",
+          "correlation",
+          "spatial",
+          "network",
+          "cluster"
+        ]
+      }
+    },
+    {
+      "topic": "append",
+      "content_sha256": "2c82ee1e5c7990db96d084097020c943617f47957f514a7580e401f4e6bf85bb",
+      "source_files": {
+        "append.sthlp": "d3711124c36d2b33199db9d1dcab384d18af904ea95ca01af372c99218e94e3e"
+      },
+      "bundled_content_sha256": "94bbcd6be86b49b0d03835e6128c01d9edc55d4193708c1521d0f42fb5a82d55",
+      "bundled_command": "append"
+    },
+    {
+      "topic": "areg",
+      "content_sha256": "51f7d7b526e13c2c89429cbd8a2019e5c917362a680a069d336511b0bab0c2db",
+      "source_files": {
+        "areg.sthlp": "2c0ee575a572e6ffce286f464e745c907a23b582dccfd6f54503ef2bf76d7eca",
+        "sncmdnote.ihlp": "5e45ca7afa414564d8db98db16217f9f18765a7e4ced8d9f12a1432e709269d0",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "snfeaturesnote.ihlp": "7036a7354ac16fe04f2ffe9234eb64e5a4c73142515afb8c70b3f43052318b92",
+        "fvvarlist.ihlp": "161d09e7863b4a927325b6732f427f962c8d2cacbdae2d5ff8bfd4af9c06489f",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "displayopts_listd.ihlp": "fcca893e3081bb92f6f9e1801f0cf363659224b9cdbf9a5d2cd28b40ed2e5a15",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "9ecf81c21f694f5b120058b43231b62d3f67309938606fa92b00343c7cbaf15d",
+      "bundled_command": "areg"
+    },
+    {
+      "topic": "axis_choice_options",
+      "content_sha256": "1f3526840a9182b8d7f442899a86496e9aec6ac5b3e581e4f875ca71580eaa79",
+      "source_files": {
+        "axis_choice_options.sthlp": "4eefc567a6ff31969f8b7e4ebd5ec38386a68fb1ce76252a20562c2825a85d6c"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 28
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 29,
+          "end": 37
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 38,
+          "end": 66
+        },
+        {
+          "id": "multiple-axes",
+          "title": "Special case: multiple axes due to multiple scales",
+          "start": 67,
+          "end": 159
+        },
+        {
+          "id": "axis-options",
+          "title": "Specifying the other axes options with multiple axes",
+          "start": 160,
+          "end": 182
+        },
+        {
+          "id": "limits",
+          "title": "Each plot may have at most one x scale and one y scale",
+          "start": 183,
+          "end": 238
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "axis_label_options",
+      "content_sha256": "cca8c54c08b5cdb4efd4dd9295738e51a422c713d781e9e83698b82d14346fde",
+      "source_files": {
+        "axis_label_options.sthlp": "dc395df8ccb2fd639adfec0e2d72342a4bc3df14fd79836ae04b981ef25f72e8"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 101
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 102,
+          "end": 116
+        },
+        {
+          "id": "suboptions",
+          "title": "Suboptions",
+          "start": 117,
+          "end": 236
+        },
+        {
+          "id": "defaults",
+          "title": "Remarks",
+          "start": 237,
+          "end": 276
+        },
+        {
+          "id": "label-tick",
+          "title": "Controlling the labeling and ticking",
+          "start": 277,
+          "end": 328
+        },
+        {
+          "id": "grid",
+          "title": "Adding grid lines",
+          "start": 329,
+          "end": 359
+        },
+        {
+          "id": "text-labels",
+          "title": "Substituting text for labels",
+          "start": 360,
+          "end": 411
+        },
+        {
+          "id": "z-axis",
+          "title": "z-axis options -- zlabel(), ztick(), etc.",
+          "start": 412,
+          "end": 422
+        },
+        {
+          "id": "appendix",
+          "title": "Appendix: Details of syntax",
+          "start": 423,
+          "end": 525
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "defaults"
+      ]
+    },
+    {
+      "topic": "axis_scale_options",
+      "content_sha256": "02b624c82356c1a2161e82818902c9faa291c3e9eef053200bf65caf7aacabcf",
+      "source_files": {
+        "axis_scale_options.sthlp": "bdf6a412ca112a8f141ac2cd46d863b258176934d86d14e79ff8dc256d928a2f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 59
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 60,
+          "end": 109
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 110,
+          "end": 146
+        },
+        {
+          "id": "range",
+          "title": "Specifying the range of a scale",
+          "start": 147,
+          "end": 176
+        },
+        {
+          "id": "log-reverse",
+          "title": "Obtaining log scales",
+          "start": 177,
+          "end": 209
+        },
+        {
+          "id": "suppression",
+          "title": "Suppressing the axes",
+          "start": 210,
+          "end": 229
+        },
+        {
+          "id": "contour",
+          "title": "Contour axes -- zscale()",
+          "start": 230,
+          "end": 233
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "axis_title_options",
+      "content_sha256": "edb9d1fb53686d8c941ee72eacdf263756911e287b23c05663c0d91726ac14cc",
+      "source_files": {
+        "axis_title_options.sthlp": "3411e74f128a611a2fa6cb0de6fa8b74fbca58526e543f9e85bdc8493cfed6d9"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 46
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 47,
+          "end": 62
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 63,
+          "end": 102
+        },
+        {
+          "id": "override",
+          "title": "Overriding default titles",
+          "start": 103,
+          "end": 131
+        },
+        {
+          "id": "repeated-options",
+          "title": "Interpretation of repeated options",
+          "start": 132,
+          "end": 153
+        },
+        {
+          "id": "multiple-axes",
+          "title": "Titles with multiple y axes or multiple x axes",
+          "start": 154,
+          "end": 162
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "boottest",
+      "content_sha256": "868c85aa34f4768b492463c4bf69a44ee8f2c384999e063f89040cc383b47039",
+      "source_files": {
+        "boottest.sthlp": "753e016a71d214d1d74ca7fedcccf433df890fc7fac1309e72972a529ab32240"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 83
+        },
+        {
+          "id": "updates",
+          "title": "Updates",
+          "start": 84,
+          "end": 116
+        },
+        {
+          "id": "description",
+          "title": "Description",
+          "start": 117,
+          "end": 216
+        },
+        {
+          "id": "tables",
+          "title": "Including results in estimation tables",
+          "start": 217,
+          "end": 223
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 224,
+          "end": 320
+        },
+        {
+          "id": "julia",
+          "title": "Using Julia",
+          "start": 321,
+          "end": 346
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 347,
+          "end": 385
+        },
+        {
+          "id": "references",
+          "title": "Author",
+          "start": 386,
+          "end": 412
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 413,
+          "end": 492
+        },
+        {
+          "id": "bibliography",
+          "title": "References",
+          "start": 493,
+          "end": 518
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "updates",
+        "description"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "syntax",
+          "updates",
+          "description",
+          "options"
+        ]
+      }
+    },
+    {
+      "topic": "by_option",
+      "content_sha256": "3e91756014403b0400899a5a432daef14ad5a5732ee39f435b8241cf085e3b02",
+      "source_files": {
+        "by_option.sthlp": "29786e071f74baa2af7eea5bc6ee56fc4fac1df30662afab7f14dfb3c5b01b79"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 59
+        },
+        {
+          "id": "options",
+          "title": "Option",
+          "start": 60,
+          "end": 151
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 152,
+          "end": 189
+        },
+        {
+          "id": "placement",
+          "title": "Placement of graphs",
+          "start": 190,
+          "end": 241
+        },
+        {
+          "id": "titles",
+          "title": "Treatment of titles",
+          "start": 242,
+          "end": 320
+        },
+        {
+          "id": "legends",
+          "title": "Use of legends with by()",
+          "start": 321,
+          "end": 344
+        },
+        {
+          "id": "styles",
+          "title": "By-styles",
+          "start": 345,
+          "end": 364
+        },
+        {
+          "id": "edges",
+          "title": "Labeling the edges",
+          "start": 365,
+          "end": 385
+        },
+        {
+          "id": "scales",
+          "title": "Specifying separate scales for the separate plots",
+          "start": 386,
+          "end": 410
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "remarks"
+      ]
+    },
+    {
+      "topic": "codebook",
+      "content_sha256": "f5b881bdcf3a0012baf695ce57b6e80162cc9ac385af44f6d4571914f689ac32",
+      "source_files": {
+        "codebook.sthlp": "b0cefc694f5a328695b281e29877e23565828a6371550e66e0fd12a996d856b4"
+      },
+      "bundled_content_sha256": "0a2dc522de0e964976d22749405581427718c7c38d2bb1d5330d9efb7852215e",
+      "bundled_command": "codebook"
+    },
+    {
+      "topic": "coefplot",
+      "content_sha256": "4cbb12d23ecd7fb1ac77ea16f6ad1645b29210dd6e948373bb7f21d1d55cba8a",
+      "source_files": {
+        "coefplot.sthlp": "3952f9c36ce30fb71db5a057fbcf37a8a1d07bca53ef041dffb2ad5dd4e1da85"
+      },
+      "bundled_content_sha256": "6d3d95032c4fc45759f0193d4fc18353b3f5485852d494ea59c17b79a10e78db",
+      "bundled_command": "coefplot"
+    },
+    {
+      "topic": "collapse",
+      "content_sha256": "b8196f877540d354e8f235d2718f94da905bf5c4db4682133369f20f24814d0b",
+      "source_files": {
+        "collapse.sthlp": "328ef261bde04644adbe18635646db88e6801455faee159949ce8669f1ffc378"
+      },
+      "bundled_content_sha256": "793366be701e11b5f8c69ad469c3288efb94760a6bf01fc5ff94bcf9f23cc2f7",
+      "bundled_command": "collapse"
+    },
+    {
+      "topic": "collect_get",
+      "content_sha256": "64d182f0e40292002646dd0b020581694fd082ff082a822343df3b9941cc08a1",
+      "source_files": {
+        "collect_get.sthlp": "59b4ef4896d73a6d1fbb2da56e6891adb3c4a037ba29dc9a50d792cff68ccbf3"
+      },
+      "bundled_content_sha256": "c158d8b3514f04c56c9708dd8149646d232e2b8f20868aa045a452c2ba01099a",
+      "bundled_command": "collect_get"
+    },
+    {
+      "topic": "collect_label",
+      "content_sha256": "1b7179df5edd5b85f09a4b630a6c37cbcb9335fb00639ce4fab027459745aa07",
+      "source_files": {
+        "collect_label.sthlp": "6641648040b12d24e88006a0c3815588948fd4b438013f95ce82dcf581230a7c"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 99
+        },
+        {
+          "id": "common",
+          "title": "Options",
+          "start": 100,
+          "end": 111
+        },
+        {
+          "id": "titles-and-levels",
+          "title": "Options for collect label dim",
+          "start": 112,
+          "end": 128
+        },
+        {
+          "id": "save-use",
+          "title": "Options for collect label save",
+          "start": 129,
+          "end": 145
+        },
+        {
+          "id": "drop-list",
+          "title": "Option for collect label drop",
+          "start": 146,
+          "end": 157
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 158,
+          "end": 178
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 179,
+          "end": 193
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "common"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "syntax",
+          "common",
+          "titles-and-levels",
+          "save-use"
+        ]
+      }
+    },
+    {
+      "topic": "collect_layout",
+      "content_sha256": "ec53b8205823362fb81fd6b7562eba9e0750158ec5a7d7be04e99c2f48d0cfd0",
+      "source_files": {
+        "collect_layout.sthlp": "4f9052eaaeb0fa1353d4df7dd8917a9271a8a4a288d9bfed7d33c7478c38ea5e"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 97
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 98,
+          "end": 110
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 111,
+          "end": 133
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 134,
+          "end": 144
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "collect_stars",
+      "content_sha256": "b105c93e972b2786187fb50eed582de072b05323a3c08558c40902ec9a61d8cb",
+      "source_files": {
+        "collect_stars.sthlp": "ad8ac587f2e0588415734ad0ecde81e2828b82bfbd1f3d0fa90840f5552c4683"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 68
+        },
+        {
+          "id": "main",
+          "title": "Options",
+          "start": 69,
+          "end": 114
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 115,
+          "end": 140
+        },
+        {
+          "id": "example",
+          "title": "Example",
+          "start": 141,
+          "end": 154
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 155,
+          "end": 170
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "main"
+      ],
+      "required_sections_by_selection": {
+        "example": [
+          "syntax",
+          "main",
+          "options"
+        ]
+      }
+    },
+    {
+      "topic": "collect_style_column",
+      "content_sha256": "399136d759e12eaa9ed2dc2409bbc38a70b7e58cae68246008c98f7ea58ae7ea",
+      "source_files": {
+        "collect_style_column.sthlp": "542e2daa7f0fe853a0d73bedb512053e282e857187176bc5c36897cabac156c2"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 46
+        },
+        {
+          "id": "main",
+          "title": "Options",
+          "start": 47,
+          "end": 87
+        },
+        {
+          "id": "text",
+          "title": "SMCL/Text",
+          "start": 88,
+          "end": 100
+        },
+        {
+          "id": "example",
+          "title": "Example",
+          "start": 101,
+          "end": 117
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 118,
+          "end": 123
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "main"
+      ]
+    },
+    {
+      "topic": "collect_style_header",
+      "content_sha256": "bcc111f5dcee4dc6b6094c1630e53aec94b143eec516261ca8eeae96f6461e3c",
+      "source_files": {
+        "collect_style_header.sthlp": "79a3faa4c63077b8a2da1f4fcbbed3131f979837e411b2d55fd67b591df5408d"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 47
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 48,
+          "end": 81
+        },
+        {
+          "id": "example",
+          "title": "Example",
+          "start": 82,
+          "end": 102
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 103,
+          "end": 108
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "contract",
+      "content_sha256": "4417a466af72f34ee4370d6d96bddd29333be75f567ab79ea49aeef8a2693cac",
+      "source_files": {
+        "contract.sthlp": "710cf3e60efdf319096077bb1195d2eb098dca77c4c9b132a1959eca84951e9c"
+      },
+      "bundled_content_sha256": "9bcb2d533ded94e9f6499b0d4b9bdf4498f6fae0f0acd32f1c7b5e01e0547aaf",
+      "bundled_command": "contract"
+    },
+    {
+      "topic": "crossfit",
+      "content_sha256": "21bfb04bb39c929c1bcfc724e66c96d9b89187979f7b05817536f9d21f4e1573",
+      "source_files": {
+        "crossfit.sthlp": "4ce9f21193175366d7dcef4d5e1d4371e3fda65e8f7c8ea2b96012ef77128cf1"
+      },
+      "bundled_content_sha256": "dae981bfcdbe6e4bdef920288e2f86c36ad8468185a2358f27f5fd3c6232e199",
+      "bundled_command": "crossfit"
+    },
+    {
+      "topic": "csdid",
+      "content_sha256": "096b246c824b9f6aba4b0ed8cb29995ab54e599f3a5a5c155fae91e91825998b",
+      "source_files": {
+        "csdid.sthlp": "d27e5dcac1474327663d4024ab884ba4244772891d7843a514a55469f4c8fa92"
+      },
+      "bundled_content_sha256": "5852b6535b19d99248a56d2c857d45fdf0881fd76815424302efbcfff37f1adb",
+      "bundled_command": "csdid"
+    },
+    {
+      "topic": "ddml",
+      "content_sha256": "ef01cb848dfc1246d9582c92fe01fa071003d1cd1cc63a4ab8a1207e2249da62",
+      "source_files": {
+        "ddml.sthlp": "016cd27aae6e54bdbecca41c4f0509bdc11398731011fcd7a7f1b1b413ebccc8",
+        "ddml_overview.sthlp": "567d8347d8e300f0d709b1aacf0e5cced2ae14f0f51f6f12de89eea25ecaa4f8",
+        "ddml_example_partial_pystacked_basic.sthlp": "53d9dd487ec133a8a179b9fa4785eaf75c5aa31f1f6ea8184a29cd6bcdee2910",
+        "ddml_install_ref_auth.ihlp": "2532c951f5133087e6b63d6f60d88372d3c1e7036870047ba168d7571c2f4dee"
+      },
+      "bundled_content_sha256": "c1c5b52c63550c0b821a85936f36685378eb63fe4e288dfef2155212c334bf55",
+      "bundled_command": "ddml"
+    },
+    {
+      "topic": "describe",
+      "content_sha256": "ce8bd93f274340ecb224c759bf6bb6b4e6c04564f89afd1d4c245d754516f165",
+      "source_files": {
+        "describe.sthlp": "9e275e794676a1b98f02189c396217b4cfe45b917c280f78f692e8cb5c0ca164"
+      },
+      "bundled_content_sha256": "2dbc37c9fc63f7cf290f4c1db3b6854a37b672df8d1a77460d7bd96ad5d7f2d1",
+      "bundled_command": "describe"
+    },
+    {
+      "topic": "destring",
+      "content_sha256": "660e5a13483e12c5b8d811246de92d92e4a5b0fdf787e76f8aefad2800e986ac",
+      "source_files": {
+        "destring.sthlp": "cd33a40ab83babd5ee0e436a383de38d523ed42b3c6d8ab1600a870be3bcf56a"
+      },
+      "bundled_content_sha256": "2d52afa3d4750b892965a766c413ce7f80c3541e77eb156e3eb158199ae2539d",
+      "bundled_command": "tostring"
+    },
+    {
+      "topic": "did_imputation",
+      "content_sha256": "35e1a7ef8ffd91746a4e8f10e0f4ce26fd42726c01da94d0fdd5db985b1e365d",
+      "source_files": {
+        "did_imputation.sthlp": "7f0e99299c301f53a233ad1abd9848abd894e0cc90f77b937207733a1faa8b21"
+      },
+      "bundled_content_sha256": "7d95341a4c7eaae1ed05edacb99d8f3823deb2e61af0372e639ae7f67ed0c060",
+      "bundled_command": "did_imputation"
+    },
+    {
+      "topic": "did_multiplegt_dyn",
+      "content_sha256": "4d6228107335e916f69865856061bd03110eadf31059c2c11ae04306dd90d759",
+      "source_files": {
+        "did_multiplegt_dyn.sthlp": "ac7f2471345291938a40763201c4d3bab1e1b4abd23eb11211108aa4f2395cec"
+      },
+      "bundled_content_sha256": "47113ec7c6ba8d4326eea37a2d0cab5ce8547fb8d13a77d10ea70d91b9c8d739",
+      "bundled_command": "did_multiplegt_dyn"
+    },
+    {
+      "topic": "didregress_postestimation",
+      "content_sha256": "406d1749dc8213123bce72a9b7c5c1512c0189c669d6f9e601e7a17cadbba01c",
+      "source_files": {
+        "didregress_postestimation.sthlp": "7727e67140a3818e8d885a1da0de76e2eba854a0414d5ea3e7d5878ada442135",
+        "post_estatsum.ihlp": "c5c94b00c00e4a384875c2b36bb1eadaf0d34920d4a4e1f28a197ca863054c7e",
+        "post_estatvce.ihlp": "aac4d6ac9dc6f6e337f83c7ba68b158690622d182348f0927c50ff09a7989608",
+        "post_estimates.ihlp": "8bcfd706be40b7731392124ca7206dbd9af7adf6a9f544698111921b8ae56628",
+        "post_etable.ihlp": "ba4814eb25109ae33ea9f8f9f4e4503b98ea39b63443cb05a258d814da209d58",
+        "post_forecast.ihlp": "0f277cd6eabb0be45aac447c5d81be7a26fbf380a29f66f67df685e2d9fec6bf",
+        "post_lincom.ihlp": "525d6f668492b714e4b7aa04d612dd885be12ba4abccb737a8325dbf5dd16934",
+        "post_nlcom.ihlp": "4e21d221a785770ff07840daa4a4e29527fd88004be5f7707989d638019d6a77",
+        "post_predictnl.ihlp": "c3503c05262eebcbcc17f854f083114a5415019d0e256bb7dff411cd9aa3efc8",
+        "post_test.ihlp": "b09ad6e9c80329669483db5c77a26eb56a6a57280cc78f608e8c4557947c74fd",
+        "post_testnl.ihlp": "4defd7950489d1c43f219ad8d56ea38af4a5350303650eac75e825b5bcb855a6",
+        "menu_predict.ihlp": "4d1917b33dc14be80a30ed7b05c02da4b7b4bc634963802c433c19a9e5c67d00",
+        "menu_estat.ihlp": "c2ea1ceed6d7f6abb301c67305a2e8ac6ec65ce5eb85142a794ccdb618f729cc"
+      },
+      "sections": [
+        {
+          "id": "commands",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 54
+        },
+        {
+          "id": "predict",
+          "title": "predict",
+          "start": 55,
+          "end": 87
+        },
+        {
+          "id": "estat",
+          "title": "estat",
+          "start": 88,
+          "end": 204
+        },
+        {
+          "id": "trendplots",
+          "title": "Options for estat trendplots",
+          "start": 205,
+          "end": 239
+        },
+        {
+          "id": "grangerplot",
+          "title": "Options for estat grangerplot",
+          "start": 240,
+          "end": 278
+        },
+        {
+          "id": "decomposition",
+          "title": "Options for estat bdecomp",
+          "start": 279,
+          "end": 313
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 314,
+          "end": 346
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 347,
+          "end": 388
+        }
+      ],
+      "required_sections": [
+        "commands",
+        "estat"
+      ]
+    },
+    {
+      "topic": "ds",
+      "content_sha256": "19379261d2b403af798a37c3a6bec8cbd93a6de3d738acdcaf11e4d3d4728e4e",
+      "source_files": {
+        "ds.sthlp": "399e483561a6483c0d0f6531484e0bb66ea10cb295397dd84c566ca40b706650"
+      },
+      "bundled_content_sha256": "216a055e3f0d8304348eb68f5fe50dcb2881b46854b307454f620cafa96e5b94",
+      "bundled_command": "ds"
+    },
+    {
+      "topic": "dtable",
+      "content_sha256": "83ecff28ada5c2344add757e8ef36c4528cd17a5d0481555ed6576a6546ca83d",
+      "source_files": {
+        "dtable.sthlp": "bca0f9c10d9fcce4854dee9cf58288a0e44d38281dc1f9b47486d2566e44fea6",
+        "variant.ihlp": "ffe91c6c0b7ce624369e960a89b55a31bf8cfab39b815f5dccf1bf212521b45d",
+        "app_color.ihlp": "fab295ba10d57e12656048a1c64d7d8d33ed2db65d4ba352b8f4ed8a78a2ec81"
+      },
+      "bundled_content_sha256": "8486e921c75170456adb3afcdc1867dd089ee995a281afb46a0789ec2c454baa",
+      "bundled_command": "dtable"
+    },
+    {
+      "topic": "duplicates",
+      "content_sha256": "1b48ead7e35d7c1c96a0d1d94793843b8d2b442e9f168c0c5c83251b4583b9ad",
+      "source_files": {
+        "duplicates.sthlp": "10a59511d8bd8c6200f527a0d633c6e566a99e827944a344dbfdb2155af66441"
+      },
+      "bundled_content_sha256": "44b0f148b349bb26ebcdfe7b95a877132a6f6d126da3573c0a435dccb021840b",
+      "bundled_command": "duplicates"
+    },
+    {
+      "topic": "egen",
+      "content_sha256": "9d7e624a4e88efae55f6a9d34d4211b182d401e08f4696334db7adfb707f96d3",
+      "source_files": {
+        "egen.sthlp": "73491f5168513fd36a38b5094519f93de3b33d29078a4778e85ade1d7d91a687"
+      },
+      "bundled_content_sha256": "ada35207d289ef8345cc5eb497f758d9b70ea347ff8d55a96695fb38354af5a7",
+      "bundled_command": "egen"
+    },
+    {
+      "topic": "encode",
+      "content_sha256": "2a65d62c0e95695e1f0bdf8be4dfd7783e21d7b5449b883bd98d900561e3775e",
+      "source_files": {
+        "encode.sthlp": "aa4d145fc8ce6064fab87f7dd03cdc1b30ae17463815a4d78cedca00e099da63"
+      },
+      "bundled_content_sha256": "c81cec1e3cdcf32ab01bf8d5a73a325df8aa79af407fc2d70117e90892b5bafb",
+      "bundled_command": "decode"
+    },
+    {
+      "topic": "estadd",
+      "content_sha256": "5bdae5b7b88da05f1894802e9ef7d8c7883a5fdec82c8fb73f673adfa073f554",
+      "source_files": {
+        "estadd.hlp": "09ce9ae1491b0d265c29f0b92cc6dadfa27963659bbd4c137307232719059c88"
+      },
+      "bundled_content_sha256": "d5ad7c9851616127ee6118d2e22e2b8bccea67cf387289825635a04dcbbd0be8",
+      "bundled_command": "estadd"
+    },
+    {
+      "topic": "estimates",
+      "content_sha256": "e35f91d0badf2157af9214ed2f9a76dc61adc472540efad836c339437da2dd10",
+      "source_files": {
+        "estimates.sthlp": "c2d6836dbb39ac56b314d42e3b8a4cdf2eaf544ed02a5f17fb9de264a7567854"
+      },
+      "bundled_content_sha256": "33c0f13bc155bdc0b2d89d649aa40f06dee2aa14cdd2a1bb3162cf9c6e6d36b7",
+      "bundled_command": "estimates"
+    },
+    {
+      "topic": "estimates_store",
+      "content_sha256": "ab8ea2223f94d4c19f8d7421b4549227c105680d3981a4eb51589e357e9811f7",
+      "source_files": {
+        "estimates_store.sthlp": "eb52f7687663d6f14e9670dabc9c622b4b4f41a43c504754f57448bdc5faf019"
+      },
+      "bundled_content_sha256": "0ea301f1d614b7605aa873ac625275e31d759662eec154c79ef4f6806b166634",
+      "bundled_command": "estimates_store"
+    },
+    {
+      "topic": "estimates_table",
+      "content_sha256": "6303a5bfd25872016ddd3795d535feae6bf61c7c96f6fbdb206c1ca30813263c",
+      "source_files": {
+        "estimates_table.sthlp": "e051cc5d159fee8efec19c3196533f3aca02e08260ce2e7120e1d64e2af31f2f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 71
+        },
+        {
+          "id": "main",
+          "title": "Options",
+          "start": 72,
+          "end": 92
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 93,
+          "end": 138
+        },
+        {
+          "id": "numeric-formats",
+          "title": "Numerical formats",
+          "start": 139,
+          "end": 149
+        },
+        {
+          "id": "general-format",
+          "title": "General format",
+          "start": 150,
+          "end": 172
+        },
+        {
+          "id": "reporting",
+          "title": "Reporting",
+          "start": 173,
+          "end": 182
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 183,
+          "end": 204
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 205,
+          "end": 220
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "main"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "syntax",
+          "main",
+          "options"
+        ]
+      }
+    },
+    {
+      "topic": "estout",
+      "content_sha256": "2c30c95c89c2b971f8cdc57211b335ef67284d0679cc87e82414b9f05d72e9c0",
+      "source_files": {
+        "estout.hlp": "6804fd3c9667baf55103b5bb3a10f05fbbda373dbc07bb07b28d14338a85bbdf"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 239
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 240,
+          "end": 253
+        },
+        {
+          "id": "parameter",
+          "title": "Parameter statistics",
+          "start": 254,
+          "end": 435
+        },
+        {
+          "id": "summary",
+          "title": "Summary statistics",
+          "start": 436,
+          "end": 505
+        },
+        {
+          "id": "stars",
+          "title": "Significance stars",
+          "start": 506,
+          "end": 518
+        },
+        {
+          "id": "layout",
+          "title": "Layout",
+          "start": 519,
+          "end": 558
+        },
+        {
+          "id": "labels",
+          "title": "Labeling",
+          "start": 559,
+          "end": 676
+        },
+        {
+          "id": "output",
+          "title": "Output",
+          "start": 677,
+          "end": 690
+        },
+        {
+          "id": "defaults",
+          "title": "Defaults",
+          "start": 691,
+          "end": 719
+        },
+        {
+          "id": "label-suboptions",
+          "title": "label_subopts",
+          "start": 720,
+          "end": 755
+        },
+        {
+          "id": "matrix-suboptions",
+          "title": "matrix_subopts",
+          "start": 756,
+          "end": 767
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 768,
+          "end": 1123
+        },
+        {
+          "id": "numeric-formats",
+          "title": "Remarks",
+          "start": 1124,
+          "end": 1152
+        },
+        {
+          "id": "special-characters",
+          "title": "Special characters",
+          "start": 1153,
+          "end": 1171
+        },
+        {
+          "id": "at-variables",
+          "title": "Using @-variables",
+          "start": 1172,
+          "end": 1207
+        },
+        {
+          "id": "defaults-files",
+          "title": "Defaults files",
+          "start": 1208,
+          "end": 1302
+        },
+        {
+          "id": "saved-results",
+          "title": "Saved results",
+          "start": 1303,
+          "end": 1320
+        },
+        {
+          "id": "references",
+          "title": "References",
+          "start": 1321,
+          "end": 1350
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "defaults"
+      ]
+    },
+    {
+      "topic": "estpost",
+      "content_sha256": "f408a4899eda233150acbbdf1be08a9272cdbf191bbbee78384a97a66f01fef1",
+      "source_files": {
+        "estpost.hlp": "3ee756b3b3d19bc9dc515a2509b1e08a72025b0a9f068d23704f6eb00a49a5ec"
+      },
+      "bundled_content_sha256": "e5b044ae6fc1689841c76e0dbc5acaa5600d42f3818b759d23ee55930898d39f",
+      "bundled_command": "estpost"
+    },
+    {
+      "topic": "eststo",
+      "content_sha256": "5cafd42915e980775f8ecec596bffe790f23349a3213b5dd5f18f561b2dab0e3",
+      "source_files": {
+        "eststo.hlp": "5256d91b770ef7774d199280ba1ca2f890fd289a64e80dc77e436492a1cddd69"
+      },
+      "bundled_content_sha256": "d94505a4692960e97a6f51b5ab8580aced8dc2199efbc321b676368fae4a884d",
+      "bundled_command": "eststo"
+    },
+    {
+      "topic": "esttab",
+      "content_sha256": "deac818f5cd379244615d66dfac1fec6c8bef0aacd040961b1f7207dd24b8fac",
+      "source_files": {
+        "esttab.hlp": "699aef1499b6ecd8ebbe4c27deb569298c252596b4b0775b39e2ecd761b9a0a0"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 124
+        },
+        {
+          "id": "main",
+          "title": "Options",
+          "start": 125,
+          "end": 158
+        },
+        {
+          "id": "stars",
+          "title": "Significance stars",
+          "start": 159,
+          "end": 167
+        },
+        {
+          "id": "summary",
+          "title": "Summary statistics",
+          "start": 168,
+          "end": 191
+        },
+        {
+          "id": "layout",
+          "title": "Layout",
+          "start": 192,
+          "end": 222
+        },
+        {
+          "id": "labels",
+          "title": "Labeling",
+          "start": 223,
+          "end": 248
+        },
+        {
+          "id": "document-format",
+          "title": "Document format",
+          "start": 249,
+          "end": 316
+        },
+        {
+          "id": "output",
+          "title": "Output",
+          "start": 317,
+          "end": 330
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced",
+          "start": 331,
+          "end": 364
+        },
+        {
+          "id": "numeric-formats",
+          "title": "Numerical formats",
+          "start": 365,
+          "end": 384
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 385,
+          "end": 519
+        },
+        {
+          "id": "author",
+          "title": "Author",
+          "start": 520,
+          "end": 529
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "main"
+      ],
+      "required_sections_by_selection": {
+        "output": [
+          "syntax",
+          "main",
+          "document-format"
+        ]
+      }
+    },
+    {
+      "topic": "etable",
+      "content_sha256": "c463ece9b4a1f9a43f99d34ec40a847b146b858dabeae5574cad1393c96b7453",
+      "source_files": {
+        "etable.sthlp": "ec09b02f0aa53fc9487d65d0b74487f9bf2f44f6a55a262db617b3e02095bcbf",
+        "variant.ihlp": "ffe91c6c0b7ce624369e960a89b55a31bf8cfab39b815f5dccf1bf212521b45d",
+        "app_color.ihlp": "fab295ba10d57e12656048a1c64d7d8d33ed2db65d4ba352b8f4ed8a78a2ec81"
+      },
+      "bundled_content_sha256": "331d87b427d163b9de111e097f471c9b54531628fdfe5e5b55480325585a76b2",
+      "bundled_command": "etable"
+    },
+    {
+      "topic": "event_plot",
+      "content_sha256": "8b9bbcf52ded5983cd94dc2aeb2f61258ebc7d4e7e88e321dca68cf268c0715d",
+      "source_files": {
+        "event_plot.sthlp": "7d1b40e0b7b4429a72feb7c9de354e9e327f11fd12c351b83a071fc055e9ff10"
+      },
+      "sections": [
+        {
+          "id": "models",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 26
+        },
+        {
+          "id": "coefficients",
+          "title": "Options",
+          "start": 27,
+          "end": 46
+        },
+        {
+          "id": "appearance",
+          "title": "How to Show The Coefficients",
+          "start": 47,
+          "end": 64
+        },
+        {
+          "id": "graph",
+          "title": "Graph options",
+          "start": 65,
+          "end": 77
+        },
+        {
+          "id": "legend",
+          "title": "Legend options",
+          "start": 78,
+          "end": 90
+        },
+        {
+          "id": "misc",
+          "title": "Miscellaneous",
+          "start": 91,
+          "end": 108
+        },
+        {
+          "id": "combine",
+          "title": "Combining plots",
+          "start": 109,
+          "end": 124
+        },
+        {
+          "id": "default-look",
+          "title": "Default Look",
+          "start": 125,
+          "end": 133
+        },
+        {
+          "id": "examples",
+          "title": "Usage examples",
+          "start": 134,
+          "end": 172
+        },
+        {
+          "id": "limitations",
+          "title": "Missing Features",
+          "start": 173,
+          "end": 193
+        }
+      ],
+      "required_sections": [
+        "models",
+        "limitations"
+      ]
+    },
+    {
+      "topic": "eventdd",
+      "content_sha256": "42505025dcd7fe648e031ed4a85abb4c6dcea59f761ad22260194da0cdc9c391",
+      "source_files": {
+        "eventdd.sthlp": "109a986cd5c55eb93c39242a95df45d2935bce327a5e7cc502d7b3c5926adf9e"
+      },
+      "bundled_content_sha256": "3ed6b085158d6c68595b6eb62a6e93430a058a15d0238fefb96e9ab7f997f626",
+      "bundled_command": "eventdd"
+    },
+    {
+      "topic": "eventstudyinteract",
+      "content_sha256": "d9e679a0f08939f583e70a96ce0b049eaaa734ef2e0b237eb7deba62e2ba5c7d",
+      "source_files": {
+        "eventstudyinteract.sthlp": "9caa4a87c5cd5f6527cbb2096e7f7850a949ae1ff3c3e0b68b4c149d3bc322b0"
+      },
+      "sections": [
+        {
+          "id": "model",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 71
+        },
+        {
+          "id": "setup",
+          "title": "Examples",
+          "start": 72,
+          "end": 103
+        },
+        {
+          "id": "plots",
+          "title": "Event study plots",
+          "start": 104,
+          "end": 111
+        },
+        {
+          "id": "binning",
+          "title": "Binning",
+          "start": 112,
+          "end": 116
+        },
+        {
+          "id": "last-treated",
+          "title": "Using the last treated as the control cohort",
+          "start": 117,
+          "end": 123
+        },
+        {
+          "id": "cohort-mechanics",
+          "title": "Understanding the mechanics of the IW estimator",
+          "start": 124,
+          "end": 138
+        },
+        {
+          "id": "aggregation",
+          "title": "Aggregating event study estimates",
+          "start": 139,
+          "end": 153
+        },
+        {
+          "id": "subsamples",
+          "title": "Compare event study estimates for subsamples",
+          "start": 154,
+          "end": 181
+        },
+        {
+          "id": "references",
+          "title": "Acknowledgements",
+          "start": 182,
+          "end": 211
+        }
+      ],
+      "required_sections": [
+        "model",
+        "setup"
+      ]
+    },
+    {
+      "topic": "fcollapse",
+      "content_sha256": "c9acf7aa4f732c578fdbabc733481d7f5066c093bc59ae2509bca8f51abe33ef",
+      "source_files": {
+        "fcollapse.sthlp": "b2f0985e21cfdd9c452c725adb70deacec097509de751c10026dc0f8bd3d7a1d"
+      },
+      "bundled_content_sha256": "0210c8d5c466811345b1cb1969a2c38bbf7b72c474707afe37ba07b665c9669b",
+      "bundled_command": "fcollapse"
+    },
+    {
+      "topic": "frames_describe",
+      "content_sha256": "382c55b4f054eb24b2eabc03f54719c36c648b2ac77164c258440253cac5973f",
+      "source_files": {
+        "frames_describe.sthlp": "d9c8628cdf4bc13fd516944d18b35c13427ffd8361f7df71cde0f2f9940887a8",
+        "menu_frames.ihlp": "d805df696bd8b0d138bb3a49793122b7b6528f689b6c320e36660a42982e00ce"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 52
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 53,
+          "end": 82
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 83,
+          "end": 105
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 106,
+          "end": 119
+        }
+      ],
+      "required_sections": [
+        "syntax"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "syntax",
+          "options"
+        ]
+      }
+    },
+    {
+      "topic": "frames_intro",
+      "content_sha256": "96561c7b5654609a48f3351c30df26514e010ef7fa22c519e8234bd92773e689",
+      "source_files": {
+        "frames_intro.sthlp": "0cfb1c8394e0c0b84ca27e8ce73f6a5c54dc41acf73ea826d61cc0a1548cc6c6"
+      },
+      "sections": [
+        {
+          "id": "overview",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 41
+        },
+        {
+          "id": "uses",
+          "title": "What frames can do for you",
+          "start": 42,
+          "end": 196
+        },
+        {
+          "id": "learning",
+          "title": "Learning frames",
+          "start": 197,
+          "end": 272
+        },
+        {
+          "id": "switch-copy-drop",
+          "title": "Switching frames",
+          "start": 273,
+          "end": 335
+        },
+        {
+          "id": "prefix",
+          "title": "Frame prefix command",
+          "start": 336,
+          "end": 377
+        },
+        {
+          "id": "link",
+          "title": "Linking frames",
+          "start": 378,
+          "end": 415
+        },
+        {
+          "id": "post",
+          "title": "Posting new observations to frames",
+          "start": 416,
+          "end": 440
+        },
+        {
+          "id": "save-load",
+          "title": "Saving, loading, and describing a set of frames",
+          "start": 441,
+          "end": 451
+        },
+        {
+          "id": "programming",
+          "title": "Programming with frames",
+          "start": 452,
+          "end": 548
+        },
+        {
+          "id": "mata",
+          "title": "Mata programming with frames",
+          "start": 549,
+          "end": 564
+        }
+      ],
+      "required_sections": [
+        "overview",
+        "learning"
+      ]
+    },
+    {
+      "topic": "fvvarlist",
+      "content_sha256": "dc172515b99aa6f58c5f34d8ec053f167987076c3076db0c3750736423c5f7f7",
+      "source_files": {
+        "fvvarlist.sthlp": "ec43a316d5ee2dfb0da3ef22301b886cc16d06d68b6a43a8ab8a51dbd410b4c4"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 40
+        },
+        {
+          "id": "basics",
+          "title": "Remarks",
+          "start": 41,
+          "end": 82
+        },
+        {
+          "id": "base-levels",
+          "title": "Base levels",
+          "start": 83,
+          "end": 106
+        },
+        {
+          "id": "select-levels",
+          "title": "Selecting levels",
+          "start": 107,
+          "end": 145
+        },
+        {
+          "id": "groups",
+          "title": "Applying operators to a group of variables",
+          "start": 146,
+          "end": 172
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "basics"
+      ]
+    },
+    {
+      "topic": "gcollapse",
+      "content_sha256": "a8ffe2e049d9e5d7ed83d6cf438c3ca332b5b0ab9cb267c9a27d6096d413ed04",
+      "source_files": {
+        "gcollapse.sthlp": "165ce6048169041dad55eede90cd1af7b8e7ee892cc1c7c2584fec2a9095a1a7"
+      },
+      "bundled_content_sha256": "442365db35e36a90269926b47e75fc579104b55ab14f4863272f1e3531bc6a3b",
+      "bundled_command": "gcollapse"
+    },
+    {
+      "topic": "gegen",
+      "content_sha256": "9b6ec2e66f6a6f89856c43152efef9aa4c7bf1d22f2e8970cd324a4925591500",
+      "source_files": {
+        "gegen.sthlp": "a9e9c96ccdbe6dd82331dbf74a2b99f922df716a213a51d93529dd6b006d928e"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 140
+        },
+        {
+          "id": "description",
+          "title": "Description",
+          "start": 141,
+          "end": 147
+        },
+        {
+          "id": "memory",
+          "title": "Out of memory",
+          "start": 148,
+          "end": 171
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 172,
+          "end": 197
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "description"
+      ]
+    },
+    {
+      "topic": "generate",
+      "content_sha256": "e28dc4ea8775d0ee576082be20327b34a6bf791a4033cf462ffeb1d4f95a3c1f",
+      "source_files": {
+        "generate.sthlp": "8787d0f4dded99306ee465755d10aeaaa68ec2d3db8ed85d178ee99c5c8bfd20"
+      },
+      "bundled_content_sha256": "e51d24729efbaf30efbf3f7121ad7ee7f4e605dda54cb1e4829718061701a3e1",
+      "bundled_command": "replace"
+    },
+    {
+      "topic": "gquantiles",
+      "content_sha256": "a598591ed1e5b4d14a5f13eb3e51f210a639479dc316b57a2ab2a6fd1e688049",
+      "source_files": {
+        "gquantiles.sthlp": "1e39fb0a83b93385e241b1de8e3387b282c902e089177a0113a5ec1ba596e5ec"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 87
+        },
+        {
+          "id": "quantile-method",
+          "title": "Options",
+          "start": 88,
+          "end": 110
+        },
+        {
+          "id": "standard-options",
+          "title": "Standard Options",
+          "start": 111,
+          "end": 118
+        },
+        {
+          "id": "extras",
+          "title": "Extras",
+          "start": 119,
+          "end": 136
+        },
+        {
+          "id": "switches",
+          "title": "Switches",
+          "start": 137,
+          "end": 158
+        },
+        {
+          "id": "gtools",
+          "title": "Gtools",
+          "start": 159,
+          "end": 176
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 177,
+          "end": 180
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 181,
+          "end": 211
+        },
+        {
+          "id": "references",
+          "title": "Author",
+          "start": 212,
+          "end": 232
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "quantile-method"
+      ]
+    },
+    {
+      "topic": "graph_bar",
+      "content_sha256": "edb7e02594897cef746d2aef2ba1f68a5e08abec8702ebeeef04c6d96d7dfba1",
+      "source_files": {
+        "graph_bar.sthlp": "1e76625dda36512df6c85aa1ed4c365ed3d620f2e9d4448988e0931674e0712e"
+      },
+      "bundled_content_sha256": "36ca805b30fdbd3fa16ce6d17286c85f2a0c25b16660c5f85f6d7ffb577715c9",
+      "bundled_command": "graph_bar"
+    },
+    {
+      "topic": "graph_combine",
+      "content_sha256": "f9ec2cd62e5a93a545f0f7842af277b9c48fdfe025c37ea3bb01dddbf5f2f678",
+      "source_files": {
+        "graph_combine.sthlp": "cdc3926e41d5c2b0b78b2724b7916b01703ef07305a0128608ea0a68da7728bd"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 57
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 58,
+          "end": 101
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 102,
+          "end": 163
+        },
+        {
+          "id": "twoway",
+          "title": "Combining twoway graphs",
+          "start": 164,
+          "end": 177
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced use",
+          "start": 178,
+          "end": 212
+        },
+        {
+          "id": "aspect-ratio",
+          "title": "Controlling the aspect ratio of subgraphs",
+          "start": 213,
+          "end": 305
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "graph_export",
+      "content_sha256": "9fd325b3886b0cf0b0b34b7f5e0c7218626f979195c3d9bb69eca782e7d753ae",
+      "source_files": {
+        "graph_export.sthlp": "6b06b523d0173bd194084ad4191160584ded7015f998f121b5c1ff0566305a95"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 61
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 62,
+          "end": 75
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 76,
+          "end": 112
+        },
+        {
+          "id": "disk",
+          "title": "Exporting a graph stored on disk",
+          "start": 113,
+          "end": 125
+        },
+        {
+          "id": "memory",
+          "title": "Exporting a graph stored in memory",
+          "start": 126,
+          "end": 143
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "graph_twoway",
+      "content_sha256": "b724eee46be78dfa54c8c934c8a98b9719d59b79a68627f950a691cbf90da7db",
+      "source_files": {
+        "graph_twoway.sthlp": "b44c10b4fe6eacbf32cf2c2ea6288c41567521f000e4eb63ea73638cda5e6535"
+      },
+      "bundled_content_sha256": "75658c54cd8897160a009b2cc55e083e7689f5eb7b04bcf2a8787257ed9058cf",
+      "bundled_command": "twoway"
+    },
+    {
+      "topic": "greshape",
+      "content_sha256": "0cd55fc28d450fab654a0cc6126005e2fce655a7b696c7ae7527ca1fcd4f645b",
+      "source_files": {
+        "greshape.sthlp": "90a2f90c1067703f4f1de9657647feee268f564962b6ed52683b26cdea9c46ac"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 77
+        },
+        {
+          "id": "long-wide",
+          "title": "options              Description",
+          "start": 78,
+          "end": 104
+        },
+        {
+          "id": "gather-spread",
+          "title": "Gather",
+          "start": 105,
+          "end": 133
+        },
+        {
+          "id": "description",
+          "title": "Description",
+          "start": 134,
+          "end": 145
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 146,
+          "end": 168
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "description"
+      ]
+    },
+    {
+      "topic": "histogram",
+      "content_sha256": "45d48d9be0ba1140f129528e9c5792b30826da6f3302a249eacc3d0459c44c31",
+      "source_files": {
+        "histogram.sthlp": "63e1f2ebd24d59a79da8f351cb2f414c983210f8352cf9035126bef9f1dd4e50"
+      },
+      "bundled_content_sha256": "7d263c931dd6c8dc1afb2a05756ee52b05d03c12715995be111503e76b3084df",
+      "bundled_command": "histogram"
+    },
+    {
+      "topic": "import",
+      "content_sha256": "7bda01aa0debc77f6c49ae7c0034b571a9029c42ab58c62c84a396d825416691",
+      "source_files": {
+        "import.sthlp": "f981e0b163a3bc99d3c2359348491bb96a33581d63ded31b51a94e968bee636e"
+      },
+      "bundled_content_sha256": "0d2ed87d7cc765d2f15c1ce92ca64602b302cdf97539e8641c7f3f5117dd1c54",
+      "bundled_command": "import"
+    },
+    {
+      "topic": "import_delimited",
+      "content_sha256": "8a0cd7c7af5d415bc46a7afc61d08980c7874a5712e3feb8f8c4ff1a010a877e",
+      "source_files": {
+        "import_delimited.sthlp": "fbf3fdeecff46b715f6cea28c68ee5d47af0fee9ac68ca7574c8c5eefb9def21"
+      },
+      "bundled_content_sha256": "8c113462c1cd4941e7de9e674bca04043275eb3bf15980457314bdbdb12c59f7",
+      "bundled_command": "import_delimited"
+    },
+    {
+      "topic": "import_excel",
+      "content_sha256": "fe761ca3ad3b8804c0db828d6232bab8dea5e8e0829dff3f4ddb3aeb35f37784",
+      "source_files": {
+        "import_excel.sthlp": "5b810b579e70df8c4169d26c0dcea2f2700a70ef798bbf963b3f78e702c03c7c"
+      },
+      "bundled_content_sha256": "7980fb3ee7d920917aad5da3d83154d8dc7de1b290610f440ca7121aa13ea5df",
+      "bundled_command": "import_excel"
+    },
+    {
+      "topic": "ivreg2",
+      "content_sha256": "a27c707e981046f830c2483ad888999f791298c01cfd6bb62e6a41fea188dc41",
+      "source_files": {
+        "ivreg2.sthlp": "c387f5d743111ed76578d19b6f130adb71cdca9cfe1d5f4432ceeed1b6c06848"
+      },
+      "bundled_content_sha256": "50b65f139c60c8cdaca78fd9c46901dda22dcbc1acda008c38d90385aa4361d9",
+      "bundled_command": "ivreg2"
+    },
+    {
+      "topic": "ivregress",
+      "content_sha256": "100176b578d3d0210eeed4da560a43abe3fea11bec7e3af473981c5f0c8109af",
+      "source_files": {
+        "ivregress.sthlp": "4ecf486dc0c17dd363c2d3c8f7adb903d60ebd026945d0f6530aab0df236ae4f",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "maxiter.ihlp": "9cd5585acd6477a90f4bcbfba63c893e2d6ed17aecae2982bb0f7ebfa5bdea8d",
+        "vce_rcbj.ihlp": "f2974e939a02810a90d125333e703ef253532d527fadaa918b7e858e3981b281",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "2a3a64db29f9af1d1ecb66bd7235e61d21ca48ff3fbda7e4d06d8e6c09544d98",
+      "bundled_command": "ivregress"
+    },
+    {
+      "topic": "ivregress_postestimation",
+      "content_sha256": "01f984042411c9a7f93d88dc34b20c37f3475dd5c22f0347c78946a76b4da8f9",
+      "source_files": {
+        "ivregress_postestimation.sthlp": "9c1be0203fcad0852e3317d45c0c048afc539f27324d8bc3143d4424748f7ca5",
+        "sncmdnote.ihlp": "5e45ca7afa414564d8db98db16217f9f18765a7e4ced8d9f12a1432e709269d0",
+        "post_contrast.ihlp": "08d2404e4d3194b2760ec8ac3f7ab125059d0d5c1f169578a4c83faf555fc089",
+        "post_estatsum.ihlp": "c5c94b00c00e4a384875c2b36bb1eadaf0d34920d4a4e1f28a197ca863054c7e",
+        "post_estatvce.ihlp": "aac4d6ac9dc6f6e337f83c7ba68b158690622d182348f0927c50ff09a7989608",
+        "post_svy_estat.ihlp": "4e6e3dc6e543ce18fb5ab5c7d98b0645ae7c68d311ddb92d1f6a62ef8bb91ca8",
+        "post_estimates.ihlp": "8bcfd706be40b7731392124ca7206dbd9af7adf6a9f544698111921b8ae56628",
+        "post_etable.ihlp": "ba4814eb25109ae33ea9f8f9f4e4503b98ea39b63443cb05a258d814da209d58",
+        "post_forecast_star2.ihlp": "3e0b255f1ec343a78c3c8c1332ac9b55a40594768447da0ada287a376b934e44",
+        "post_hausman_star2.ihlp": "2b468d1616a433d2751aed4710f6e560c8e236c743cb583acdec50c84ce86aec",
+        "post_lincom.ihlp": "525d6f668492b714e4b7aa04d612dd885be12ba4abccb737a8325dbf5dd16934",
+        "post_marginsplot.ihlp": "4f6d525c2f1e441ec1639f6c7568f4dba95b00a7cf7341827694f95e93ff047c",
+        "post_nlcom.ihlp": "4e21d221a785770ff07840daa4a4e29527fd88004be5f7707989d638019d6a77",
+        "post_predictnl.ihlp": "c3503c05262eebcbcc17f854f083114a5415019d0e256bb7dff411cd9aa3efc8",
+        "post_pwcompare.ihlp": "81201bd587a200b1d18b2f58f72da952c11e6f4c141bf780ec5e49c74b620570",
+        "post_test.ihlp": "b09ad6e9c80329669483db5c77a26eb56a6a57280cc78f608e8c4557947c74fd",
+        "post_testnl.ihlp": "4defd7950489d1c43f219ad8d56ea38af4a5350303650eac75e825b5bcb855a6",
+        "esample.ihlp": "ebb17f69a41cf813ec49e711e4d30c4b077e89da03d670cf9f360d93747ce764",
+        "whereab.ihlp": "5b5bc5197b3437e79cc1599b8580401611deeebe8a86d069d693b6e044269873",
+        "menu_predict.ihlp": "4d1917b33dc14be80a30ed7b05c02da4b7b4bc634963802c433c19a9e5c67d00",
+        "syntax_margins.ihlp": "1da7d2c569393460c0eedf870789283b20d166ba3cbac720d782c36e54c1f60a",
+        "notes_margins.ihlp": "597338c8f015c4154558f4421b8ab1ec983ff0226aaeca9a142a63898ea80081",
+        "menu_margins.ihlp": "c68523c07132c9b7a9a1a945e2d88fbd6825935729261d571230b4084abba55e",
+        "menu_estat.ihlp": "c2ea1ceed6d7f6abb301c67305a2e8ac6ec65ce5eb85142a794ccdb618f729cc"
+      },
+      "sections": [
+        {
+          "id": "commands",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 73
+        },
+        {
+          "id": "predict",
+          "title": "Syntax for predict",
+          "start": 74,
+          "end": 145
+        },
+        {
+          "id": "margins",
+          "title": "Syntax for margins",
+          "start": 146,
+          "end": 180
+        },
+        {
+          "id": "estat",
+          "title": "Syntax for estat",
+          "start": 181,
+          "end": 245
+        },
+        {
+          "id": "endogeneity",
+          "title": "Options for estat endogenous",
+          "start": 246,
+          "end": 256
+        },
+        {
+          "id": "firststage",
+          "title": "Options for estat firststage",
+          "start": 257,
+          "end": 265
+        },
+        {
+          "id": "overid",
+          "title": "Options for estat overid",
+          "start": 266,
+          "end": 277
+        },
+        {
+          "id": "weakrobust",
+          "title": "Options for estat weakrobust (StataNow)",
+          "start": 278,
+          "end": 324
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 325,
+          "end": 359
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 360,
+          "end": 472
+        },
+        {
+          "id": "references",
+          "title": "References",
+          "start": 473,
+          "end": 498
+        }
+      ],
+      "required_sections": [
+        "commands"
+      ],
+      "required_sections_by_selection": {
+        "margins": [
+          "commands",
+          "predict"
+        ],
+        "endogeneity": [
+          "commands",
+          "estat"
+        ],
+        "firststage": [
+          "commands",
+          "estat"
+        ],
+        "overid": [
+          "commands",
+          "estat"
+        ],
+        "weakrobust": [
+          "commands",
+          "estat"
+        ]
+      }
+    },
+    {
+      "topic": "label",
+      "content_sha256": "8595e14981bba07adcf0e1b64c8fbef3cc8477ec7995fbd6da4432eba1a909b9",
+      "source_files": {
+        "label.sthlp": "7f5b06f30554a91e3d1d94756e9d25a135d2f05aaadcba1675e7faad4ed42c38"
+      },
+      "bundled_content_sha256": "47bd939e8fd9d1ef44b83eeaa64d70b1d56b0815cd28dd5a199ffd33afa00eb1",
+      "bundled_command": "label"
+    },
+    {
+      "topic": "legend_options",
+      "content_sha256": "e88005ddbfb35d4bcf933b9b1acd34b3a00993e82057322d0b4fdcd52a7edf91",
+      "source_files": {
+        "legend_options.sthlp": "540436c4bf5f2cc66a580fe9208df961067d7c325e41410674af7547d5e7437f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 107
+        },
+        {
+          "id": "content",
+          "title": "Options",
+          "start": 108,
+          "end": 347
+        },
+        {
+          "id": "region",
+          "title": "Suboptions for use with legend(region())",
+          "start": 348,
+          "end": 371
+        },
+        {
+          "id": "location",
+          "title": "Location suboptions for use with legend()",
+          "start": 372,
+          "end": 399
+        },
+        {
+          "id": "defaults",
+          "title": "Remarks",
+          "start": 400,
+          "end": 436
+        },
+        {
+          "id": "contents",
+          "title": "The contents of legends",
+          "start": 437,
+          "end": 459
+        },
+        {
+          "id": "placing",
+          "title": "Where legends appear",
+          "start": 460,
+          "end": 496
+        },
+        {
+          "id": "titles",
+          "title": "Putting titles on legends",
+          "start": 497,
+          "end": 512
+        },
+        {
+          "id": "by",
+          "title": "Use of legends with by()",
+          "start": 513,
+          "end": 570
+        },
+        {
+          "id": "problems",
+          "title": "Problems arising with or because of legends",
+          "start": 571,
+          "end": 594
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "defaults"
+      ],
+      "required_sections_by_selection": {
+        "contents": [
+          "syntax",
+          "defaults",
+          "content"
+        ],
+        "placing": [
+          "syntax",
+          "defaults",
+          "location"
+        ]
+      }
+    },
+    {
+      "topic": "levelsof",
+      "content_sha256": "a437bc4f3b1950f711ec71f908e2a028bebe7bbc2fe9028cbdd5f29fd056ecfc",
+      "source_files": {
+        "levelsof.sthlp": "d02450348cc87b9dceaca2cac0b63d83f4ac1692f7548a65bda2936588499bf6"
+      },
+      "bundled_content_sha256": "c067a48f293d26acfc51683f3728a04fcee5640deb4aa9527cb3400c7aced78b",
+      "bundled_command": "levelsof"
+    },
+    {
+      "topic": "lincom",
+      "content_sha256": "286d984c7b1aa1c0343e500de4b5d332f91b2bd4980af0c520ed496244a4a847",
+      "source_files": {
+        "lincom.sthlp": "c0d4ce7c06cbe5d3f8de6a13b180f312bc170a5ff47c7dceab36316db9bbc916"
+      },
+      "bundled_content_sha256": "9f99d2280ab37719d2ca7f3c63cc9c8dd70b568d826aa5396340daac4b181087",
+      "bundled_command": "lincom"
+    },
+    {
+      "topic": "line",
+      "content_sha256": "e243715cf0756e6ea3ea55b62e3d52c38cd22976c1b2f179e5bba6682fa3121e",
+      "source_files": {
+        "line.sthlp": "4f889380e4c4fdd5d731df431d0647a6c613dc535f6303ac793ba803f2ce4438",
+        "sncmdnote.ihlp": "5e45ca7afa414564d8db98db16217f9f18765a7e4ced8d9f12a1432e709269d0",
+        "gr_conopt.ihlp": "9bb7175a1763862582d8f84845668f8286aaf1adb4b806e7e9c6c5e2cd1fa483",
+        "gr_axlnk.ihlp": "b29a1c521394ddb7d78a190c66cd05a8e4e0c46b0fd1cfe41bf45f707f5c4c92",
+        "gr_twopt.ihlp": "fe973535ad95766de98681af6ecea95fb04713d437133463014f20f58424a13d",
+        "snfeaturesnote.ihlp": "7036a7354ac16fe04f2ffe9234eb64e5a4c73142515afb8c70b3f43052318b92",
+        "gr_axlnkf.ihlp": "b8bfa8bd57d0af66403701db25dc3d91393f0e9a3cbb4fa95d5390d4007d137c",
+        "gr_twoptf.ihlp": "4a958e00d5071338b5d5751f2a79a70347c7c4c8eef953a0d524c47f6644d21f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 69
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 70,
+          "end": 85
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 86,
+          "end": 122
+        },
+        {
+          "id": "typical",
+          "title": "Typical use",
+          "start": 123,
+          "end": 180
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced use",
+          "start": 181,
+          "end": 207
+        },
+        {
+          "id": "cautions",
+          "title": "Cautions",
+          "start": 208,
+          "end": 215
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options",
+        "cautions"
+      ]
+    },
+    {
+      "topic": "list",
+      "content_sha256": "9fbb89f897c09aa285d29060c8fe134b1cd4ef6a9434b39f00c4185322869601",
+      "source_files": {
+        "list.sthlp": "669ed6ffdf015adc16653ba57f5d98aeca247563ae251f1b6ffb894141c9f94c",
+        "sncmdnote.ihlp": "5e45ca7afa414564d8db98db16217f9f18765a7e4ced8d9f12a1432e709269d0",
+        "snfeaturesnote.ihlp": "7036a7354ac16fe04f2ffe9234eb64e5a4c73142515afb8c70b3f43052318b92"
+      },
+      "bundled_content_sha256": "e1732a99b7a4091f9acfee6096cb98146aa95cfbb91b91e5e453be32734199ee",
+      "bundled_command": "list"
+    },
+    {
+      "topic": "logistic",
+      "content_sha256": "fb7abd9e174152b8336669a6b1deabb8b3ce6b0fbe5df12ab62f88b1b867e8cd",
+      "source_files": {
+        "logistic.sthlp": "811015a52d5c0ef3fa81720b2dbfcdd0134b65de89061d2de35c69864a30c525",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "fvvarlist.ihlp": "161d09e7863b4a927325b6732f427f962c8d2cacbdae2d5ff8bfd4af9c06489f",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "vce_asymptall.ihlp": "6f45d5d9a31a3d75ec42dbe225d9b2758ab3f034f2f325ca1bb97a0931d7abe7",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "e0b493c4398427fd810001daab8b22ac39ae80dcb97d3d7f26fbbe2917b95938",
+      "bundled_command": "logistic"
+    },
+    {
+      "topic": "logit",
+      "content_sha256": "801051baeee4592deb3731e2176bd96d2c6292ac2296bb84cc04ea80f4eaf168",
+      "source_files": {
+        "logit.sthlp": "e0fa3479f28152514ec04d02f43692d9ff414c6e55d20d37dadbd34bc5812053",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "fvvarlist.ihlp": "161d09e7863b4a927325b6732f427f962c8d2cacbdae2d5ff8bfd4af9c06489f",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "vce_asymptall.ihlp": "6f45d5d9a31a3d75ec42dbe225d9b2758ab3f034f2f325ca1bb97a0931d7abe7",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "0f37e640b7a580e15ea768486fe0a99da1c4c15fddeb2943ed815d7573e66203",
+      "bundled_command": "logit"
+    },
+    {
+      "topic": "macro",
+      "content_sha256": "1283f3dd8259408e71fcad4e2ae1e390a59f4112e2e7db6fa14b047b702f3551",
+      "source_files": {
+        "macro.sthlp": "fad1361495bf98aeda376aeb374de1c1ca2a8f45be598a80cd71b12d7343fd2b"
+      },
+      "bundled_content_sha256": "431f1618ca0282e2d82a694e5dd99764596ceb70167f41ad4a9b2fdc0a3c6c56",
+      "bundled_command": "macro"
+    },
+    {
+      "topic": "macrolists",
+      "content_sha256": "701c992c3f7e42f6cabf74028f45af6a044dcb4c5ba214936e039213e6cb1db8",
+      "source_files": {
+        "macrolists.sthlp": "7628ac75954afb27e12463ce25971198ad0f98422b1dc7b8072d1d2fe4c48710"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 48
+        },
+        {
+          "id": "description",
+          "title": "Description",
+          "start": 49,
+          "end": 109
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 110,
+          "end": 140
+        },
+        {
+          "id": "duplicates",
+          "title": "Treatment of duplicate elements in lists",
+          "start": 141,
+          "end": 155
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "remarks"
+      ]
+    },
+    {
+      "topic": "margins",
+      "content_sha256": "ab0adb9142a51d7c547d9f9690cc9f2ecc22b9b4f713e25d11d92d3e2111ceae",
+      "source_files": {
+        "margins.sthlp": "b898beca0c2983a27f44375a08b5b24f3cf8ec9165e397bab8fd80880103ed0c"
+      },
+      "bundled_content_sha256": "efe5c329456a535a89c47f41792783add4d90027d9d6da67e3b613ac7b10d830",
+      "bundled_command": "margins"
+    },
+    {
+      "topic": "marginsplot",
+      "content_sha256": "c96000d71e41ab2c10489f5c63c895918b151ba7bfad108c02ed04291f364d0c",
+      "source_files": {
+        "marginsplot.sthlp": "1e50bd2cfd6f34763f46a01315c55c868f47349d442de8f1b3a6b58a1adff2d4",
+        "gr_markopt2.ihlp": "180ec47b5556b352e091fae8e0a8580a4ccfb5d4812d853dda5b5ec7bbbe1dd6",
+        "gr_clopt.ihlp": "29f690a1cb03f11f13ce49101bd1fc4be4453aebbc160b842a3cb3fe3dcac80c"
+      },
+      "bundled_content_sha256": "06458bb76f524ca950933432ba285729a2e53eecdb6670b936c3ce16c1f7903b",
+      "bundled_command": "marginsplot"
+    },
+    {
+      "topic": "matrix_functions",
+      "content_sha256": "bed7acb2e909bd5a84ec8f04b78d34c7910267a97fc2fdf2ad86a9d933d0d053",
+      "source_files": {
+        "matrix_functions.sthlp": "0b9d2e36dbf15f21bb7defd8406a4dfee360f5b0485fc6a7aab5cad2a2bc2a29",
+        "f_cholesky.ihlp": "7982eb0e18aa27449a55a89009aab7317ab0640b4807b10e53961216b30427fd",
+        "f_corr.ihlp": "a91ae81975c6f9f384b18f0249fdec8e61ca4489230da6d65c4578b7286633b0",
+        "f_diag.ihlp": "9c5a2c368dbd83972b6da7fcad8f5b4f9d6a6cc4cdc810387293598724e3de9b",
+        "f_get.ihlp": "48830a747f80991a62d0a63632ca9fbca079b732a5259b6f9eb26caa916dcf21",
+        "f_hadamard.ihlp": "f075c503158eab4fbb9f5ba16e8029564efba8f4972da436de51050a90062259",
+        "f_i.ihlp": "9bced0329cad3a63e2c49ca5c15edb4a7c9b075dd250a40d87d12463260eba40",
+        "f_inv.ihlp": "2e8d4b8793a88f93fd23437dd92f0571f43f2671dae6accf51a8673e1917941e",
+        "f_invsym.ihlp": "7f235ced6df62c6387dc41fb23201a40660635f1b6c85a5c2b4022ed839e2077",
+        "f_invvech.ihlp": "33f32c561cfba51e1a0f2607295530c9e44b5088709a941fb6f1a369bb1d2bfa",
+        "f_invvecp.ihlp": "869338b4f2bd9cdeb695374d755f5b3faac8daa4726f9519ea565e7a987ef01c",
+        "f_j.ihlp": "bb7d0c4162fc5f760b8fc0cc22bf850d8b1971d6f8e7af2c54d9751188d81d7d",
+        "f_matuniform.ihlp": "0029dd6f96b20373d66378e5018f393555f774653b7106792732ad1341687d93",
+        "f_nullmat.ihlp": "d3d7f288542629be433305cdc9da27cc46acff11cfa6dd4ddebd9c442c923409",
+        "f_sweep.ihlp": "c9d42534e00b01b7d4b6af40b6cdf8724302bd0bf5e1ac5867bd681320bbe6f8",
+        "f_vec.ihlp": "de5a266c666e6a106d1386d04a68e3ddce02b96acebd3d76bc52aa70941cce9c",
+        "f_vecdiag.ihlp": "207fc5d6ef212b32b7a77d535856b97c726386edde680a4eff1e7af68464edce",
+        "f_vech.ihlp": "b0d642b949853c36230a1ed9edacb00f1a19f476721f81aff617fe650dcd9650",
+        "f_vecp.ihlp": "ab71682ba6cdf860e9acf0dd2e8b51850c6aa27e6d1e075aa82c57c189ba83b9",
+        "f_coleqnumb.ihlp": "2eca4d0b78ea080f921936e51ad088b7f9f6747d2291431d247015704465705c",
+        "f_colnfreeparms.ihlp": "aa640e3502823fa8472045ac53ee315109f71afece7fe432c93d8f9f3da62602",
+        "f_colnumb.ihlp": "7b9eecac1b16f243102f551406b555d795dc4b62baf1d15f062902e1402b73bb",
+        "f_colsof.ihlp": "0ce8bbf617f03208ca6f9a7d86c97d48920764e03448af10bf066bc6fb11736c",
+        "f_det.ihlp": "2c50b90c642d9782a7c0ef4177253bcba1f58a3af96e100858df34e4e065a5ea",
+        "f_diag0cnt.ihlp": "ec32ea2b67882a812c56365fb33777439572032123c716c6777c453f56e7e70c",
+        "f_el.ihlp": "ab38c44486ba8f0fb7b0c40ad40983e029d1bfd7c09fbd7fff4db82666e8430f",
+        "f_issymmetric.ihlp": "f1d2434f1ead57190d19842546440a18a0a68926e25fccf42f8ee86e8e1490ba",
+        "f_matmissing.ihlp": "ff84ed0c464f3403b6e846a6fef2134c252c57e4ec164a3f683906a9b92d68ae",
+        "f_mreldif.ihlp": "54ced90cc7499d8573958de86520e97689430cf3fc41d306d7e8507400094cc5",
+        "f_roweqnumb.ihlp": "2c3da7293568cf2bf339a86b1ce8439985ac413c41a44c52e34d774c1554df3f",
+        "f_rownfreeparms.ihlp": "c2c3a99b3d6a27db3548cf2f42bf4c3de45f2dbb08d5721628e7af5698c68cc3",
+        "f_rownumb.ihlp": "aaa13143abc4a06a3587d810c28dac4729718022dd80f45f915d356cd0f8a20c",
+        "f_rowsof.ihlp": "433e88c729ac796cf1210674e646db7bbcf1717ae629e095f1f1c9704979f019",
+        "f_trace.ihlp": "7d324362fc56b06a32b1c438e4f52f476821702072825ad95a2103269497a555"
+      },
+      "sections": [
+        {
+          "id": "matrix",
+          "title": "Matrix functions returning a matrix",
+          "start": 1,
+          "end": 159
+        },
+        {
+          "id": "scalar",
+          "title": "Matrix functions returning a scalar",
+          "start": 160,
+          "end": 259
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 260,
+          "end": 306
+        }
+      ],
+      "required_sections": []
+    },
+    {
+      "topic": "merge",
+      "content_sha256": "908f4ad2ff0401dc46162c421a2aef67b4f9b89fd60dbb8e4b75a0082ce53197",
+      "source_files": {
+        "merge.sthlp": "878b14aa82b6072d5ec540b92ca55b14f1f5e210b89fc3b6bcbb2588fa2802a1"
+      },
+      "bundled_content_sha256": "5f0397ce475f76c7b5da231c397c7188b77f6980acb22ebf09c41dd185dbdf1d",
+      "bundled_command": "merge"
+    },
+    {
+      "topic": "misstable",
+      "content_sha256": "f85973b65ac8803b91c3ece02bc187e64bc9a32a0c80d7f5bd254b70b8e5754f",
+      "source_files": {
+        "misstable.sthlp": "028d7924cda2dfdb97e89ee5d90dc53fac33264b4c6b2694887eb4abd28aab02"
+      },
+      "bundled_content_sha256": "ac223a3400a2a68207071bbcbab2e8ae179325f52ab2bd4828bdbdd6a794bc73",
+      "bundled_command": "misstable"
+    },
+    {
+      "topic": "mvencode",
+      "content_sha256": "5bd5d2c86af5d264c7c2280785024f2c5738fd97bc0909a4921e73803a48f7cc",
+      "source_files": {
+        "mvencode.sthlp": "f988bacf30e29911f1d0b3a3132ccddf577ec20432ce96184c8ba05b95a5ae83"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 50
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 51,
+          "end": 73
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 74,
+          "end": 122
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "nbreg",
+      "content_sha256": "5a5c897985f3581541baf8ac10bf9fa16a5aaf402cb351d0911c583ca6409385",
+      "source_files": {
+        "nbreg.sthlp": "572d558e1b2416f9fbe92bf964b5d70754b7b6118b36b54546e8bf0d9b3ee4ff",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "fvvarlist2.ihlp": "c5f2574ee3464ef7d706c69040d95cf26440e56c1ffe573bb425364d8a5710fd",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "vce_asymptall.ihlp": "6f45d5d9a31a3d75ec42dbe225d9b2758ab3f034f2f325ca1bb97a0931d7abe7",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "a285ac4bccec820c2c5c4ab1abd0ab97fa43c9e18c00cfd2b8a5296030994906",
+      "bundled_command": "nbreg"
+    },
+    {
+      "topic": "outreg2",
+      "content_sha256": "d515b38b04bd1a67c2b2ee33f0a05dfaba108b800a7f36eefe01790cfdb50635",
+      "source_files": {
+        "outreg2.hlp": "64b57f0b0c4bdc36a382e9edfc5887e4095b5e1c372edbd7b1f651370a8167fe"
+      },
+      "bundled_content_sha256": "0cbaea0a0fe28a0a5eef1d508f675ec576a2d3cf446fb63df3e4bb108a13d90e",
+      "bundled_command": "outreg2"
+    },
+    {
+      "topic": "poisson",
+      "content_sha256": "1ddc757059e4154ffed66a94b52f4bdc49c5c5b3b82fba8cbdc364b4e9b2aca5",
+      "source_files": {
+        "poisson.sthlp": "9d5ea55b891d2dc5586968b44155ed767045b632f585e6642c70b9eaafd1dd9b",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "fvvarlist.ihlp": "161d09e7863b4a927325b6732f427f962c8d2cacbdae2d5ff8bfd4af9c06489f",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "vce_asymptall.ihlp": "6f45d5d9a31a3d75ec42dbe225d9b2758ab3f034f2f325ca1bb97a0931d7abe7",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "df69cd171eaa6a02c94ce3ee4fabbcc57a8acaca19a6ea64347eec49cd7d09b7",
+      "bundled_command": "poisson"
+    },
+    {
+      "topic": "ppmlhdfe",
+      "content_sha256": "f0bec45f3ac193fbd15fbb192dfc299f19d2923e25bf610e78681c440ea771c3",
+      "source_files": {
+        "ppmlhdfe.sthlp": "b62723bd551af2aacd78778ae2c3427c79d10e84351fa4cfaaa710f019baa92a"
+      },
+      "bundled_content_sha256": "c317bc1e97a486df5635b4f14ab8396714ea1c54e505b6f966bebb474f346b20",
+      "bundled_command": "ppmlhdfe"
+    },
+    {
+      "topic": "predict",
+      "content_sha256": "f2798d66e79fdf4f79e3002ac677d9f5a244ec77d749c26c68ec137509b8fb22",
+      "source_files": {
+        "predict.sthlp": "f25b9b18191bb9e7e2002a41435ebf7dd39007109809ca28d20656580637fdf6",
+        "menu_predict.ihlp": "4d1917b33dc14be80a30ed7b05c02da4b7b4bc634963802c433c19a9e5c67d00"
+      },
+      "bundled_content_sha256": "4d5870ce7f78ec04d2b4613070e7663263ca7aa547251295111ee0be7f4ae9e4",
+      "bundled_command": "predict"
+    },
+    {
+      "topic": "preserve",
+      "content_sha256": "f8c599568471b09666e9251065d146cfe42dbfebd90fdd16dc3575bc39e6f49c",
+      "source_files": {
+        "preserve.sthlp": "618ef14c647ea1b4d46b49b6379ba80e256b2c1ece8ac0c345b7b9971bf034c2"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 39
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 40,
+          "end": 52
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 53,
+          "end": 67
+        },
+        {
+          "id": "technical-notes",
+          "title": "Technical notes",
+          "start": 68,
+          "end": 77
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "probit",
+      "content_sha256": "3a53fead166097cdf65d539287b272469ae519774b428405354dc96a3909c792",
+      "source_files": {
+        "probit.sthlp": "552f2b6f9fa52008d2741b3abdaa98345cce0604df3c6e17d77643f3e70cfecb",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "fvvarlist.ihlp": "161d09e7863b4a927325b6732f427f962c8d2cacbdae2d5ff8bfd4af9c06489f",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "vce_asymptall.ihlp": "6f45d5d9a31a3d75ec42dbe225d9b2758ab3f034f2f325ca1bb97a0931d7abe7",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "51eb2876fd3b31119692e47435fae178c84c45a05f68ffd6fccda23c67670111",
+      "bundled_command": "probit"
+    },
+    {
+      "topic": "putexcel",
+      "content_sha256": "3717a751a4d4ebcefa3645de2e1d9d03d6c258dac407bced0451454fefb31000",
+      "source_files": {
+        "putexcel.sthlp": "db36d2797a8f8619aa03f4a08e6f0b40659721b3c6edd1647ddca7bed836b0d7",
+        "putexcel_setopts_list.ihlp": "57ba8afcb1c7b0be060576f56648815c2f1cf4d922282505e95930133bb7604d",
+        "putexcel_alignopts_list.ihlp": "d3e2d405e75d25f7ebfe089f7e3701c045798aa87247b597ef7acfd19d47dfcc",
+        "putexcel_textopts_list.ihlp": "c9660f282f0bfc82c86b8da9b54f6e500de0ea9f884f5762555f2c91b9efb022",
+        "putexcel_bordopts_list.ihlp": "fc946caf2dea44f083cdbc0fdb6488cf37663e2ce1065d9e88792339d15d0819",
+        "putexcel_fillopt_list.ihlp": "265ab18bab482cf26dc1e3913e6972f3d76a8ea8cb46c8efc9ec2de1ca07baf1",
+        "putexcel_output_types.ihlp": "a4b07df2ed00c021e6814e3581b10726cf1756d1bb7bab5558c6dd31c89ff9a1",
+        "putexcel_set_opts.ihlp": "27c568464a9a10da3130980e9fccd39a7aed8863785172a2aa35ee8111210bca",
+        "putexcel_sheetset_opts.ihlp": "a2a2afbcfd167b46bcefb8c54e03fb57d1692af4f34bb062e2845ae0e1d2f4fe",
+        "putexcel_expt_opts.ihlp": "8447454327d61cee6f8b631c8b86355bb1daf6e692f23031c3af8083e5a4a2a7",
+        "putexcel_num_opt.ihlp": "031497a19149a0f739e2c0d43ca64698dc1016d0d7b5eb39b2ec9186ee0b82ca",
+        "putexcel_align_opts.ihlp": "d7e0b2734e770ab3a875e00a5ad4d1c067d57a2e531c6668c0279c68d74c27d9",
+        "putexcel_text_opts.ihlp": "fa1a35d2092b96643a6b28721bd9a033670b4b7d9f2035c61a1bb71a7f51bba8",
+        "putexcel_bord_opts.ihlp": "2972d83156a45f864efaa08b9a4274d361e4c4e0ee7f32a779f13e22a06973d0",
+        "putexcel_fill_opt.ihlp": "9ae8b6c910be315852dc2e540af6928490e6174fce27abf2e225b84d6b110eb5"
+      },
+      "bundled_content_sha256": "79a96353c4e9758bcb969c61245230885f65283879d56cf06184ab8d2e908709",
+      "bundled_command": "putexcel"
+    },
+    {
+      "topic": "qddml",
+      "content_sha256": "80baa9ee672f32c03d9bb6bcced6ec9557cf285764920f179137db23103fd5da",
+      "source_files": {
+        "qddml.sthlp": "317e0a850c49deb4c5c8a542c19e0731ffd26aede6d27843f99501859152761e",
+        "ddml_install_ref_auth.ihlp": "2532c951f5133087e6b63d6f60d88372d3c1e7036870047ba168d7571c2f4dee"
+      },
+      "bundled_content_sha256": "98c1822f2e89a6835763369e433488ab83d0d10a8268a288bb43aaca02b23f5f",
+      "bundled_command": "qddml"
+    },
+    {
+      "topic": "rdbwselect",
+      "content_sha256": "0ce87277cdc1a090d7de777925f67aa05285ee12b62657800d16b6320907d970",
+      "source_files": {
+        "rdbwselect.sthlp": "2d5660f9a12c23b8ed3f120e9558dbc41bda24846c93979564ef348930b9ece5"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 24
+        },
+        {
+          "id": "estimand",
+          "title": "Options",
+          "start": 25,
+          "end": 37
+        },
+        {
+          "id": "polynomial",
+          "title": "Local Polynomial Regression",
+          "start": 38,
+          "end": 53
+        },
+        {
+          "id": "bandwidth",
+          "title": "Bandwidth Selection",
+          "start": 54,
+          "end": 87
+        },
+        {
+          "id": "vce",
+          "title": "Variance-Covariance Estimation",
+          "start": 88,
+          "end": 103
+        },
+        {
+          "id": "example",
+          "title": "Example: Cattaneo, Frandsen and Titiunik (2015) Incumbency Data",
+          "start": 104,
+          "end": 116
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 117,
+          "end": 169
+        },
+        {
+          "id": "references",
+          "title": "References",
+          "start": 170,
+          "end": 198
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "estimand",
+        "polynomial"
+      ],
+      "required_sections_by_selection": {
+        "bandwidth": [
+          "syntax",
+          "estimand",
+          "polynomial",
+          "vce"
+        ],
+        "vce": [
+          "syntax",
+          "estimand",
+          "polynomial",
+          "bandwidth"
+        ],
+        "example": [
+          "syntax",
+          "estimand",
+          "polynomial",
+          "bandwidth",
+          "vce"
+        ]
+      }
+    },
+    {
+      "topic": "rdplot",
+      "content_sha256": "b390627ea935a2c665ad82cfee1664acb4c117a008b318b4d763a255fceead68",
+      "source_files": {
+        "rdplot.sthlp": "f1403486bf261c50971b1b92790a526bb85614f0bfbbc6b464ee39e80afb0843"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 24
+        },
+        {
+          "id": "estimand",
+          "title": "Options",
+          "start": 25,
+          "end": 31
+        },
+        {
+          "id": "bins",
+          "title": "Bin Selection",
+          "start": 32,
+          "end": 59
+        },
+        {
+          "id": "polynomial",
+          "title": "Polynomial Fit",
+          "start": 60,
+          "end": 79
+        },
+        {
+          "id": "plot-options",
+          "title": "Plot Options",
+          "start": 80,
+          "end": 90
+        },
+        {
+          "id": "variables",
+          "title": "Generate Variables",
+          "start": 91,
+          "end": 110
+        },
+        {
+          "id": "example",
+          "title": "Example: Cattaneo, Frandsen and Titiunik (2015) Incumbency Data",
+          "start": 111,
+          "end": 121
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 122,
+          "end": 141
+        },
+        {
+          "id": "references",
+          "title": "References",
+          "start": 142,
+          "end": 163
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "estimand"
+      ],
+      "required_sections_by_selection": {
+        "example": [
+          "syntax",
+          "estimand",
+          "bins",
+          "polynomial"
+        ]
+      }
+    },
+    {
+      "topic": "rdrobust",
+      "content_sha256": "b97115aa607d3802aeeb3a844226a81b6afa9a12885b52b79b3a0f4f5b803404",
+      "source_files": {
+        "rdrobust.sthlp": "d8eb2c48c46bfd9d32e00a661f87921ea66f0cded5640752d4e1784c89935cf0"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 24
+        },
+        {
+          "id": "estimand",
+          "title": "Options",
+          "start": 25,
+          "end": 39
+        },
+        {
+          "id": "polynomial",
+          "title": "Local Polynomial Regression",
+          "start": 40,
+          "end": 63
+        },
+        {
+          "id": "bandwidth",
+          "title": "Bandwidth Selection",
+          "start": 64,
+          "end": 95
+        },
+        {
+          "id": "vce",
+          "title": "Variance-Covariance Estimation",
+          "start": 96,
+          "end": 110
+        },
+        {
+          "id": "other-options",
+          "title": "Other Options",
+          "start": 111,
+          "end": 124
+        },
+        {
+          "id": "example",
+          "title": "Example: Cattaneo, Frandsen and Titiunik (2015) Incumbency Data",
+          "start": 125,
+          "end": 150
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 151,
+          "end": 200
+        },
+        {
+          "id": "references",
+          "title": "References",
+          "start": 201,
+          "end": 230
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "estimand",
+        "polynomial"
+      ],
+      "required_sections_by_selection": {
+        "bandwidth": [
+          "syntax",
+          "estimand",
+          "polynomial",
+          "vce"
+        ],
+        "vce": [
+          "syntax",
+          "estimand",
+          "polynomial",
+          "bandwidth"
+        ],
+        "example": [
+          "syntax",
+          "estimand",
+          "polynomial",
+          "bandwidth",
+          "vce"
+        ]
+      }
+    },
+    {
+      "topic": "recode",
+      "content_sha256": "751ca8c4f586294a13ca5e058c6d515b72cc6f709021215ca344ec8f10bda5cc",
+      "source_files": {
+        "recode.sthlp": "3be601ac8aa4993e943184e0d1799ca67527447b05540560061102f0a61bec4a",
+        "frunalias.ihlp": "2a2e73d1e9f4bec62c64f395ca4b10fd1ef2fec90685c785359b82fd1892fe45"
+      },
+      "bundled_content_sha256": "e0585997b5177aa129cbd130844f0a0dad87559e8fac4e859217fdc81c62013b",
+      "bundled_command": "recode"
+    },
+    {
+      "topic": "reghdfe",
+      "content_sha256": "1852caf5642f141802c733cd368845f7954f8dc187ade6bbd4c4733d87a4a6bd",
+      "source_files": {
+        "reghdfe.sthlp": "6cbd6128f1b2feece3efa4ca43d92e72b4769d3e4bb8138df5e8c64fc8f1800a",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83"
+      },
+      "bundled_content_sha256": "ef491432c8d84b24bf2aa4d98500aba76e022368e07a0ded4a72b68047280c83",
+      "bundled_command": "reghdfe"
+    },
+    {
+      "topic": "region_options",
+      "content_sha256": "a7b46ef5e50f3c82b3e5e9d207dde52999167590d51d2985a0f1865a46f208c6",
+      "source_files": {
+        "region_options.sthlp": "a70a595c7fda72ba32142719ed6152beeb6df8e26dd3168b63d9a6f66b747b5a"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 90
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 91,
+          "end": 128
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 129,
+          "end": 160
+        },
+        {
+          "id": "aspect",
+          "title": "Controlling the aspect ratio",
+          "start": 161,
+          "end": 204
+        },
+        {
+          "id": "border",
+          "title": "Suppressing the border around the plot region",
+          "start": 205,
+          "end": 214
+        },
+        {
+          "id": "color",
+          "title": "Setting background and fill colors",
+          "start": 215,
+          "end": 243
+        },
+        {
+          "id": "construction",
+          "title": "How graphs are constructed",
+          "start": 244,
+          "end": 267
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "regress_postestimation",
+      "content_sha256": "09600f1228e83c80c8af9fd56b9179f8d15e42bc53045d42ab3e6d4d26a42202",
+      "source_files": {
+        "regress_postestimation.sthlp": "94a249d1d8b9998d4b08665e6c2d42b4c6353d6bc33a2cf75e33922ad067f658",
+        "post_contrast.ihlp": "08d2404e4d3194b2760ec8ac3f7ab125059d0d5c1f169578a4c83faf555fc089",
+        "post_estatic.ihlp": "d60296478ebd41202515b6f386e6d37a227925e5fcde03580fac2ee18b06cb68",
+        "post_estatsum.ihlp": "c5c94b00c00e4a384875c2b36bb1eadaf0d34920d4a4e1f28a197ca863054c7e",
+        "post_estatvce.ihlp": "aac4d6ac9dc6f6e337f83c7ba68b158690622d182348f0927c50ff09a7989608",
+        "post_svy_estat.ihlp": "4e6e3dc6e543ce18fb5ab5c7d98b0645ae7c68d311ddb92d1f6a62ef8bb91ca8",
+        "post_estimates.ihlp": "8bcfd706be40b7731392124ca7206dbd9af7adf6a9f544698111921b8ae56628",
+        "post_etable.ihlp": "ba4814eb25109ae33ea9f8f9f4e4503b98ea39b63443cb05a258d814da209d58",
+        "post_forecast_star.ihlp": "b14bd76e49010274793273766999055ad9703e3952f90d65eb290de88de16c55",
+        "post_hausman_star.ihlp": "200000c0e46ad5c9d653df5d29ea35525ab9a58a35831a9cb9ad959d682ba9dc",
+        "post_lincom.ihlp": "525d6f668492b714e4b7aa04d612dd885be12ba4abccb737a8325dbf5dd16934",
+        "post_linktest.ihlp": "6190806b6d941b2bc6a6b810d6ab758e21ad52d96c16b8814a440e6f60194a90",
+        "post_lrtest_star.ihlp": "7d527e60fc3a715df86f60d7c8df6559e8d9db0b36ae08dbfa4082cf5df4a714",
+        "post_marginsplot.ihlp": "4f6d525c2f1e441ec1639f6c7568f4dba95b00a7cf7341827694f95e93ff047c",
+        "post_nlcom.ihlp": "4e21d221a785770ff07840daa4a4e29527fd88004be5f7707989d638019d6a77",
+        "post_predictnl.ihlp": "c3503c05262eebcbcc17f854f083114a5415019d0e256bb7dff411cd9aa3efc8",
+        "post_pwcompare.ihlp": "81201bd587a200b1d18b2f58f72da952c11e6f4c141bf780ec5e49c74b620570",
+        "post_suest.ihlp": "6ffa9be21179414eb090c9b8e82b0af6f926d32ff9d60e251bb3da3f7f732dcc",
+        "post_test.ihlp": "b09ad6e9c80329669483db5c77a26eb56a6a57280cc78f608e8c4557947c74fd",
+        "post_testnl.ihlp": "4defd7950489d1c43f219ad8d56ea38af4a5350303650eac75e825b5bcb855a6",
+        "whereab.ihlp": "5b5bc5197b3437e79cc1599b8580401611deeebe8a86d069d693b6e044269873",
+        "menu_predict.ihlp": "4d1917b33dc14be80a30ed7b05c02da4b7b4bc634963802c433c19a9e5c67d00",
+        "pr_opt.ihlp": "3ee7fe00f7b387662e6974bbc8e35bbb8564228d42f3d08733e495e4e8c4d406",
+        "syntax_margins1.ihlp": "0cd0d872ac7c8131125513baf9b2872f923d1d908c4357a56d8b50345e3d8a86",
+        "notes_margins.ihlp": "597338c8f015c4154558f4421b8ab1ec983ff0226aaeca9a142a63898ea80081",
+        "menu_margins.ihlp": "c68523c07132c9b7a9a1a945e2d88fbd6825935729261d571230b4084abba55e",
+        "menu_estat.ihlp": "c2ea1ceed6d7f6abb301c67305a2e8ac6ec65ce5eb85142a794ccdb618f729cc"
+      },
+      "sections": [
+        {
+          "id": "commands",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 77
+        },
+        {
+          "id": "predict",
+          "title": "Predictions",
+          "start": 78,
+          "end": 182
+        },
+        {
+          "id": "margins",
+          "title": "Margins",
+          "start": 183,
+          "end": 229
+        },
+        {
+          "id": "dfbeta",
+          "title": "DFBETA influence statistics",
+          "start": 230,
+          "end": 252
+        },
+        {
+          "id": "hettest",
+          "title": "Tests for violation of assumptions",
+          "start": 253,
+          "end": 297
+        },
+        {
+          "id": "imtest",
+          "title": "Syntax for estat imtest",
+          "start": 298,
+          "end": 324
+        },
+        {
+          "id": "ovtest",
+          "title": "Syntax for estat ovtest",
+          "start": 325,
+          "end": 348
+        },
+        {
+          "id": "szroeter",
+          "title": "Syntax for estat szroeter",
+          "start": 349,
+          "end": 380
+        },
+        {
+          "id": "vif",
+          "title": "Variance inflation factors",
+          "start": 381,
+          "end": 404
+        },
+        {
+          "id": "esize",
+          "title": "Measures of effect size",
+          "start": 405,
+          "end": 435
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 436,
+          "end": 561
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 562,
+          "end": 632
+        },
+        {
+          "id": "references",
+          "title": "References",
+          "start": 633,
+          "end": 663
+        }
+      ],
+      "required_sections": [
+        "commands"
+      ],
+      "required_sections_by_selection": {
+        "margins": [
+          "commands",
+          "predict"
+        ]
+      }
+    },
+    {
+      "topic": "reshape",
+      "content_sha256": "2efae8ebbdc2ad1c4bb1f80ce0dc772d22d2be95f99b10423345286f31285053",
+      "source_files": {
+        "reshape.sthlp": "9c523461e22965f89193b29acdf4481df2f4a21dbcdbe5361b3dd2021e9f9bf7",
+        "frunalias.ihlp": "2a2e73d1e9f4bec62c64f395ca4b10fd1ef2fec90685c785359b82fd1892fe45"
+      },
+      "bundled_content_sha256": "e2eece7903c8b4196fd453cdfc358b97ddabf19948f9e9f1f77441294c296511",
+      "bundled_command": "reshape"
+    },
+    {
+      "topic": "ritest",
+      "content_sha256": "d8d7b9889e35ebea0f455100bbae5137f41a647d04a79f50e6695a4ca09ff100",
+      "source_files": {
+        "ritest.sthlp": "c048011f5e4989cfc50708452ff8af79e5b041328c686ec0c25af8d42e620240"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 59
+        },
+        {
+          "id": "auto",
+          "title": "Automatic resampling (permutation)",
+          "start": 60,
+          "end": 67
+        },
+        {
+          "id": "file",
+          "title": "File-based resampling",
+          "start": 68,
+          "end": 75
+        },
+        {
+          "id": "program",
+          "title": "Program-based resampling",
+          "start": 76,
+          "end": 84
+        },
+        {
+          "id": "general",
+          "title": "General",
+          "start": 85,
+          "end": 97
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 98,
+          "end": 149
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 150,
+          "end": 155
+        },
+        {
+          "id": "example-auto",
+          "title": "Automatic resampling",
+          "start": 156,
+          "end": 160
+        },
+        {
+          "id": "example-file",
+          "title": "File-based resampling",
+          "start": 161,
+          "end": 190
+        },
+        {
+          "id": "example-program",
+          "title": "Program-based resampling",
+          "start": 191,
+          "end": 219
+        },
+        {
+          "id": "references",
+          "title": "See also",
+          "start": 220,
+          "end": 236
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "general",
+        "options"
+      ],
+      "required_sections_by_selection": {
+        "example-auto": [
+          "syntax",
+          "general",
+          "options",
+          "auto",
+          "examples"
+        ],
+        "example-file": [
+          "syntax",
+          "general",
+          "options",
+          "file",
+          "examples"
+        ],
+        "example-program": [
+          "syntax",
+          "general",
+          "options",
+          "program",
+          "examples"
+        ]
+      }
+    },
+    {
+      "topic": "save",
+      "content_sha256": "437d5ea1cef780b387b9ebaec9819009352179d23e7534d45de8af1ecfbd595f",
+      "source_files": {
+        "save.sthlp": "d007fc3e98b323c4b5d7eb66b31519f2c0eada8fb9c68c47b510aa79e62b0111"
+      },
+      "bundled_content_sha256": "7bf3382cebe3577a9875b08acd0d9464b6d24a88b20aaebe8045ba200f61c2cb",
+      "bundled_command": "save"
+    },
+    {
+      "topic": "scatter",
+      "content_sha256": "1ca4c893737bc9b93e65a042105ac54f68c82110164bba6fee6d0831a3bf5c5e",
+      "source_files": {
+        "scatter.sthlp": "890abbbf23ae8bfbeb96cf8d84ba625bb0dc230ee9eb84af17816bbf3bdd9003",
+        "gr_com_list.ihlp": "0a87b0b8c142eef9d870d90ba5d598b0195c98c516970a02bf1dd355325b4f9d",
+        "colorvar_optstbl.ihlp": "a1cfd66c1215e03e6911dc00b8036f9eef0699bf63b1a61c2439cecad2b3c25e",
+        "playopt_desc.ihlp": "799372cc47741c62bd2bcc4507aa48bf0cabda95c2079fc9b2590ec48971d465"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 175
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 176,
+          "end": 257
+        },
+        {
+          "id": "basics",
+          "title": "Remarks",
+          "start": 258,
+          "end": 345
+        },
+        {
+          "id": "graph-look",
+          "title": "The overall look for the graph",
+          "start": 346,
+          "end": 373
+        },
+        {
+          "id": "titles",
+          "title": "Titles",
+          "start": 374,
+          "end": 408
+        },
+        {
+          "id": "axes",
+          "title": "Axis labels and ticking",
+          "start": 409,
+          "end": 507
+        },
+        {
+          "id": "markers",
+          "title": "Markers",
+          "start": 508,
+          "end": 570
+        },
+        {
+          "id": "lines",
+          "title": "Connected lines",
+          "start": 571,
+          "end": 592
+        },
+        {
+          "id": "groups",
+          "title": "Graphs by groups",
+          "start": 593,
+          "end": 607
+        },
+        {
+          "id": "saving",
+          "title": "Saving graphs",
+          "start": 608,
+          "end": 626
+        },
+        {
+          "id": "styles",
+          "title": "Appendix: Styles and composite styles",
+          "start": 627,
+          "end": 760
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "basics"
+      ]
+    },
+    {
+      "topic": "sdid",
+      "content_sha256": "3cdcd437760fc19e158458f15db840db3513a6fc7b6cfdae18378bfa26295115",
+      "source_files": {
+        "sdid.sthlp": "748aacb0805b9b8b5b93e7a5a37a1e7eefbf7ea692fef311bfda01619379c1f7"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 63
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 64,
+          "end": 136
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 137,
+          "end": 172
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 173,
+          "end": 196
+        },
+        {
+          "id": "references",
+          "title": "References",
+          "start": 197,
+          "end": 227
+        }
+      ],
+      "required_sections": [
+        "syntax"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "syntax",
+          "options"
+        ]
+      }
+    },
+    {
+      "topic": "stcox",
+      "content_sha256": "66d3195abcc4505a6ba1195b65bf75d550fc2bdd557865386cd5905d1b869744",
+      "source_files": {
+        "stcox.sthlp": "bfe47e5149ef48e610538b1df3e496ca0d3137bb879e69863a5735558bda77ed",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "5167af9a4f9f8d753faad219ec7588d7c4a0c2308f9ba625e845efb752e84231",
+      "bundled_command": "stcox"
+    },
+    {
+      "topic": "stset",
+      "content_sha256": "b6a5780a6c3eefac6bf743b4f32294b8499fda10c62942de3944470b68250308",
+      "source_files": {
+        "stset.sthlp": "b61b47e2a18c5e802ebee0f62c44803f62e25f55b6168cc15223bbaa3cf2b8a4"
+      },
+      "bundled_content_sha256": "b88493e18aa4387e47ae27d5391f386473536c2f8de6e32af3fc89fc068e9c70",
+      "bundled_command": "stset"
+    },
+    {
+      "topic": "summarize",
+      "content_sha256": "66d4b559076122adc0d1d4de3b34d7211e5e1a392b989067b198f2146a0d03aa",
+      "source_files": {
+        "summarize.sthlp": "efd516f3150e3504a9363bb8f58d6bf0662bb7b55e19aac43420fa37614a1689"
+      },
+      "bundled_content_sha256": "854d633967b8728ee9369f5cb5d7112ba64682b7e05c290bbd2363adde3cba2e",
+      "bundled_command": "summarize"
+    },
+    {
+      "topic": "table",
+      "content_sha256": "e4f8b251e8d54d0a1098ed83976078eff2685b02dd4eaee1174c22f8c1a04fa5",
+      "source_files": {
+        "table.sthlp": "0fb2ffdba125783fd7ec62a7cbc596bb65ae930a3a7d6147413de1009648c56a",
+        "not_strl.ihlp": "5d7e7d3c4fca39b30486b4155cc8a84dd877c434509681c42f901bff3b015603",
+        "tab_star.ihlp": "11be00bb671ce0d56a3c29bab7032271305137c1b495ebec2c5e610abb4afbcf",
+        "tab_label.ihlp": "88185b3315e6a470c4adf46af819c7312f6d6f81ba7f3372695eb164388f52ed",
+        "tab_style.ihlp": "912d346b7f1dfa3b7dce29c5224342304e468913ef613a48afd39565c3dac772"
+      },
+      "bundled_content_sha256": "5975ce82bce0904f84578c92965a0df71933d439572951116e2d0d45387e6028",
+      "bundled_command": "table"
+    },
+    {
+      "topic": "tabstat",
+      "content_sha256": "cca303bbeff44760cf47c9c0971223e7f9c7a5452279d773cd9a9e6b6804b5e0",
+      "source_files": {
+        "tabstat.sthlp": "8a30567aefde6b99d1d558d1d976b00832b8de065707fc74a3a508e383e2aaba"
+      },
+      "bundled_content_sha256": "6599a5ee347081b40f345f51ddd4f9322c31b467635ca08879c438d2b08be2ba",
+      "bundled_command": "tabstat"
+    },
+    {
+      "topic": "tabulate_oneway",
+      "content_sha256": "a16ffb7054dc83a006fb52b8cbbbd4a1350670d899b022ea912def9c0e4c5f94",
+      "source_files": {
+        "tabulate_oneway.sthlp": "3fc6378fbba0af01d35dbdd789fb45b89201be1ccd06eef6176634ad2fcf66dd"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 83
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 84,
+          "end": 114
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 115,
+          "end": 145
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 146,
+          "end": 152
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "tabulate_twoway",
+      "content_sha256": "a0348c3042ec6078e770036cbecee5cce497499c5fde24f71da6001941053578",
+      "source_files": {
+        "tabulate_twoway.sthlp": "8148a9111d46addfb627b89db484df1fa453ad8f4df2ffdfe1ff878ea49da0f3"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 105
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 106,
+          "end": 181
+        },
+        {
+          "id": "limits",
+          "title": "Limits",
+          "start": 182,
+          "end": 186
+        },
+        {
+          "id": "examples",
+          "title": "Examples",
+          "start": 187,
+          "end": 244
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 245,
+          "end": 265
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "limits"
+      ],
+      "required_sections_by_selection": {
+        "examples": [
+          "syntax",
+          "limits",
+          "options"
+        ]
+      }
+    },
+    {
+      "topic": "test",
+      "content_sha256": "861dddce5026a1965e6ed754c80db798a343c37196e753c405de07641c353a25",
+      "source_files": {
+        "test.sthlp": "9e78ebe6a62fd02959e2979fc6866b523039b52dd7cf50676820451099e1aef3"
+      },
+      "bundled_content_sha256": "96f0cdcdbcbf9760596b7c587e0a330210cd24fadbfb15325560dea4a09a134e",
+      "bundled_command": "test"
+    },
+    {
+      "topic": "title_options",
+      "content_sha256": "0b7cb5d7c1b671370fa3ff33687edff613405058cabca67f3e8b2a2f7364aec8",
+      "source_files": {
+        "title_options.sthlp": "c6de30c0c581dd064206907e170ac05b3831ad1b05ba4afa6c2890c026665764"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 87
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 88,
+          "end": 143
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 144,
+          "end": 175
+        },
+        {
+          "id": "repeated",
+          "title": "Interpretation of repeated options",
+          "start": 176,
+          "end": 226
+        },
+        {
+          "id": "position",
+          "title": "Positioning of titles",
+          "start": 227,
+          "end": 290
+        },
+        {
+          "id": "alignment",
+          "title": "Alignment of titles",
+          "start": 291,
+          "end": 312
+        },
+        {
+          "id": "spanning",
+          "title": "Spanning",
+          "start": 313,
+          "end": 338
+        },
+        {
+          "id": "textbox",
+          "title": "Using the textbox options box and bexpand",
+          "start": 339,
+          "end": 371
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "tsset",
+      "content_sha256": "8c1e5804379cd65698545bf9d8777a6ae0199bb8b98a170d357854b4d0d0cfa5",
+      "source_files": {
+        "tsset.sthlp": "e85b33462e2f2c9bdb64828aa139dff68b02cf31f17f5788650bc05dfbbcf374"
+      },
+      "bundled_content_sha256": "03a7d150a691736c055ced1ecc5d4d9ecd4de2b96ed76521878006abfce137ec",
+      "bundled_command": "tsset"
+    },
+    {
+      "topic": "ttest",
+      "content_sha256": "1580db27674efe7b4123ef9558c24f8b68e4c8b3fd3d58a959d22ba56aafa451",
+      "source_files": {
+        "ttest.sthlp": "bcd79ab5dcaba31fb07c90c23d4a8954b8be03d01617f9a8c68cec15d1ec7047"
+      },
+      "bundled_content_sha256": "f7bbd0fa038726ef48a9423cac0d3ff0c473940471afab0b1601d392e3dafd9f",
+      "bundled_command": "ttest"
+    },
+    {
+      "topic": "twoway_area",
+      "content_sha256": "0ce19f148c6b5dc93e193806121437b621998835ec2980077595738054d151bb",
+      "source_files": {
+        "twoway_area.sthlp": "e74f9a0c58580fe25c45bc70d6b4c7a99dced29eae125c874688c380955cfd04",
+        "gr_areaopt.ihlp": "7d58448ac98945b7d9f6175c389613390a0b74d0604322c587704593748b30f8",
+        "gr_axlnk.ihlp": "b29a1c521394ddb7d78a190c66cd05a8e4e0c46b0fd1cfe41bf45f707f5c4c92",
+        "gr_twopt.ihlp": "fe973535ad95766de98681af6ecea95fb04713d437133463014f20f58424a13d",
+        "gr_axlnkf.ihlp": "b8bfa8bd57d0af66403701db25dc3d91393f0e9a3cbb4fa95d5390d4007d137c",
+        "gr_twoptf.ihlp": "4a958e00d5071338b5d5751f2a79a70347c7c4c8eef953a0d524c47f6644d21f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 48
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 49,
+          "end": 111
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 112,
+          "end": 146
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced use",
+          "start": 147,
+          "end": 160
+        },
+        {
+          "id": "cautions",
+          "title": "Cautions",
+          "start": 161,
+          "end": 176
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options",
+        "cautions"
+      ]
+    },
+    {
+      "topic": "twoway_bar",
+      "content_sha256": "7e8e125aca3d2f7f941c17cdf55cd98d077785c7636846f594c534e9b13aaad5",
+      "source_files": {
+        "twoway_bar.sthlp": "9ac77f6c770f2defeb88587e87d7b7f1f70a0b5c714345736f2cb10f9b1b90af",
+        "gr_baropt.ihlp": "4cbd05f493e2354031d2f29530cc0203ecf35ffecfac499ec6f299dc402434ea",
+        "gr_axlnk.ihlp": "b29a1c521394ddb7d78a190c66cd05a8e4e0c46b0fd1cfe41bf45f707f5c4c92",
+        "gr_twopt.ihlp": "fe973535ad95766de98681af6ecea95fb04713d437133463014f20f58424a13d",
+        "gr_baroptf.ihlp": "366c7a7ba37ca02f6602420d5d808b6973c01910e0cb7e8dbf03efc88953f05a",
+        "gr_axlnkf.ihlp": "b8bfa8bd57d0af66403701db25dc3d91393f0e9a3cbb4fa95d5390d4007d137c",
+        "gr_twoptf.ihlp": "4a958e00d5071338b5d5751f2a79a70347c7c4c8eef953a0d524c47f6644d21f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 52
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 53,
+          "end": 81
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 82,
+          "end": 119
+        },
+        {
+          "id": "overlay",
+          "title": "Advanced use: Overlaying",
+          "start": 120,
+          "end": 152
+        },
+        {
+          "id": "pyramids",
+          "title": "Advanced use: Population pyramid",
+          "start": 153,
+          "end": 233
+        },
+        {
+          "id": "cautions",
+          "title": "Cautions",
+          "start": 234,
+          "end": 253
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options",
+        "cautions"
+      ]
+    },
+    {
+      "topic": "twoway_lfit",
+      "content_sha256": "3757e162a7fdc54fcc843b6374ee3dee7bd041e4b1a5b5bf21f0b2b790003b39",
+      "source_files": {
+        "twoway_lfit.sthlp": "b24f6127145744a9c9962e039d59e58274ee338b6ab1e020d36a75f0dd0338ce",
+        "gr_axlnk.ihlp": "b29a1c521394ddb7d78a190c66cd05a8e4e0c46b0fd1cfe41bf45f707f5c4c92",
+        "gr_twopt.ihlp": "fe973535ad95766de98681af6ecea95fb04713d437133463014f20f58424a13d",
+        "gr_axlnkf.ihlp": "b8bfa8bd57d0af66403701db25dc3d91393f0e9a3cbb4fa95d5390d4007d137c",
+        "gr_twoptf.ihlp": "4a958e00d5071338b5d5751f2a79a70347c7c4c8eef953a0d524c47f6644d21f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 48
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 49,
+          "end": 71
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 72,
+          "end": 96
+        },
+        {
+          "id": "cautions",
+          "title": "Cautions",
+          "start": 97,
+          "end": 106
+        },
+        {
+          "id": "by",
+          "title": "Use with by()",
+          "start": 107,
+          "end": 112
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options",
+        "cautions"
+      ]
+    },
+    {
+      "topic": "twoway_rarea",
+      "content_sha256": "8f2668beebf40c38568a6dab9b6e3a95f7441a7cf66e0c421ba2f3de7e42302e",
+      "source_files": {
+        "twoway_rarea.sthlp": "4f193c8cddd423a0d3dbb76652ba753cb6251b10e4f81b4e61b9e6a99bf36e57",
+        "gr_areaopt.ihlp": "7d58448ac98945b7d9f6175c389613390a0b74d0604322c587704593748b30f8",
+        "gr_axlnk.ihlp": "b29a1c521394ddb7d78a190c66cd05a8e4e0c46b0fd1cfe41bf45f707f5c4c92",
+        "gr_twopt.ihlp": "fe973535ad95766de98681af6ecea95fb04713d437133463014f20f58424a13d",
+        "gr_axlnkf.ihlp": "b8bfa8bd57d0af66403701db25dc3d91393f0e9a3cbb4fa95d5390d4007d137c",
+        "gr_twoptf.ihlp": "4a958e00d5071338b5d5751f2a79a70347c7c4c8eef953a0d524c47f6644d21f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 50
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 51,
+          "end": 108
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 109,
+          "end": 141
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced use",
+          "start": 142,
+          "end": 170
+        },
+        {
+          "id": "cautions",
+          "title": "Cautions",
+          "start": 171,
+          "end": 173
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options",
+        "cautions"
+      ]
+    },
+    {
+      "topic": "twoway_rcap",
+      "content_sha256": "93ff4cd1d044b36292a83d3fc3e9540faba1319b560d50756623f8c308e377b7",
+      "source_files": {
+        "twoway_rcap.sthlp": "4c52db8571ca12bb8ebb1c05b472877400db5a6729dfed7f0e6a0030ccdcedd1",
+        "gr_axlnk.ihlp": "b29a1c521394ddb7d78a190c66cd05a8e4e0c46b0fd1cfe41bf45f707f5c4c92",
+        "gr_twopt.ihlp": "fe973535ad95766de98681af6ecea95fb04713d437133463014f20f58424a13d",
+        "gr_axlnkf.ihlp": "b8bfa8bd57d0af66403701db25dc3d91393f0e9a3cbb4fa95d5390d4007d137c",
+        "gr_twoptf.ihlp": "4a958e00d5071338b5d5751f2a79a70347c7c4c8eef953a0d524c47f6644d21f"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Command, syntax and context",
+          "start": 1,
+          "end": 48
+        },
+        {
+          "id": "options",
+          "title": "Options",
+          "start": 49,
+          "end": 71
+        },
+        {
+          "id": "remarks",
+          "title": "Remarks",
+          "start": 72,
+          "end": 104
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced use",
+          "start": 105,
+          "end": 142
+        },
+        {
+          "id": "advanced-2",
+          "title": "Advanced use 2",
+          "start": 143,
+          "end": 150
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "options"
+      ]
+    },
+    {
+      "topic": "winsor2",
+      "content_sha256": "bbf3e74002bcd9aaa2940107e5c538dffc2091a637e10af3f4040ab77b981c74",
+      "source_files": {
+        "winsor2.sthlp": "b3d6cb9e00fd84dd1faef142ac58d35e5cca22400ec9acdff858312d00d55995"
+      },
+      "bundled_content_sha256": "44e1831e080e7f9d078054995740193490e9220a0a10728ba3d2ea6bbe084db3",
+      "bundled_command": "winsor2"
+    },
+    {
+      "topic": "xtivreg",
+      "content_sha256": "12828b171012be924c5ac4203545fcac13b194ad90dbed084793ab68aa2b082d",
+      "source_files": {
+        "xtivreg.sthlp": "3d4d9fc6f41e2e361055a0d0241db46d5c3bd1321bcdae028093052791a73234",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "xt_vce_asymptall.ihlp": "995d83a151110ba415e3ce5f179e40a7e26244e34b884120fc39e2f1b80da161",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "3312c04b5024593fdd1d1af9dfe2cb3c38766e92e5117cb3dc0130ce7358844d",
+      "bundled_command": "xtivreg"
+    },
+    {
+      "topic": "xtreg",
+      "content_sha256": "f11d3db2eb5d7381e2c65c0d55b556a2a5ba935d8a11579c8c4d533c2df2a7f8",
+      "source_files": {
+        "xtreg.sthlp": "aa50b07d2929b7f46f524cc839abd2140e699fff5e175441a5cd3f3ab6d23bfb",
+        "sncmdnote.ihlp": "5e45ca7afa414564d8db98db16217f9f18765a7e4ced8d9f12a1432e709269d0",
+        "eform_tab.ihlp": "cb1d7577fce1206be7655063dfb0eac0f9256db82d21e9e54ba345f6ddf54ef2",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "snfeaturesnote.ihlp": "7036a7354ac16fe04f2ffe9234eb64e5a4c73142515afb8c70b3f43052318b92",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "xt_vce_asymptall.ihlp": "995d83a151110ba415e3ce5f179e40a7e26244e34b884120fc39e2f1b80da161",
+        "eform_des.ihlp": "603745f5c8f094d5dd3cd434c032b7b94bc3db57c2cc2e2a8381c3a365e93b9b",
+        "displayopts_list.ihlp": "46d2d0c7d6970a22e17897f3eee247f3229edb52328967dc377d02659d525a83",
+        "displayopts_listd.ihlp": "fcca893e3081bb92f6f9e1801f0cf363659224b9cdbf9a5d2cd28b40ed2e5a15",
+        "lognolog.ihlp": "018e21bf7145086407ccef48a5bdd929b9614c4c063e27a9337efe04af888a9f",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "2b2f774c13fed6fb88e4ffb85e78da1d8ef040e3ff4cc66c17d00684052749a7",
+      "bundled_command": "xtreg"
+    },
+    {
+      "topic": "xtset",
+      "content_sha256": "41ac09c35fcd6975953d36ab583ccd9b3df1c34cc3edeb58345d7db170fb1ac3",
+      "source_files": {
+        "xtset.sthlp": "6d0de20c27f137cb6ff975244fd3546886d6ee17ab61feef786eba08f5ea81ea"
+      },
+      "bundled_content_sha256": "dcaba5a35075bdac62796496f36a92033694668a9ea2378d8969fa88b026b844",
+      "bundled_command": "xtset"
+    },
+    {
+      "topic": "regress",
+      "content_sha256": "1c8673b2ac7c3664eadefe0dbf84035e018ba5a4b376ca94413f9c1360874353",
+      "source_files": {
+        "regress.sthlp": "c54ea8b4b8cfbbdc8db817d0d8d6358ef5d98b1174e39b48b6ad7f53e9fbfb8f",
+        "shortdes-displayoptall.ihlp": "1333a9da009e1978445c9a76b13f3ecd38200480c8cb41e00d2762e25b119c24",
+        "shortdes-coeflegend.ihlp": "e36c279a6b0550e6492ae1174b5a4f10c1aa46ae9b25e08e68eb9b19331741bd",
+        "fvvarlist.ihlp": "161d09e7863b4a927325b6732f427f962c8d2cacbdae2d5ff8bfd4af9c06489f",
+        "vce_mi.ihlp": "abfa0c99d11a297c0fd0a6624a823e14b36c645bb63fc6183fa5d8dc736d0767",
+        "displayopts_listd.ihlp": "fcca893e3081bb92f6f9e1801f0cf363659224b9cdbf9a5d2cd28b40ed2e5a15",
+        "rtable.ihlp": "7f63075ee6bed5b5c2a41fbfe08db661ca97d2e5c0da439d302f0514f95fa74b"
+      },
+      "bundled_content_sha256": "f4164a56a936af20e2fef914d023cb863b72c78bb9c6c5e002bbe8e80bf1618d"
+    },
+    {
+      "topic": "estimates_save",
+      "content_sha256": "2b92d8f397301d1cb1cc57ccb7f97a39d7604e4ccc8970312a9016b5fd96584d",
+      "source_files": {
+        "estimates_save.sthlp": "4ab7750539271ca8ca8ffe801f97df05011936a716ed898053b546ae77c96171"
+      },
+      "bundled_content_sha256": "d544c8e7843692958dc86db9c99c9a900ed37c677bbc649bcdd421757ee51c96"
+    },
+    {
+      "topic": "collect_export",
+      "content_sha256": "a8c3681744f00a2ad1dbcdacd7ae8d05569ba92c152946a4d3aa50c63708e601",
+      "source_files": {
+        "collect_export.sthlp": "5eadd341e2d68d0a620f7a84b77d104335f6ce9476ef26be8a4287c3c7476cee"
+      },
+      "bundled_content_sha256": "cfaabaa4c5c82d5ca468101ca9635e3cea31451940e3322fea4cf1845587e3fb"
+    },
+    {
+      "topic": "collect_style_cell",
+      "content_sha256": "c49a076b1d25fffc2d2cc92e8278acc4b8ddb1c61223bfaee0abebf6c4a3dec4",
+      "source_files": {
+        "collect_style_cell.sthlp": "8d3dd34beda24a646e511e2ad686c9a3da396a2bd11df900973cf0d612822334",
+        "variant.ihlp": "ffe91c6c0b7ce624369e960a89b55a31bf8cfab39b815f5dccf1bf212521b45d"
+      },
+      "sections": [
+        {
+          "id": "tag-syntax",
+          "title": "Syntax, taglist and option summary",
+          "start": 1,
+          "end": 73
+        },
+        {
+          "id": "style-syntax",
+          "title": "Font, border, diagonal, shading, units and color specifications",
+          "start": 74,
+          "end": 132
+        },
+        {
+          "id": "main",
+          "title": "Description and Main options",
+          "start": 133,
+          "end": 171
+        },
+        {
+          "id": "borders-fonts",
+          "title": "Borders, Diagonals and Fonts",
+          "start": 172,
+          "end": 225
+        },
+        {
+          "id": "shading-alignment",
+          "title": "Shading, Margins and Alignments",
+          "start": 226,
+          "end": 253
+        },
+        {
+          "id": "formats",
+          "title": "Formats",
+          "start": 254,
+          "end": 285,
+          "read_when": "nformat() for numbers, sformat() for surrounding text."
+        },
+        {
+          "id": "example",
+          "title": "Example",
+          "start": 286,
+          "end": 308
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 309,
+          "end": 314
+        }
+      ],
+      "required_sections": [
+        "tag-syntax",
+        "main"
+      ],
+      "required_sections_by_selection": {
+        "borders-fonts": [
+          "tag-syntax",
+          "main",
+          "style-syntax"
+        ],
+        "shading-alignment": [
+          "tag-syntax",
+          "main",
+          "style-syntax"
+        ],
+        "example": [
+          "tag-syntax",
+          "main",
+          "formats"
+        ]
+      }
+    },
+    {
+      "topic": "collect_style_row",
+      "content_sha256": "9b36f1984bcf5cd92c98217cf6ef412235a67dfb2c6d2b9b71ee7206b1587f4d",
+      "source_files": {
+        "collect_style_row.sthlp": "14f2ec5a2bc8a2c5f8ab51fe02f89d560eb68c7ac5fe92249d19f6eac7167a60"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Syntax and description of split and stack",
+          "start": 1,
+          "end": 67
+        },
+        {
+          "id": "main",
+          "title": "Options — Main",
+          "start": 68,
+          "end": 103
+        },
+        {
+          "id": "split",
+          "title": "Split options",
+          "start": 104,
+          "end": 127
+        },
+        {
+          "id": "stack",
+          "title": "Stack options",
+          "start": 128,
+          "end": 170
+        },
+        {
+          "id": "example",
+          "title": "Example",
+          "start": 171,
+          "end": 192
+        },
+        {
+          "id": "stored-results",
+          "title": "Stored results",
+          "start": 193,
+          "end": 198
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "main"
+      ],
+      "required_sections_by_selection": {
+        "example": [
+          "syntax",
+          "main",
+          "split",
+          "stack"
+        ]
+      }
+    },
+    {
+      "topic": "mf_xl",
+      "content_sha256": "18dede0750ffb70bb9b5dafa313f45868665578d420917a158e43aa3fe653509",
+      "source_files": {
+        "mf_xl.sthlp": "afd9df8f64e044ecfd7188dfcdeecd1f070400c5589db2e67d4667b1707ab693"
+      },
+      "sections": [
+        {
+          "id": "syntax",
+          "title": "Syntax and steps 1–3: instance, workbook and worksheets",
+          "start": 1,
+          "end": 56
+        },
+        {
+          "id": "sheet-syntax",
+          "title": "Step 4: Excel active worksheet settings",
+          "start": 57,
+          "end": 83
+        },
+        {
+          "id": "io-syntax",
+          "title": "Step 5: Reading and writing data",
+          "start": 84,
+          "end": 104
+        },
+        {
+          "id": "format-syntax",
+          "title": "Steps 6–7: Formatting cells and text",
+          "start": 105,
+          "end": 158
+        },
+        {
+          "id": "range-syntax",
+          "title": "Step 8: Formatting cell ranges",
+          "start": 159,
+          "end": 219
+        },
+        {
+          "id": "utility-syntax",
+          "title": "Utility functions for use in all steps",
+          "start": 220,
+          "end": 245
+        },
+        {
+          "id": "workbook",
+          "title": "Description, definition of B and specifying the Excel workbook",
+          "start": 246,
+          "end": 364
+        },
+        {
+          "id": "worksheets",
+          "title": "Working with Excel worksheets",
+          "start": 365,
+          "end": 408
+        },
+        {
+          "id": "sheet-settings",
+          "title": "Excel active worksheet settings",
+          "start": 409,
+          "end": 439,
+          "read_when": "For column widths see formatting. For choosing a sheet see worksheets."
+        },
+        {
+          "id": "read",
+          "title": "Reading data from Excel",
+          "start": 440,
+          "end": 483
+        },
+        {
+          "id": "write",
+          "title": "Writing data to Excel",
+          "start": 484,
+          "end": 532
+        },
+        {
+          "id": "missing",
+          "title": "Dealing with missing values",
+          "start": 533,
+          "end": 559
+        },
+        {
+          "id": "dates",
+          "title": "Dealing with dates",
+          "start": 560,
+          "end": 588
+        },
+        {
+          "id": "formatting",
+          "title": "Formatting functions and examples",
+          "start": 589,
+          "end": 695,
+          "read_when": "set_column_width() and set_number_format() act directly. See range-formatting for shared IDs, number-formats, style-codes or colors for literals."
+        },
+        {
+          "id": "range-formatting",
+          "title": "Range formatting functions, IDs and examples",
+          "start": 696,
+          "end": 828,
+          "read_when": "Use fmtid_set_column_width() with shared IDs. For direct changes see formatting. See appendix for codes and colors."
+        },
+        {
+          "id": "utilities",
+          "title": "Utility functions",
+          "start": 829,
+          "end": 901
+        },
+        {
+          "id": "errors",
+          "title": "Handling errors",
+          "start": 902,
+          "end": 936,
+          "read_when": "Read error-codes for specific return codes, and utilities for error-mode and last-error functions."
+        },
+        {
+          "id": "error-codes",
+          "title": "Error codes",
+          "start": 937,
+          "end": 975
+        },
+        {
+          "id": "number-formats",
+          "title": "Appendix: numeric format codes and custom formatting",
+          "start": 976,
+          "end": 1103
+        },
+        {
+          "id": "style-codes",
+          "title": "Border styles, fill pattern styles and text rotation",
+          "start": 1104,
+          "end": 1160
+        },
+        {
+          "id": "colors",
+          "title": "Format colors",
+          "start": 1161,
+          "end": 1313
+        }
+      ],
+      "required_sections": [
+        "syntax",
+        "workbook",
+        "worksheets",
+        "errors"
+      ],
+      "required_sections_by_selection": {
+        "sheet-syntax": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "sheet-settings"
+        ],
+        "sheet-settings": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "sheet-syntax"
+        ],
+        "io-syntax": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "read",
+          "write",
+          "missing",
+          "dates"
+        ],
+        "read": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "io-syntax",
+          "dates"
+        ],
+        "write": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "io-syntax",
+          "missing",
+          "dates"
+        ],
+        "missing": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "io-syntax",
+          "write"
+        ],
+        "dates": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "io-syntax",
+          "read",
+          "write",
+          "missing"
+        ],
+        "formatting": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "format-syntax"
+        ],
+        "format-syntax": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "formatting"
+        ],
+        "range-formatting": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "range-syntax"
+        ],
+        "range-syntax": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "range-formatting"
+        ],
+        "utilities": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "utility-syntax"
+        ],
+        "utility-syntax": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "utilities"
+        ],
+        "number-formats": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "format-syntax",
+          "formatting"
+        ],
+        "style-codes": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "format-syntax",
+          "formatting"
+        ],
+        "colors": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "format-syntax",
+          "formatting"
+        ],
+        "error-codes": [
+          "syntax",
+          "workbook",
+          "worksheets",
+          "errors",
+          "utility-syntax"
+        ]
+      }
+    }
+  ]
+}

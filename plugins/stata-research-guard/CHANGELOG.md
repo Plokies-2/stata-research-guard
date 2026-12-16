@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.2 (2026-12-17)
+
+Build `0.7.2+codex.2026121701`.
+
+- Show result-relevant code changes after supported edits. The Stop hook summarizes detected changes without checking the wording of the reply.
+- Keep model choices visible and use Stata's table commands for new tables. Check saved models and workbook displays when extending results.
+- Find options in command help and open the relevant source sections. Use the read-only review workflow for a second opinion.
+- Narrow shell tracking, improve continuation alignment and consolidate overlapping regression tests.
+
+All 268 Node.js tests passed. Bundle verification covered 379 listed files and the manifest itself.
+
 ## 0.7.1 (2026-12-11)
 
 Build `0.7.1+codex.2026121101`.

@@ -19,6 +19,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { smclForText } = require("../mcp/live-help.cjs");
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const DATA_ROOT = path.join(PLUGIN_ROOT, "data");
@@ -215,7 +216,7 @@ function componentPlan(label, source, workDir, localMap, installedMap, stataBase
   const stem = `${String(index).padStart(3, "0")}-${safeLabel}`;
   const staged = path.join(workDir, "staged", `${stem}.sthlp`);
   const rendered = path.join(workDir, "rendered", `${stem}.txt`);
-  fs.writeFileSync(staged, expanded.replace(/\r\n/g, "\n"), "utf8");
+  fs.writeFileSync(staged, smclForText(expanded).replace(/\r\n/g, "\n"), "utf8");
   return {
     label,
     staged_file: staged,

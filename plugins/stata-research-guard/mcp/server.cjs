@@ -27,7 +27,8 @@ const GENERAL_RULES_SOURCE_PATH = "skills/stata-replication-workflow/references/
 const EXACT_HELP_TOPIC = /^[A-Za-z_][A-Za-z0-9_]*$/;
 // Navigation threshold for the combined response, never a text truncation limit.
 const HELP_RESPONSE_CHARACTER_THRESHOLD = 48000;
-const STATA_COMMAND_WORDS = /^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z][A-Za-z0-9_]*)+$/;
+// A method can begin with a digit (2sls). Only registered names below are resolved.
+const STATA_COMMAND_WORDS = /^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9][A-Za-z0-9_]*)+$/;
 const LIVE_HELP_TOPIC_ALIASES = new Map([
   ["global", "macro"],
   ["local", "macro"],
@@ -36,12 +37,36 @@ const LIVE_HELP_TOPIC_ALIASES = new Map([
   ["postfile", "post"],
   ["postclose", "post"],
   ["postutil", "post"],
+  ["mvdecode", "mvencode"],
+  ["keep", "drop"],
+  ["restore", "preserve"],
+  ["cond", "f_cond"],
+  ["floor", "f_floor"],
+  ["inlist", "f_inlist"],
+  ["inrange", "f_inrange"],
+  ["missing", "f_missing"],
+  ["twoway_line", "line"],
+  ["twoway_scatter", "scatter"],
   ["confirm_file", "confirm"],
   ["confirm_variable", "confirm"],
   ["confirm_numeric_variable", "confirm"],
   ["confirm_string_variable", "confirm"],
   ["_rc", "capture"],
+  ["ivregress_2sls", "ivregress"],
+  ["ivregress_gmm", "ivregress"],
+  ["ivregress_liml", "ivregress"],
   // Identity entries also admit the known spaced command spelling.
+  ["estat_firststage", "estat_firststage"],
+  ["estat_endogenous", "estat_endogenous"],
+  ["estat_overid", "estat_overid"],
+  ["estat_weakrobust", "estat_weakrobust"],
+  ["estat_ic", "estat_ic"],
+  ["estat_vif", "estat_vif"],
+  ["estat_hettest", "estat_hettest"],
+  ["estat_summarize", "estat_summarize"],
+  ["estat_ovtest", "estat_ovtest"],
+  ["estat_ptrends", "estat_ptrends"],
+  ["estat_trendplots", "estat_trendplots"],
   ["estimates_save", "estimates_save"],
   ["estimates_use", "estimates_save"],
   ["estimates_esample", "estimates_save"],
@@ -52,7 +77,79 @@ const LIVE_HELP_TOPIC_ALIASES = new Map([
   ["estimates_drop", "estimates_store"],
   ["estimates_clear", "estimates_store"],
   ["estimates_table", "estimates_table"],
+  ["estimates_title", "estimates_title"],
+  ["estimates_describe", "estimates_describe"],
+  ["estimates_notes", "estimates_notes"],
+  ["estimates_replay", "estimates_replay"],
+  ["collect_create", "collect_create"],
+  ["collect_set", "collect_set"],
+  ["collect_dims", "collect_dims"],
+  ["collect_levelsof", "collect_levelsof"],
+  ["collect_stars", "collect_stars"],
+  ["collect_preview", "collect_preview"],
+  ["collect_get", "collect_get"],
+  ["collect_recode", "collect_recode"],
+  ["collect_notes", "collect_notes"],
+  ["collect_export", "collect_export"],
+  ["collect_layout", "collect_layout"],
+  ["collect_label", "collect_label"],
+  ["collect_label_dim", "collect_label"],
+  ["collect_label_levels", "collect_label"],
+  ["collect_label_save", "collect_label"],
+  ["collect_label_use", "collect_label"],
+  ["collect_label_drop", "collect_label"],
+  ["collect_label_list", "collect_label"],
+  ["collect_style_cell", "collect_style_cell"],
+  ["collect_style_clear", "collect_style_clear"],
+  ["collect_style_column", "collect_style_column"],
+  ["collect_style_row", "collect_style_row"],
+  ["collect_style_header", "collect_style_header"],
+  ["collect_style_showbase", "collect_style_showbase"],
+  ["collect_style_showempty", "collect_style_showempty"],
+  ["collect_style_showomit", "collect_style_showomit"],
+  ["frame_change", "frame_change"],
+  ["frame_copy", "frame_copy"],
+  ["frame_create", "frame_create"],
+  ["frame_drop", "frame_drop"],
+  ["frame_post", "frame_post"],
+  ["frame_prefix", "frame_prefix"],
+  ["frame_put", "frame_put"],
+  ["frame_pwf", "frame_pwf"],
+  ["frame_rename", "frame_rename"],
+  ["frames_describe", "frames_describe"],
+  ["frames_dir", "frames_dir"],
+  ["frames_intro", "frames_intro"],
+  ["frames_reset", "frames_reset"],
+  ["frames_save", "frames_save"],
+  ["frames_use", "frames_use"],
+  ["by_option", "by_option"],
+  ["graph_by", "graph_by"],
+  ["graph_bar", "graph_bar"],
   ["graph_export", "graph_export"],
+  ["graph_combine", "graph_combine"],
+  ["graph_save", "graph_save"],
+  ["tabulate_oneway", "tabulate_oneway"],
+  ["tabulate_twoway", "tabulate_twoway"],
+  ["twoway_area", "twoway_area"],
+  ["twoway_bar", "twoway_bar"],
+  ["rcap", "twoway_rcap"],
+  ["twoway_connected", "twoway_connected"],
+  ["twoway_lfit", "twoway_lfit"],
+  ["twoway_rarea", "twoway_rarea"],
+  ["twoway_rcap", "twoway_rcap"],
+  ["xl", "mf_xl"],
+  ["axis_label_options", "axis_label_options"],
+  ["axis_scale_options", "axis_scale_options"],
+  ["axis_title_options", "axis_title_options"],
+  ["axis_choice_options", "axis_choice_options"],
+  ["legend_options", "legend_options"],
+  ["title_options", "title_options"],
+  ["region_options", "region_options"],
+  ["twoway_options", "twoway_options"],
+  ["set_scheme", "set_scheme"],
+  ["matrix_define", "matrix_define"],
+  ["matrix_functions", "matrix_functions"],
+  ["macro_lists", "macro_lists"],
   ["matrix_rownames", "matrix_rownames"],
 ]);
 
@@ -103,6 +200,7 @@ const commandsByName = new Map(registry.commands.map((row) => [row.command, row]
 const helpGuideIndex = readJson(COMMAND_HELP_GUIDES_PATH);
 const helpGuidesByCommand = new Map(helpGuideIndex.guides.map((row) => [row.command, row]));
 const helpSectionsByCommand = new Map(readJson(path.join(DATA_ROOT, "command_help_sections.json")).guides.map((row) => [row.command, row]));
+const liveSectionsByTopic = new Map(readJson(path.join(DATA_ROOT, "live_help_sections.json")).guides.map((row) => [row.topic, row]));
 const workflowNotes = readJson(path.join(DATA_ROOT, "command_workflow_notes.json"));
 
 const expandedGuideIndex = readJson(EXPANDED_COMMAND_GUIDES_PATH);
@@ -163,16 +261,31 @@ function selectedHelpTopic(command) {
   if (typeof command === "string" && EXACT_HELP_TOPIC.test(command)) {
     return { requested: command, resolved: command, normalization: null };
   }
+  if (command === "xl()") {
+    const resolved = "mf_xl";
+    return { requested: command, resolved,
+      normalization: { requested: command, resolved, reason: "mata_class_help_topic" } };
+  }
+  // Stata's function topics have the f_ prefix. An empty pair of parentheses
+  // distinguishes a function such as missing() from a command or an argument.
+  if (typeof command === "string" && /^[A-Za-z_]\w*\(\)$/.test(command)) {
+    const resolved = "f_" + command.slice(0, -2);
+    return { requested: command, resolved,
+      normalization: { requested: command, resolved, reason: "function_help_topic" } };
+  }
   if (typeof command === "string" && STATA_COMMAND_WORDS.test(command)) {
     const resolved = command.replaceAll(" ", "_");
-    if (commandsByName.has(resolved) || LIVE_HELP_TOPIC_ALIASES.has(resolved)) {
+    // Stata help uses "<estimator> postestimation" for the corresponding single topic.
+    const postestimation = /^\w+ postestimation$/.test(command);
+    if (commandsByName.has(resolved) || LIVE_HELP_TOPIC_ALIASES.has(resolved) || postestimation) {
       return {
         requested: command,
         resolved,
         normalization: {
           requested: command,
           resolved,
-          reason: commandsByName.has(resolved) ? "registered_multiword_command" : "known_multiword_help_topic",
+          reason: postestimation ? "postestimation_help_topic"
+            : commandsByName.has(resolved) ? "registered_multiword_command" : "known_multiword_help_topic",
         },
       };
     }
@@ -248,6 +361,17 @@ function optionalExpandedCommandsFrom(args, selectedCommands) {
   return expandedCommands;
 }
 
+// Commands and their section keys share a spelling. Reject conflicting aliases.
+function commandHelpMap(selection, field) {
+  const result = Object.create(null);
+  for (const [name, value] of Object.entries(selection)) {
+    const key = selectedHelpTopic(name).resolved;
+    if (Object.hasOwn(result, key)) throw new Error("duplicate " + field + " command: " + key);
+    result[key] = value;
+  }
+  return result;
+}
+
 function validateArguments(args) {
   if (!args || typeof args !== "object" || Array.isArray(args)) {
     throw new Error("arguments must be an object");
@@ -266,8 +390,8 @@ function validateArguments(args) {
   const allowed = phase === "discovery"
     ? new Set(["request", "known_rules_sha256"])
     : phase === "selected_command_evidence"
-      ? new Set(["request", "selected_commands", "known_rules_sha256", "known_help_foundations", "help_view", "help_sections", "refresh_live_help", "include_paper_catalog", "include_paper_flow", "deduplicate_help", "help_source", "execution_sources", "workflow_notes"])
-      : new Set(["request", "selected_commands", "expanded", "expanded_commands", "selected_block_ids", "known_rules_sha256", "known_help_foundations", "help_view", "expanded_sections", "deduplicate_help"]);
+      ? new Set(["request", "selected_commands", "known_rules_sha256", "known_help_foundations", "help_find", "help_view", "help_sections", "refresh_live_help", "include_paper_catalog", "include_paper_flow", "deduplicate_help", "help_source", "execution_sources", "workflow_notes"])
+      : new Set(["request", "selected_commands", "expanded", "expanded_commands", "selected_block_ids", "known_rules_sha256", "known_help_foundations", "help_find", "help_view", "expanded_sections", "deduplicate_help"]);
   const unexpected = Object.keys(args).filter((key) => !allowed.has(key));
   if (unexpected.length > 0) {
     throw new Error(`invalid_argument: invalid_phase_arguments: ${phase} does not allow ${unexpected.join(", ")}`
@@ -286,6 +410,7 @@ function validateArguments(args) {
     ? { selectedCommands: null, topicNormalizations: [] }
     : selectedCommandsFrom(args);
   const selectedCommands = selected.selectedCommands;
+  const normalized = { ...args };
   if (args.known_rules_sha256 !== undefined && (typeof args.known_rules_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(args.known_rules_sha256))) {
     throw new Error("known_rules_sha256 must be the SHA-256 of complete rules still visible in this context");
   }
@@ -339,20 +464,34 @@ function validateArguments(args) {
       throw new Error("known_help_foundations must map selected help commands to visible foundation SHA-256 values");
     }
     const availableCommands = phase === "expanded_context" ? expandedCommands : selectedCommands;
-    for (const [command, hash] of Object.entries(known)) {
+    normalized.known_help_foundations = commandHelpMap(known, "known_help_foundations");
+    for (const [command, hash] of Object.entries(normalized.known_help_foundations)) {
       if (!availableCommands.includes(command) || typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash)) {
         throw new Error(`invalid known_help_foundations entry: ${command}`);
       }
     }
   }
   const sectionRequest = args.help_sections !== undefined ? args.help_sections : args.expanded_sections;
+  if (args.help_find !== undefined) {
+    if (typeof args.help_find !== "string" || args.help_find.length > 80
+      || !/^(?:[a-z_]\w*\.)?[a-z_]\w*(?:\(\)|\(\w+\))?$/i.test(args.help_find)) {
+      throw new Error("help_find takes one literal option or method name, e.g. set_column_width()");
+    }
+    if (sectionRequest !== undefined || args.help_view === "full") {
+      throw new Error("help_find is navigation only. Request sections or full help separately.");
+    }
+    if (phase === "expanded_context" && !expandedCommands.length) throw new Error("help_find needs expanded_commands");
+    normalized.help_view = "catalog";
+  }
   if (sectionRequest !== undefined) {
     if (!sectionRequest || typeof sectionRequest !== "object" || Array.isArray(sectionRequest) || Object.keys(sectionRequest).length === 0) {
       throw new Error("help sections must map selected command keys to nonempty exact section IDs");
     }
     if (args.help_view) throw new Error("help_view and section selections are separate requests");
     const availableCommands = phase === "expanded_context" ? expandedCommands : selectedCommands;
-    for (const [command, ids] of Object.entries(sectionRequest)) {
+    const field = phase === "expanded_context" ? "expanded_sections" : "help_sections";
+    normalized[field] = commandHelpMap(sectionRequest, field);
+    for (const [command, ids] of Object.entries(normalized[field])) {
       if (!availableCommands.includes(command)) throw new Error(`help sections unavailable for selected command: ${command}`);
       if (!Array.isArray(ids) || ids.length === 0 || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || !id)) {
         throw new Error(`invalid exact help section selection: ${command}`);
@@ -369,14 +508,34 @@ function validateArguments(args) {
     selectedBlockIds,
     expandedCommands,
     topicNormalizations: selected.topicNormalizations,
+    args: normalized,
   };
+}
+
+function liveNavigation(help, status) {
+  const topic = help.help_topics?.[0];
+  const reviewed = liveSectionsByTopic.get(topic);
+  if (!reviewed) return null;
+  // A known topic with changed or incomplete sources gets the stale-map catalog.
+  const sources = Object.entries(reviewed.source_files);
+  if (status !== "available" || help.source_kind !== "live_installed_help"
+    || help.content_sha256 !== reviewed.content_sha256 || help.source_files?.length !== sources.length
+    || !sources.every(([name, sha], index) => {
+      const file = help.source_files[index];
+      return path.basename(file.source_path) === name && file.source_sha256 === sha;
+    })) return {};
+  if (!reviewed.bundled_content_sha256) return reviewed;
+  const bundled = helpSectionsByCommand.get(reviewed.bundled_command || topic);
+  // These reviewed renderings differ only in line endings and the final newline.
+  return bundled?.content_sha256 === reviewed.bundled_content_sha256
+    ? { ...bundled, content_sha256: reviewed.content_sha256 } : {};
 }
 
 function commandHelp(command, args) {
   const entry = helpGuidesByCommand.get(command);
   if (!entry || !entry.content_file) return null;
   return deliverHelp({ ...entry, content: readUtf8(path.join(DATA_ROOT, entry.content_file)) },
-    helpSectionsByCommand.get(command), args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command]);
+    helpSectionsByCommand.get(command), args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find);
 }
 
 function paperStepText([, command, fragment]) {
@@ -402,11 +561,11 @@ async function dynamicCommandEvidence(command, liveHelpLookup, args) {
     : await liveHelpLookup(helpTopic, { refresh: args.refresh_live_help === true });
   return {
     command,
-    help_topic: helpTopic,
+    help_topic: bundled ? helpTopic : source.help?.help_topics?.[0] || helpTopic,
     registry_status: "outside_dictionary",
     help_status: source.status,
-    command_help: source.help ? deliverHelp(source.help, bundled ? helpSectionsByCommand.get(helpTopic) : null,
-      args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command]) : null,
+    command_help: source.help ? deliverHelp(source.help, bundled ? helpSectionsByCommand.get(helpTopic) : liveNavigation(source.help, source.status),
+      args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find) : null,
     limitations: source.limitations,
     expanded_documentation: {
       status: "unavailable",
@@ -435,12 +594,16 @@ async function commandEvidence(command, liveHelpLookup, args) {
 
 async function installedCommandEvidence(command, liveHelpLookup, args) {
   if (!commandsByName.has(command)) return dynamicCommandEvidence(command, liveHelpLookup, args);
-  const topic = helpGuidesByCommand.get(command).help_topics[0] || LIVE_HELP_TOPIC_ALIASES.get(command) || command;
+  const guide = helpGuidesByCommand.get(command);
+  // A package's archived source label can include its repository or retrieval date.
+  // Only official installed help records identify Stata's shared help topics.
+  const topic = guide.source_kind === "installed official Stata help"
+    ? guide.help_topics[0] : LIVE_HELP_TOPIC_ALIASES.get(command) || command;
   const live = await liveHelpLookup(topic, { refresh: args.refresh_live_help === true });
   // The exact-topic helper also serves outside-dictionary calls. Its catalog
   // limitation does not apply to a registered command's own bundled references.
   const limitations = live.limitations.filter((line) => line !== "No bundled PDF expansion or paper example catalog is attached for an out-of-dictionary topic.");
-  const help = live.help ? deliverHelp({ ...live.help, limitations }, null, args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command]) : null;
+  const help = live.help ? deliverHelp({ ...live.help, limitations }, liveNavigation(live.help, live.status), args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find) : null;
   if (help?.source_path) {
     try {
       help.source_version_markers = readUtf8(help.source_path).split(/\r?\n/)
@@ -453,7 +616,7 @@ async function installedCommandEvidence(command, liveHelpLookup, args) {
   if (expansion.status === "same_source_as_help") expansion.status = "same_source_as_bundled_help";
   return {
     command,
-    help_topic: topic,
+    help_topic: live.help?.help_topics?.[0] || topic,
     help_status: live.status,
     command_help: help,
     limitations,
@@ -507,7 +670,7 @@ function expandedDocumentationSummary(command) {
 function expandedDocumentation(command, args) {
   const entry = expandedGuidesByCommand.get(command);
   const content = entry?.content_file ? readUtf8(path.join(DATA_ROOT, entry.content_file)) : null;
-  return deliverHelp({ ...entry, content }, expandedSectionsByCommand.get(command), args.expanded_sections?.[command], args.help_view, args.known_help_foundations?.[command]);
+  return deliverHelp({ ...entry, content }, expandedSectionsByCommand.get(command), args.expanded_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find);
 }
 
 function sha256Text(text) {
@@ -653,7 +816,7 @@ function finishHelpDelivery(result, rowsKey, helpKey, args, navigationByCommand)
   rows.forEach((row, index) => { row[helpKey] = originals[index]; });
   for (const row of deferred) {
     const help = row[helpKey];
-    const navigation = help.source_kind === "live_installed_help" ? null
+    const navigation = help.source_kind === "live_installed_help" ? liveNavigation(help, row.help_status)
       : navigationByCommand.get(row.command) || navigationByCommand.get(row.help_topic);
     row[helpKey] = deliverHelp(help, navigation, undefined, "catalog");
   }
@@ -663,18 +826,19 @@ function finishHelpDelivery(result, rowsKey, helpKey, args, navigationByCommand)
     threshold_characters: HELP_RESPONSE_CHARACTER_THRESHOLD,
     response_characters_before: responseCharacters,
     deferred_commands: deferred.map((row) => row.command),
-    note: "Automatic full-help bodies were deferred to their catalogs; rules are not counted. Select help_sections or help_view full. No help body was read for a deferred command.",
+    note: `No body delivered for deferred commands. Retry only those needed using ${rowsKey === "command_evidence" ? "help_sections" : "expanded_sections"} with exact catalog IDs. Use whole-source where it is the sole ID. Full applies to the entire batch.`,
   };
 }
 
-async function buildCommandEvidence(args, options = {}) {
+async function buildCommandEvidence(input, options = {}) {
   const {
+    args,
     phase,
     selectedCommands,
     selectedBlockIds,
     expandedCommands,
     topicNormalizations,
-  } = validateArguments(args);
+  } = validateArguments(input);
   const liveHelpLookup = options.liveHelpLookup || lookupLiveStataHelp;
   const knownRulesSha256 = options.forceRules ? undefined : args.known_rules_sha256;
 
@@ -747,82 +911,75 @@ async function buildCommandEvidence(args, options = {}) {
 // Per-phase shapes document the call; the server enforces them at runtime.
 // Clients such as Claude Code require one top-level object schema, so the
 // tool advertises their union of properties.
-const RULES_INPUT_PROPERTIES = {
-  include_rules: { type: "boolean", description: "True always resends the complete rules, including after context loss." },
-  known_rules_sha256: {
-    type: "string",
-    pattern: "^[a-f0-9]{64}$",
-    description: "SHA-256 of the complete rules still visible in this context. A match skips the body unless include_rules is true. Omit after context loss.",
-  },
+const hashSchema = { type: "string", pattern: "^[a-f0-9]{64}$" };
+const names = { type: "array", items: { type: "string", minLength: 1 } };
+const selections = {
+  type: "object", minProperties: 1,
+  additionalProperties: { ...names, minItems: 1, uniqueItems: true },
 };
-
+const rules = {
+  include_rules: { type: "boolean", description: "Resend rules after context loss." },
+  known_rules_sha256: { ...hashSchema, description: "Hash of complete rules still visible in this context." },
+};
+const request = { type: "string", minLength: 1 };
+const help = {
+  request,
+  selected_commands: { ...names, minItems: 1, description: "Exact topics or functions like inrange()." },
+  ...rules,
+  known_help_foundations: {
+    type: "object", minProperties: 1, additionalProperties: hashSchema,
+    description: "Command to foundation_sha256 for still visible text.",
+  },
+  help_find: { type: "string", maxLength: 80, description: "One option or method, e.g. set_column_width(). IDs only." },
+  help_view: { type: "string", enum: ["catalog", "full"], description: "Omit for auto. Full returns all sources. Separate from section IDs." },
+};
+const deduplicate_help = { type: "boolean", description: "Reuse identical bodies via content_ref." };
+const closedObject = { type: "object", additionalProperties: false };
+const line = { type: "integer", minimum: 1 };
 const PHASE_INPUT_SCHEMAS = [
-        {
-          title: "Phase 1 compact command index",
-          type: "object",
-          additionalProperties: false,
-          required: ["request"],
+  { ...closedObject, title: "Phase 1 compact command index", required: ["request"], properties: { request, ...rules } },
+  {
+    ...closedObject, title: "Phase 2 bundled or live exact command help", required: ["request", "selected_commands"],
+    properties: {
+      ...help,
+      help_sections: { ...selections, description: "Command to exact IDs from its catalog." },
+      refresh_live_help: { type: "boolean" },
+      help_source: { type: "string", enum: ["bundled", "installed"] },
+      execution_sources: {
+        type: "object", minProperties: 1, description: "Command to caller-confirmed ADO source.",
+        additionalProperties: {
+          ...closedObject, required: ["path"],
           properties: {
-            request: { type: "string", minLength: 1, description: "The current question. It does not rank commands." },
-            ...RULES_INPUT_PROPERTIES,
-          },
-        },
-        {
-          title: "Phase 2 bundled or live exact command help",
-          type: "object",
-          additionalProperties: false,
-          required: ["request", "selected_commands"],
-          properties: {
-            request: { type: "string", minLength: 1, description: "The current question. It does not rank commands." },
-            selected_commands: { type: "array", description: "Exact Stata commands chosen by the model.", minItems: 1, items: { type: "string", minLength: 1 } },
-            ...RULES_INPUT_PROPERTIES,
-            known_help_foundations: { type: "object", minProperties: 1, additionalProperties: { type: "string", pattern: "^[a-f0-9]{64}$" }, description: "Command to foundation_sha256 of foundation text still visible; skips only unrequested duplicate foundations. Omit after context loss." },
-            help_view: { type: "string", enum: ["catalog", "full"], description: "catalog for navigation, full for the complete source. Not with section selections." },
-            help_sections: { type: "object", description: "Command to section IDs from its help catalog.", minProperties: 1, additionalProperties: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 } } },
-            refresh_live_help: { type: "boolean", description: "Refresh a live help snapshot." },
-            help_source: { type: "string", enum: ["bundled", "installed"], description: "Default bundled; installed reads the active Stata installation's help." },
-            execution_sources: {
-              type: "object", minProperties: 1, description: "Command to a caller-confirmed execution ADO file; line_spans return excerpts.",
-              additionalProperties: {
-                type: "object", additionalProperties: false, required: ["path"],
-                properties: {
-                  path: { type: "string", minLength: 1, description: "Absolute path to <command>.ado." },
-                  expected_sha256: { type: "string", pattern: "^[a-f0-9]{64}$", description: "Optional hash to compare with the file." },
-                  line_spans: { type: "array", minItems: 1, items: { type: "object", additionalProperties: false, required: ["start", "end"], properties: { start: { type: "integer", minimum: 1 }, end: { type: "integer", minimum: 1 } } } },
-                },
-              },
+            path: { type: "string", minLength: 1, description: "Absolute <command>.ado path." },
+            expected_sha256: hashSchema,
+            line_spans: {
+              type: "array", minItems: 1,
+              items: { ...closedObject, required: ["start", "end"], properties: { start: line, end: line } },
             },
-            workflow_notes: { type: "object", minProperties: 1, description: "Exact note IDs: import_delimited input-variable-names; did_multiplegt_dyn control-learning-sample, comparison-sample, effect-interpretation, output-recovery. Omitted by default.", additionalProperties: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 } } },
-            include_paper_catalog: {
-              anyOf: [{ type: "boolean" }, { type: "string", enum: ["brief"] }],
-              description: "Default false. Use brief for block IDs and labels, true for detailed paper examples.",
-            },
-            include_paper_flow: { type: "boolean", description: "Default true. Include selected commands in source order from one indexed paper. Set false to skip a repeated example." },
-            deduplicate_help: { type: "boolean", description: "True replaces repeated help bodies in this response with content_ref pointers." },
           },
         },
-        {
-          title: "Phase 3 combined expanded documentation and paper context",
-          type: "object",
-          additionalProperties: false,
-          required: ["request", "selected_commands", "expanded"],
-          anyOf: [
-            { required: ["expanded_commands"] },
-            { required: ["selected_block_ids"] },
-          ],
-          properties: {
-            request: { type: "string", minLength: 1, description: "The current question. It does not rank commands." },
-            selected_commands: { type: "array", description: "Exact Stata commands chosen by the model.", minItems: 1, items: { type: "string", minLength: 1 } },
-            expanded: { type: "boolean", const: true, description: "Phase 3: request longer documents, paper blocks, or both." },
-            ...RULES_INPUT_PROPERTIES,
-            known_help_foundations: { type: "object", minProperties: 1, additionalProperties: { type: "string", pattern: "^[a-f0-9]{64}$" }, description: "Command to foundation_sha256 of expanded foundation text still visible. Omit after context loss." },
-            help_view: { type: "string", enum: ["catalog", "full"], description: "catalog for navigation, full for the complete source. Not with section selections." },
-            expanded_sections: { type: "object", description: "Command to section IDs from its expanded catalog.", minProperties: 1, additionalProperties: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 } } },
-            expanded_commands: { type: "array", description: "selected_commands that need longer documents.", items: { type: "string", minLength: 1 } },
-            selected_block_ids: { type: "array", description: "Block IDs from a selected command's paper_flow or paper catalog.", items: { type: "string", minLength: 1 } },
-            deduplicate_help: { type: "boolean", description: "True replaces repeated bodies in this response with content_ref pointers." },
-          },
-        },
+      },
+      workflow_notes: { ...selections, description: "Command to exact workflow note IDs." },
+      include_paper_catalog: {
+        anyOf: [{ type: "boolean" }, { type: "string", enum: ["brief"] }],
+        description: "Brief lists block IDs and labels. True adds details.",
+      },
+      include_paper_flow: { type: "boolean", description: "Default true. False skips the paper example." },
+      deduplicate_help,
+    },
+  },
+  {
+    ...closedObject, title: "Phase 3 combined expanded documentation and paper context",
+    required: ["request", "selected_commands", "expanded"],
+    anyOf: [{ required: ["expanded_commands"] }, { required: ["selected_block_ids"] }],
+    properties: {
+      ...help, expanded: { type: "boolean", const: true },
+      expanded_sections: { ...selections, description: "Command to exact expanded catalog IDs." },
+      expanded_commands: { ...names, description: "Selected commands needing manuals." },
+      selected_block_ids: { ...names, description: "Exact paper_flow block IDs." },
+      deduplicate_help,
+    },
+  },
 ];
 
 function advertisedInputSchema(phases) {
@@ -836,7 +993,7 @@ function advertisedInputSchema(phases) {
 const TOOL_DEFINITIONS = [
   {
     name: "get_stata_command_evidence",
-    description: "Read original Stata help for selected_commands. A curated paper_flow shows selected commands in source order. Other original examples may be available through include_paper_catalog. Open an original with expanded: true and selected_block_ids. Long help returns a section catalog. Basic control syntax needs no lookup. Rules come once per session; set include_rules after context loss. Details: command-evidence.md.",
+    description: "Stata help. Discovery needs only request. For syntax use selected_commands and include_paper_flow: false. Batch with deduplicate_help: true. Locate options via help_find, then request sections. Read main_rules separately.",
     inputSchema: advertisedInputSchema(PHASE_INPUT_SCHEMAS),
   },
 ];

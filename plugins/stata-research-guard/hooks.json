@@ -2,7 +2,7 @@
   "stata-research-guard": {
     "PostToolUse": [
       {
-        "matcher": "edit_file|write_file|run_command|mcp_agy-fast_fast_apply_edits|mcp_agy-fast_fast_run_checks",
+        "matcher": "edit_file|write_file|mcp_agy-fast_fast_apply_edits",
         "hooks": [
           {
             "type": "command",

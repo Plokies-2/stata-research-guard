@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.7.1+codex.2026121101"
+    "version": "0.7.2+codex.2026121701"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
       "bytes": 642,
-      "sha256": "2cf70f2b189c6744b5d5d091857d426347b9067a945df95b65d2f21b53d29682"
+      "sha256": "51f232d26d5152d256bac7f33dae8716893f548c7e67b7e72b4d932619357159"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 942,
-      "sha256": "1d81e7b4247cc4e1cb408b4892197ae82ce63ad0f92fda848d36b1d0c9138fce"
+      "sha256": "a139a43dcbb5325e0d2f217b6a7a236d48a45ed2f83a6c7cc60fb1437417323c"
     },
     {
       "path": ".mcp.json",
@@ -22,8 +22,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 60076,
-      "sha256": "3c7833cc2e8f9ab0123c4bd937ded24ccccfda689bbbc278640902d7b3bfea94"
+      "bytes": 60747,
+      "sha256": "74337f57ed7e1d7d2513cc3a786ed672a893f0edcc510016fe0b22d7a46d212f"
     },
     {
       "path": "data/command_help_guides/acreg.txt",
@@ -67,8 +67,8 @@
     },
     {
       "path": "data/command_help_guides/coefplot.txt",
-      "bytes": 56562,
-      "sha256": "a680ae5563c0df924184d7864c641b9180747526efbc44cb4e1764c86930a8e2"
+      "bytes": 56566,
+      "sha256": "6d3d95032c4fc45759f0193d4fc18353b3f5485852d494ea59c17b79a10e78db"
     },
     {
       "path": "data/command_help_guides/collapse.txt",
@@ -342,8 +342,8 @@
     },
     {
       "path": "data/command_help_guides/levelsof.txt",
-      "bytes": 5046,
-      "sha256": "29065ce53fa1dba764ece589df9b27dd0a6424d71a1604459b00ed412463b05e"
+      "bytes": 5047,
+      "sha256": "c067a48f293d26acfc51683f3728a04fcee5640deb4aa9527cb3400c7aced78b"
     },
     {
       "path": "data/command_help_guides/lincom.txt",
@@ -497,8 +497,8 @@
     },
     {
       "path": "data/command_help_guides/ritest.txt",
-      "bytes": 15760,
-      "sha256": "c5385c2ccc7bfe754061a2285b2d6670725fa0fdb87513ca075a5781fb4d9d9f"
+      "bytes": 15765,
+      "sha256": "3f359feeff9874ad01e53e02d875796f7a308a9fd440782f57028e5bd6a34a81"
     },
     {
       "path": "data/command_help_guides/save.txt",
@@ -542,8 +542,8 @@
     },
     {
       "path": "data/command_help_guides/tabstat.txt",
-      "bytes": 8807,
-      "sha256": "569cd579d03c6a3dac656131c240af34833b8956477033b366563db8208ac7c5"
+      "bytes": 8811,
+      "sha256": "6599a5ee347081b40f345f51ddd4f9322c31b467635ca08879c438d2b08be2ba"
     },
     {
       "path": "data/command_help_guides/tabulate.txt",
@@ -618,12 +618,12 @@
     {
       "path": "data/command_help_guides.json",
       "bytes": 149095,
-      "sha256": "36ab118da4614dd5390614e5a56bb423542bb82b89367c76531dc081adf45ef6"
+      "sha256": "4556048db45ab2c029d1a973aa391a2ed7a1531182d5b8fd8c766572a6b32852"
     },
     {
       "path": "data/command_help_sections.json",
-      "bytes": 78503,
-      "sha256": "e538ab793fa83aabba41b63b071d12c61cdcc4e59072eba35c6a0b03333666b8"
+      "bytes": 213116,
+      "sha256": "9619ff592e82c8f7710b3e893ac8bac6a66885a412f731bc456d8808f09dd940"
     },
     {
       "path": "data/command_help_sources/acreg-ssc-acreg.sthlp",
@@ -1262,13 +1262,18 @@
     },
     {
       "path": "data/expanded_help_sections.json",
-      "bytes": 81252,
-      "sha256": "c97eafa3383f854215a6a70abc9d034896188b566a0bed11e0f693b5a4c11d89"
+      "bytes": 158511,
+      "sha256": "f3b90800ca17288ce5c98464b63a107c0dbc3feb5c96b54941e788329577c7e9"
     },
     {
       "path": "data/high_quality_paper_blocks.jsonl",
       "bytes": 389492,
       "sha256": "046db690e75f08a144c8195b2d1dc581bf0fb9a715b26766e548ef4591233b66"
+    },
+    {
+      "path": "data/live_help_sections.json",
+      "bytes": 132435,
+      "sha256": "0b4de5875644d9750685f7099d6bd6bdb1775cfb44248d9c228865cf9d45b7d9"
     },
     {
       "path": "data/paper_example_profiles.jsonl",
@@ -1567,38 +1572,43 @@
     },
     {
       "path": "hooks/hooks.json",
-      "bytes": 1089,
-      "sha256": "b75f7abf70b8a063d3df71db137462515cda488452cc688ba75eee44d7d2dd3f"
+      "bytes": 1101,
+      "sha256": "daf7fda42c5aa4004df67c32674cb7f1835f74515d6ca0474a70d0182c47c83d"
     },
     {
       "path": "hooks/stata-align.cjs",
-      "bytes": 4316,
-      "sha256": "644ebceb180c7b8e116ad7c9f0145789e400c1d2447d2af1d371bd1db2cbcebb"
+      "bytes": 5048,
+      "sha256": "f9c47fffc39d443df737cca9983708e6934d1983425f5f6fdbf940deb6a11b73"
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 43443,
-      "sha256": "70cc47de97e06e534703396806112e1d695b3e68992fad6e18a1e67ac5e68024"
+      "bytes": 32996,
+      "sha256": "11a8488c75a3dc9c1ab97686ba978f16960543ba9869713d9d85d9435e3e3510"
     },
     {
       "path": "hooks/stata-repeats.cjs",
-      "bytes": 15429,
-      "sha256": "dbb38071d375ab81828d1f09a71af3c0c5a428b8996a74f6a14eafd49e605dfd"
+      "bytes": 36756,
+      "sha256": "e7006de0340a2159271f93340521b35a894c923bf5a50afac868a91d7d5f13b7"
     },
     {
       "path": "hooks/stata-result-changes.cjs",
-      "bytes": 19833,
-      "sha256": "b6da784e08b4ad49d41a44df9957ff892fb7226df9e1bfa048d8385d4e48d308"
+      "bytes": 22526,
+      "sha256": "38b24d1c0e983e934f9e0b0da1e27ee7af2e9c903a1da8986048073b8caee388"
+    },
+    {
+      "path": "hooks/stata-statements.cjs",
+      "bytes": 2495,
+      "sha256": "9e60b126610d62cf3a20d6eb5e8c33f5e36473da718293051af51172a587880c"
     },
     {
       "path": "hooks.json",
-      "bytes": 491,
-      "sha256": "754d61ec789840fa411d342b7ad8869c306a966441fb714c55a059e1d5c0a72e"
+      "bytes": 450,
+      "sha256": "b27bbc51321cf579cbec7bc39dc6dc2c7cd2c990bed56db80f281d4cbf76d317"
     },
     {
       "path": "INSTRUCTIONS.md",
-      "bytes": 662,
-      "sha256": "3fc6b3f8ecd4cac2c2be6c9a51a45dc94b57598949b8e83e543a30c480523ebf"
+      "bytes": 905,
+      "sha256": "db8742dc9db771788014ee3e550c351e4614d24d30330abf125134d7d349aca5"
     },
     {
       "path": "LICENSE",
@@ -1632,18 +1642,18 @@
     },
     {
       "path": "mcp/help-sections.cjs",
-      "bytes": 5028,
-      "sha256": "d10375207913cf17efb6f612569ad8aa352eb45b4cd1208a4ee522781d5ae2f6"
+      "bytes": 10435,
+      "sha256": "52a2de767ebca8c598553b14a1959ecb25be96fe8441a6879023b9d3275fc29f"
     },
     {
       "path": "mcp/live-help.cjs",
-      "bytes": 12140,
-      "sha256": "c2597a2353e1e0abbaf74e6f4a3d27806b3fdc636b681af290bc1e684303a39f"
+      "bytes": 14027,
+      "sha256": "29792bda4ff150f0ea46f2ec95fa8cb08fd32a110894f3725b2fa27e21c8a38c"
     },
     {
       "path": "mcp/server.cjs",
-      "bytes": 46464,
-      "sha256": "758366088b6373ba9ae53467fec3213158dbfc1ff2026b78ac15091b9a45e72d"
+      "bytes": 51369,
+      "sha256": "b6b10617c2e793ca24724d29a01d8d102ca7b854692bcbafa01f70eff833e2e7"
     },
     {
       "path": "mcp_config.json",
@@ -1653,17 +1663,17 @@
     {
       "path": "plugin.json",
       "bytes": 661,
-      "sha256": "cf32c50bb8662566affa2e6f7d081a4a78b2982488f756372412d6f40c888674"
+      "sha256": "7289dc2f67582d81bba44020dae758d407e3d66400b52be69574e4d1c0af00f2"
     },
     {
       "path": "README.md",
-      "bytes": 21999,
-      "sha256": "f007ab4ecf79c8f8a4f65509b5ed88b44758be8590bffa81910cbc3440a80543"
+      "bytes": 22608,
+      "sha256": "13f3fd5d906ff325c32be13ccf5e228e16dc2d5f61dacd4f735b4dc3f8682ac6"
     },
     {
       "path": "scripts/build_command_help_guides.cjs",
-      "bytes": 16644,
-      "sha256": "b268e16828f3480ab8654f49f9e8b8e68d979e5d064294a31cfd4fc9f24c62dd"
+      "bytes": 16714,
+      "sha256": "ad36d2aaab9ca1f542abfbd45e0e436b686b949077bc9ee68c719813047da7e4"
     },
     {
       "path": "scripts/build_expanded_command_guides.py",
@@ -1687,13 +1697,28 @@
     },
     {
       "path": "scripts/stata-equivalence.cjs",
-      "bytes": 32899,
-      "sha256": "1dddb93f0492b63e3cb67504868c7c6b926667aa3c0ba7f4f8cc4520c0ad8578"
+      "bytes": 35848,
+      "sha256": "785683d60bacc3265cc5a84b28ef9b5f2c2a0885fb4e3ac81f1360e1c6949422"
+    },
+    {
+      "path": "scripts/stata-excel.cjs",
+      "bytes": 7860,
+      "sha256": "095eb33000f211f221f816add94a2acfc5876413ef212822161867ebfd0978a1"
+    },
+    {
+      "path": "scripts/stata-model-counts.do",
+      "bytes": 437,
+      "sha256": "1584fbe8b0f72fd5d0c61c30102d0901192ab42c36057ce64e15ea42b18e47a7"
+    },
+    {
+      "path": "scripts/stata-models.cjs",
+      "bytes": 5431,
+      "sha256": "41c3f3840a6bc048298ec07f0b3f119bcd2d47a5e04b185bba559fcb464b3b12"
     },
     {
       "path": "scripts/stata-source-paths.cjs",
-      "bytes": 4809,
-      "sha256": "c96457b0f019fcc96e30cc14123b2299efeae4ec3f5a4aee2f8a5af60bbafae8"
+      "bytes": 6713,
+      "sha256": "0a8dc3a8453b7ada02dce5291344a73d381efb491f5643fa80af8d6842790e6e"
     },
     {
       "path": "scripts/verify_plugin_bundle.cjs",
@@ -1702,8 +1727,8 @@
     },
     {
       "path": "skills/stata-peer-audit/SKILL.md",
-      "bytes": 8137,
-      "sha256": "0f633a4e2bfdec4d33422cc44c7fcfc02c7bb21a96db8c09be5403df4ec0a21f"
+      "bytes": 8139,
+      "sha256": "ac63a9bd53bad7805807f57040ed126b5deebcfbef9d6c7011328340e85242c6"
     },
     {
       "path": "skills/stata-replication-workflow/agents/openai.yaml",
@@ -1712,23 +1737,23 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/after-editing.md",
-      "bytes": 13514,
-      "sha256": "61cddaadadb3a467be8c131459043647382a3d8e13f5da901ddb71a03678fb02"
+      "bytes": 14551,
+      "sha256": "9e50bb182f83a2d610b314b10f439b3569cbd8183c8eb51b379d5fc3071558e2"
     },
     {
       "path": "skills/stata-replication-workflow/references/code-examples.md",
-      "bytes": 12358,
-      "sha256": "c2edc1ecd3f20d33d641faa0bcb3b44b4bbb1c7488807a729060c3c708d347a0"
+      "bytes": 10008,
+      "sha256": "f074229fd8ee97f0bc47fd78a8c0b7506fb5cb78e4ee7abf7811fb44273aa5d9"
     },
     {
       "path": "skills/stata-replication-workflow/references/codebook.md",
-      "bytes": 5735,
-      "sha256": "2e94dfce87051021032acaaafbbbf2acb694acce99b6af94d75cf912b0220cff"
+      "bytes": 5750,
+      "sha256": "db5e6330a323d9c2f3684281d63d35818294112dc45b9be5afb96e6c37f091a6"
     },
     {
       "path": "skills/stata-replication-workflow/references/command-evidence.md",
-      "bytes": 21329,
-      "sha256": "39617d856b2c30686e686cd92c3bd08c27217f7c8622a102fe9b91e47e4c30b9"
+      "bytes": 24891,
+      "sha256": "2448ddef75665453f05e4bfd306de92e6788546ef80980d9defe0007c836f4be"
     },
     {
       "path": "skills/stata-replication-workflow/references/descriptive-outputs.md",
@@ -1747,13 +1772,23 @@
     },
     {
       "path": "skills/stata-replication-workflow/references/general-rules.md",
-      "bytes": 21676,
-      "sha256": "5997284e7da806d0e5dbfb297bbec2012c7f00a007dd9a866d1273d44b93f3cb"
+      "bytes": 7711,
+      "sha256": "aaf81e72862765a6ca361fc7c812db19a829511788653abbcfd534afc2332795"
+    },
+    {
+      "path": "skills/stata-replication-workflow/references/maintained-files.md",
+      "bytes": 4332,
+      "sha256": "01fb6da7f526a4c49cb1a4376ddabab1099fb314c976b725086732ec9b91837a"
+    },
+    {
+      "path": "skills/stata-replication-workflow/references/output-checks.md",
+      "bytes": 11017,
+      "sha256": "ae057ac2b6debb3d41bd11c1753b2fe9a61b72e4a6bc92f28e8fadc377245b40"
     },
     {
       "path": "skills/stata-replication-workflow/references/paper-workflow-reading.md",
-      "bytes": 10973,
-      "sha256": "073824d74f6ce3c5238d21b18385c56e0f751bd3b4b4f479bf2c9bf74aa15b21"
+      "bytes": 11180,
+      "sha256": "7e867a442f2c350af0a827eee8d3376c411db9d21268083c220a534fbca739e7"
     },
     {
       "path": "skills/stata-replication-workflow/references/project-workflows.md",
@@ -1772,8 +1807,8 @@
     },
     {
       "path": "skills/stata-replication-workflow/SKILL.md",
-      "bytes": 4498,
-      "sha256": "26fb4f18d2011a7788382b2c190ccb2b8c2493f2c11ee314d53c9c671b4ff0e8"
+      "bytes": 6304,
+      "sha256": "1f0d4d5df4e441817b4ce0d273c8b34045dd43d868a6f1d45030977fca9805aa"
     },
     {
       "path": "tests/doc-links.test.cjs",
@@ -1781,14 +1816,19 @@
       "sha256": "974c29a547071ec51917e3a33d894dac02224b390225283d521c55a570fc3006"
     },
     {
+      "path": "tests/fixtures/output-check.xlsx",
+      "bytes": 998,
+      "sha256": "d5e7f66bb385dc9aba57a437e13b747fdd0f46c92dcdbdaed416131e60a97332"
+    },
+    {
       "path": "tests/help-sections.test.cjs",
-      "bytes": 19095,
-      "sha256": "d176113ec1dc2e1b65736b27edf7015574db97877c4761cf0624f864f829a488"
+      "bytes": 20592,
+      "sha256": "dca26ef3b22321f78e0b9c8aefaa0b7a3514fe48307fc2cdf96df39701f19d9a"
     },
     {
       "path": "tests/live-help.test.cjs",
-      "bytes": 9779,
-      "sha256": "ddb2aede154dbb88d455bd7034ecf362e4bc5db77f94dac467e2b12f60083cb4"
+      "bytes": 13516,
+      "sha256": "283e0e0f2bf439ef37cdd720801fa1542fc3e3b5fe47f0e9474de1d639de1e75"
     },
     {
       "path": "tests/optional-evidence.test.cjs",
@@ -1797,23 +1837,28 @@
     },
     {
       "path": "tests/plugin_bundle_manifest.test.cjs",
-      "bytes": 8571,
-      "sha256": "bd568b5fd2b06adbfc033470a6eb7bd24cb8eaf1b9488ad800619188a3ec897c"
+      "bytes": 8566,
+      "sha256": "614372e8c0c5d42489c1712dd9b863aa118cf28c1b79e13b24cc7365f2bf2187"
+    },
+    {
+      "path": "tests/reviewed-navigation.test.cjs",
+      "bytes": 8373,
+      "sha256": "8d9090566d96b0191751d97cf6670b07e6f642f5e3c01226263fc76907ad3ca7"
     },
     {
       "path": "tests/server.test.cjs",
-      "bytes": 43905,
-      "sha256": "e0280166c00e3a6f4b91df355607db030cdd5eb44a6c6d05150dc40400f425e7"
+      "bytes": 60202,
+      "sha256": "18b992bad24119d2e1a0f8f905394c6ac3369603bb5603929eab8843c07d44e7"
     },
     {
       "path": "tests/stata-align.test.cjs",
-      "bytes": 2563,
-      "sha256": "1c2c167fd9710fbfcd8541c62aa7da12c826cdcce221a66e8376eeac4d845f50"
+      "bytes": 5439,
+      "sha256": "a8c6226b927e6984cc42b216a7547f95b70c4483b11330cdd940a856dece43ab"
     },
     {
       "path": "tests/stata-artifacts.test.cjs",
-      "bytes": 5759,
-      "sha256": "7df3da18fa954820ecde1184e2eba953d16e235e7fb98d3203f3a57a757b8473"
+      "bytes": 7936,
+      "sha256": "6dba789bcac62bcabf30e4cf811233b89fe4ae8c3a2789792d1051e630a3977a"
     },
     {
       "path": "tests/stata-budget.test.cjs",
@@ -1822,28 +1867,33 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 36986,
-      "sha256": "09bffca6668ac271b9cc8208d0f317cbfb52d4b55427352bde8159368901a4df"
+      "bytes": 33889,
+      "sha256": "4356d28d413b856f6204031d7e271e6fcd7add7e816e35f40eb7f1aafd6628ed"
     },
     {
       "path": "tests/stata-equivalence.test.cjs",
-      "bytes": 20577,
-      "sha256": "a6b680cdff5415e93dfef75f3dc008a2be0b4111a4a419c03874f37b32fd8636"
+      "bytes": 30343,
+      "sha256": "7395b10658714dfe8a719c9bb4ed9fa74621342e6c895620660253c2c79c1af9"
+    },
+    {
+      "path": "tests/stata-output.test.cjs",
+      "bytes": 3909,
+      "sha256": "98a4cdb1e9a254ce164d6daea59ae2fcfbc5abf8dcdd1261e4eed4b5025179c1"
     },
     {
       "path": "tests/stata-repeats.test.cjs",
-      "bytes": 14827,
-      "sha256": "c98ab4563da082d84528c348f6ced493d22149c252fe23b80fd1356acd00ac7f"
+      "bytes": 40698,
+      "sha256": "6d1626e2e188dac0b5f48da5826bf2c1715f89c548f9c048d492e4fb4a7c387c"
     },
     {
       "path": "tests/stata-result-changes.test.cjs",
-      "bytes": 23768,
-      "sha256": "8078712745d38e9d23afc0b973d34bbd476b931bcc4b40055dcd48b4b8f50ad7"
+      "bytes": 26234,
+      "sha256": "a6b038b9e60e57454371311594ce1f029d5b79d5e5eee94b0ffd950d22f9e720"
     },
     {
       "path": "tests/stata-source-paths.test.cjs",
-      "bytes": 4914,
-      "sha256": "f24c481ede27d138280c05ec12d692d5deedfa1a80b0c830848ccca985fa569c"
+      "bytes": 10601,
+      "sha256": "5d77522bbb94311191e1a75cf1652970f82965d1d81e9bd4f47624bcae5b3088"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -1864,7 +1914,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.7.1+codex.2026121101"
+      "value": "0.7.2+codex.2026121701"
     },
     {
       "id": "readme.heading",

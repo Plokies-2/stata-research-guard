@@ -24,14 +24,15 @@ foreach outcome in wage hours {
 **More direct for this task:** the outcome varies within one group. Each regression shows its own controls beside its saved estimate.
 
 ```stata
+global ster_dir "estimates"
 global labor "wage hours"
 
 foreach outcome of global labor {
     regress `outcome' age grade, vce(robust)
-    estimates save "estimates/`outcome'_m1.ster", replace
+    estimates save "$ster_dir/`outcome'.ster", replace
 
     regress `outcome' age grade ttl_exp tenure, vce(robust)
-    estimates save "estimates/`outcome'_m2.ster", replace
+    estimates save "$ster_dir/`outcome'.ster", append
 }
 ```
 
@@ -39,9 +40,9 @@ The loop iterator remains useful. Copying both model blocks once per outcome wou
 
 ## Name each outcome group once and reuse it everywhere
 
-In this synthetic example, some sensors are assigned to a calibration after week 3. The analysis summarizes accuracy and operation measures in week 3 and saves a model for each outcome. It plots the three accuracy outcomes. The prepared sensor-week panel is loaded, and the estimates and figure directories exist.
+In this synthetic panel, some sensors are assigned to calibration after week 3. Summarize accuracy and operation measures in week 3 and save each fit. The panel is loaded and the estimates directory exists.
 
-The first version repeats the outcome list and defines the accuracy outcomes again for the plots.
+The first version repeats the outcome list.
 
 ```stata
 summarize temp_error pressure_error flow_error battery_pct uptime_pct if week == 3
@@ -49,15 +50,9 @@ foreach y in temp_error pressure_error flow_error battery_pct uptime_pct {
     reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
     estimates save "$ster_dir/calibration/`y'.ster", replace
 }
-local plot_outcomes "temp_error pressure_error flow_error"
-foreach y of local plot_outcomes {
-    estimates use "$ster_dir/calibration/`y'.ster"
-    coefplot ., keep(1.week#1.assigned 2.week#1.assigned 4.week#1.assigned 5.week#1.assigned)
-    graph export "$output_dir/figure/calibration/`y'.pdf", replace
-}
 ```
 
-In the second version, a researcher can add an accuracy outcome once. The summary, estimation and figures all pick it up. The fixed effects, clustering and plotted coefficients remain visible in the commands that use them.
+In the second version, adding an outcome to its group updates both the summary and the saved fits. The fixed effects and clustering stay visible.
 
 ```stata
 global accuracy "temp_error pressure_error flow_error"
@@ -69,14 +64,7 @@ foreach y of global outcomes {
     reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
     estimates save "$ster_dir/calibration/`y'.ster", replace
 }
-foreach y of global accuracy {
-    estimates use "$ster_dir/calibration/`y'.ster"
-    coefplot ., keep(1.week#1.assigned 2.week#1.assigned 4.week#1.assigned 5.week#1.assigned)
-    graph export "$output_dir/figure/calibration/`y'.pdf", replace
-}
 ```
-
-Each figure can be redrawn from its outcome's saved coefficients and covariance matrix. If the file appends a second specification, `number(2)` reads it and the default `number(1)` reads the first fit. Use a separate named group when a figure actually needs a different subset. Keep the `absorb()` and `keep()` arguments visible at the commands so the reader can change a fixed effect or plotted week there.
 
 ## Use native predictions while preserving the requested sample
 
@@ -141,10 +129,6 @@ regress wage age grade tenure, vce(robust)
 summarize wage if e(sample), meanonly
 display "Model 2 estimation-sample mean: " r(mean)
 ```
-
-The display stands in for the immediate consumer. For a table assembled later, retain each summary with its model through the exporter's documented interface before later commands replace it; changing the storage mechanism alone does not preserve the association. A scalar or macro evaluated during later table assembly is not automatically evaluated in each saved model's original sample. Neither the same outcome nor equal N establishes equal observations, weights or definitions. The same reasoning applies to subgroup summaries, transformations and other sample-dependent results, not just means.
-
-Do not recompute identical quantities or impose model-specific summaries when the requested statistic is explicitly common. If the research design requires a common sample and the relevant inputs and definitions coincide, a shared summary is valid. A descriptive mean for a separate population is also valid when labeled as such. Preserve that choice, and revisit the handoff when a changed model, sample, weighting or definition affects it. These unweighted OLS fragments illustrate the association; other estimators and weighted statistics need their relevant help.
 
 ## Small edits and justified exceptions
 

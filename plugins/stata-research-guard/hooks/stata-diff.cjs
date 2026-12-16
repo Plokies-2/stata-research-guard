@@ -4,21 +4,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { findResultChanges, formatResultChanges } = require("./stata-result-changes.cjs");
-
-// The full procedures live in stata-replication-workflow references/after-editing.md; hooks only point to them.
-// Earlier releases asked for these Korean sentences; a line starting with one and giving ranges still counts.
-const legacyConfirmations = ["수정 코드 주변과 관련 정의를 읽어 중복 구현을 확인했다.", "수정 코드 주변 50줄을 읽어 중복 구현을 확인했다."];
-const reviewRule = "Run the stata-replication-workflow edited-region review (references/after-editing.md). Read the changed blocks and the definitions, caller or output consumers needed to understand the edit. Check whether existing code or a supported command already does the same work. In the final reply, list the ranges read on one line, in the language of the reply. For example:\nRead the edited regions and related definitions and checked for duplicate implementations. (file.do 260-280, controls definition 12-18)";
-const largeEditLines = 200;
-const reportRule = `Show a fenced diff block for each changed .do file, following stata-replication-workflow references/after-editing.md, and under it the line count as \`file.do: +added -removed (net N)\`. For an edit of ${largeEditLines} or more changed .do lines, write a line starting with \`diff omitted:\` (or \`diff\`, the same words in the language of the reply, and a colon) instead. Newly created files need no diff.`;
-// The review line may be in any language; it counts when it ends with the ranges read in parentheses,
-// the first naming a .do file, as in "(model.do 1-60, controls 3-5)" or "(model.do 1-60행)".
-const rangeList = /\(\s*[^()\r\n]+?\.do\b[^()\n\d]{0,20}\d+\s*[-~–]\s*\d+[^()\n]*\)$/i;
-const confirmedReview = (line) => rangeList.test(line.trim()) || legacyConfirmations.some((prefix) =>
-  line.trim().startsWith(prefix) && /\d+\s*[-~–]\s*\d+/.test(line.slice(line.indexOf(prefix) + prefix.length)));
-// "diff omitted:", "diff 생략:" and the like; a git header such as "diff --git" is not an omission line.
-const diffOmissionLine = (line) => /^diff(?!\s*--)\s*[^\s:：`][^:：\n`]{0,40}[:：]/i.test(line.trim());
+const { alignContinuations } = require("./stata-align.cjs");
+const { findResultChanges, formatResultSummary } = require("./stata-result-changes.cjs");
+const alignScript = path.join(__dirname, "stata-align.cjs");
 
 // Without a plugin data folder (for example a manual install), keep turn state in the system temp folder.
 function hookDataDir(...names) {
@@ -42,30 +30,8 @@ function rememberedChanges(turnFile) {
   });
 }
 
-// Count + and - lines in a patch or unified diff; null when the text carries none.
-function patchLineCount(text) {
-  const lines = String(text ?? "").split(/\r?\n/).filter((line) => /^[+-]/.test(line) && !/^(?:\+\+\+|---)( |$)/.test(line));
-  return lines.length ? lines.length : null;
-}
-
-// Added and removed lines for each file section of an apply_patch text, keyed by the path the patch names.
-function patchFileCounts(text) {
-  const counts = new Map();
-  let current = null;
-  for (const line of String(text ?? "").split(/\r?\n/)) {
-    const header = line.match(/^\*\*\* (?:Add|Update|Delete) File: (.+?)\s*$/);
-    if (header) {
-      current = { plus: 0, minus: 0, deleted: line.startsWith("*** Delete") };
-      counts.set(header[1], current);
-    } else if (current && /^\+/.test(line)) current.plus += 1;
-    else if (current && /^-/.test(line)) current.minus += 1;
-  }
-  return counts;
-}
-
 // Compare each patch hunk with its context. Native apply_patch has no numeric hunk positions.
-function patchResultChanges(patch, file, cwd, unified = false) {
-  const current = readOptionalFile(file);
+function patchEvidence(patch, file, cwd, unified = false, current = readOptionalFile(file)) {
   const currentLines = current.split(/\r?\n/);
   const hunks = [];
   let active = unified;
@@ -111,24 +77,26 @@ function patchResultChanges(patch, file, cwd, unified = false) {
     }
   }
   collect();
-  if (!hunks.length) return [];
-  if (current && hunks.every(({ index }) => index !== undefined)) {
+  if (!hunks.length) return { result: [] };
+  if (hunks.every(({ index }) => index !== undefined)) {
     const original = currentLines.slice();
     for (const hunk of hunks.reverse()) original.splice(hunk.index, hunk.after.length, ...hunk.before);
-    return findResultChanges(original.join("\n"), current);
+    const beforeText = original.join("\n");
+    return { beforeText, result: findResultChanges(beforeText, current) };
   }
-  return hunks.flatMap(({ before, after, oldLine, newLine }) => findResultChanges(before.join("\n"), after.join("\n"), {
+  const result = hunks.flatMap(({ before, after, oldLine, newLine }) => findResultChanges(before.join("\n"), after.join("\n"), {
     oldLine,
     newLine,
   }).map((finding) => ({ ...finding,
     oldLine: oldLine === undefined ? undefined : finding.oldLine,
     newLine: newLine === undefined ? undefined : finding.newLine,
   })));
+  return { result };
 }
 
 function resultMessage(changes, cwd) {
   const seen = new Set();
-  return formatResultChanges(changes.map(({ file, result = [] }) => ({ file: path.relative(cwd, file),
+  return formatResultSummary(changes.map(({ file, result = [] }) => ({ file: path.relative(cwd, file),
     findings: result.filter((finding) => {
       const key = JSON.stringify([fileKey(file), finding]);
       if (seen.has(key)) return false;
@@ -138,28 +106,119 @@ function resultMessage(changes, cwd) {
   })));
 }
 
-function postReview(changes, cwd, firstPatch) {
-  const result = resultMessage(changes, cwd);
-  const additionalContext = [firstPatch && reportRule, firstPatch && reviewRule, result].filter(Boolean).join("\n\n");
+function lineRanges(lines) {
+  const ranges = [];
+  for (const line of lines) {
+    const last = ranges.at(-1);
+    if (last && last[1] + 1 === line) last[1] = line;
+    else ranges.push([line, line]);
+  }
+  return ranges;
+}
+
+function showRanges(ranges) {
+  return ranges.map(([a, b]) => a === b ? a : a + "-" + b).join(",");
+}
+
+// Inspect the successful edit, not the eventual reply. Only the author runs the aligner.
+function postReview(changes, cwd) {
+  const notes = [];
+  for (const { file, beforeText, created } of changes) {
+    if (!created && beforeText == null) continue;
+    const before = beforeText ?? "";
+    const source = readOptionalFile(file);
+    if (!source || source === before) continue;
+    const name = path.relative(cwd, file);
+    const hunks = changedHunks(before, source);
+    const changed = new Set(hunks.flatMap(h => h.added.map(i => i + 1)));
+    if (!changed.size) continue;
+    const ranges = lineRanges(changed);
+    const alignment = alignContinuations(source, ranges);
+    const messages = [];
+    if (alignment.changed.length) {
+      messages.push(`Align /// at lines ${showRanges(alignment.changed)}. Run node "${alignScript}" "${file}" --lines ${showRanges(ranges)}`);
+    }
+    for (const { from, to, reason } of alignment.review.slice(0, 2)) {
+      messages.push(`Check /// at lines ${from}-${to}: ${reason}. Keep unedited lines intact.`);
+    }
+
+    if (messages.length) notes.push(name + "\n" + messages.join("\n"));
+  }
+  notes.push(resultMessage(changes, cwd));
+  const additionalContext = notes.filter(Boolean).join("\n\n");
   return additionalContext ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext } } : {};
 }
 
-// Count added and removed lines. Counts are unknown for very large changes.
-function lineChanges(before, after) {
-  const a = before ? before.split(/\r?\n/) : [];
-  const b = after ? after.split(/\r?\n/) : [];
-  let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
-  let endA = a.length;
-  let endB = b.length;
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
-    endA -= 1;
-    endB -= 1;
+// Use unchanged lines to bound the edited hunks.
+// Split widely separated edits at unchanged, unambiguous lines. This keeps
+// the exact diff local to an edit even when the whole file has thousands of rows.
+function uniqueLines(lines) {
+  const index = new Map();
+  lines.forEach((line, i) => index.set(line, index.has(line) ? -1 : i));
+  return index;
+}
+
+// A line moved to the end must not split every intervening line from itself.
+// Keep the longest ordered sequence of lines unique on both sides (patience diff).
+function orderedAnchors(a, b) {
+  const right = uniqueLines(b);
+  const tails = [];
+  for (const [line, i] of uniqueLines(a)) {
+    const j = right.get(line);
+    if (i < 0 || j === undefined || j < 0) continue;
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (tails[mid].j < j) lo = mid + 1;
+      else hi = mid;
+    }
+    tails[lo] = { i, j, previous: tails[lo - 1] };
   }
-  const oldPart = a.slice(start, endA);
-  const newPart = b.slice(start, endB);
+  const anchors = [];
+  for (let node = tails.at(-1); node; node = node.previous) anchors.push(node);
+  return anchors.reverse();
+}
+
+const diffCells = 4e6;
+function changedHunks(before, after) {
+  const lines = text => text ? text.replace(/\r?\n$/, "").split(/\r?\n/) : [];
+  const a = lines(before);
+  const b = lines(after);
+  const hunks = [];
+  let startA = 0;
+  let startB = 0;
+  if (a.length * b.length > diffCells) {
+    for (const { i, j } of orderedAnchors(a, b)) {
+      if (i > startA || j > startB) compareLines(a, b, startA, i, startB, j, hunks);
+      startA = i + 1;
+      startB = j + 1;
+    }
+  }
+  compareLines(a, b, startA, a.length, startB, b.length, hunks);
+  return hunks;
+}
+
+function compareLines(a, b, fromA, endA, fromB, endB, hunks) {
+  while (fromA < endA && fromB < endB && a[fromA] === b[fromB]) {
+    fromA++;
+    fromB++;
+  }
+  while (endA > fromA && endB > fromB && a[endA - 1] === b[endB - 1]) {
+    endA--;
+    endB--;
+  }
+  if (fromA === endA && fromB === endB) return;
+  const oldPart = a.slice(fromA, endA);
+  const newPart = b.slice(fromB, endB);
+  if (oldPart.length * newPart.length > diffCells) {
+    // No reliable anchors in this region. Never mark every shifted line as new.
+    const prior = new Set(oldPart);
+    const added = newPart.flatMap((line, i) => prior.has(line) ? [] : [fromB + i]);
+    hunks.push({ removed: [], added, delta: newPart.length - oldPart.length });
+    return;
+  }
   const width = newPart.length + 1;
-  if (oldPart.length * newPart.length > 4e6) return { plus: null, minus: null };
   const common = new Uint16Array((oldPart.length + 1) * width);
   for (let i = oldPart.length - 1; i >= 0; i -= 1) {
     for (let j = newPart.length - 1; j >= 0; j -= 1) {
@@ -167,32 +226,38 @@ function lineChanges(before, after) {
         : Math.max(common[(i + 1) * width + j], common[i * width + j + 1]);
     }
   }
-  let plus = 0;
+  let hunk = null;
   let i = 0;
   let j = 0;
-  while (j < newPart.length) {
-    if (i < oldPart.length && oldPart[i] === newPart[j]) {
+  while (i < oldPart.length || j < newPart.length) {
+    if (i < oldPart.length && j < newPart.length && oldPart[i] === newPart[j]) {
+      hunk = null;
       i += 1;
       j += 1;
-    } else if (i < oldPart.length && common[(i + 1) * width + j] >= common[i * width + j + 1]) i += 1;
-    else {
-      plus += 1;
-      j += 1;
+      continue;
+    }
+    if (!hunk) {
+      hunk = { removed: [], added: [] };
+      hunks.push(hunk);
+    }
+    if (j === newPart.length || i < oldPart.length && common[(i + 1) * width + j] >= common[i * width + j + 1]) {
+      hunk.removed.push(fromA + i++);
+    } else {
+      hunk.added.push(fromB + j++);
     }
   }
-  return { plus, minus: oldPart.length - (newPart.length - plus) };
 }
 
-// Save only the explicit .do targets. null marks a named file which does not exist yet.
+// Only snapshot targets named in this call. A neighboring file can belong to another session.
 const snapshotFiles = 200;
 const snapshotBytes = 2000000;
 function snapshotDoFiles(cwd, command) {
   const snapshot = {};
-  for (const file of namedDoFiles(cwd, command).slice(0, snapshotFiles)) {
+  for (const file of namedDoFiles(cwd, command).filter(file => isMaintainedDo(file, cwd)).slice(0, snapshotFiles)) {
     try {
       if (fs.statSync(file).size <= snapshotBytes) snapshot[fileKey(file)] = fs.readFileSync(file, "utf8");
-    } catch {
-      snapshot[fileKey(file)] = null;
+    } catch (error) {
+      if (error.code === "ENOENT") snapshot[fileKey(file)] = null;
     }
   }
   return snapshot;
@@ -205,15 +270,14 @@ function fileKey(file) {
 }
 
 // The change a shell command made to one file, measured against the text saved before it ran.
-// Without a saved text the lines are unknown and the whole file is checked.
+// Without a saved text only patch or transcript evidence can establish a change.
 function shellChange(file, snapshot) {
   const before = snapshot?.[fileKey(file)];
   if (before === undefined) return { file, lines: null, created: false };
   const after = readOptionalFile(file);
   if (before === after || before === null && !after && !fs.existsSync(file)) return null;
-  const { plus, minus } = lineChanges(before ?? "", after);
   const result = before === null ? [] : findResultChanges(before, after);
-  return { file, lines: plus === null ? null : plus + minus, created: before === null, plus, minus, result };
+  return { file, created: before === null, beforeText: before, result };
 }
 
 // A tool input as text, with escaped newlines restored so patch lines can be read.
@@ -223,6 +287,7 @@ function inputText(input) {
 }
 
 function shellCommand(input) {
+  if (typeof input?.code === "string" || typeof input?.input === "string") input = input.code ?? input.input;
   const command = input?.command ?? input?.cmd;
   if (typeof command === "string") return command;
   const text = typeof input === "string" ? input : JSON.stringify(input ?? "");
@@ -244,15 +309,40 @@ function readOptionalFile(file) {
   }
 }
 
+// Read from the tail so an ordinary Stop never loads earlier turns in full.
+function* recentLines(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, "r");
+    let end = fs.fstatSync(fd).size;
+    const fragments = [];
+    while (end > 0) {
+      const size = Math.min(end, 32768);
+      end -= size;
+      const chunk = Buffer.alloc(size);
+      if (fs.readSync(fd, chunk, 0, size, end) !== size) return;
+      let right = size;
+      for (let i = chunk.lastIndexOf(10); i >= 0; i = i ? chunk.lastIndexOf(10, i - 1) : -1) {
+        fragments.push(chunk.subarray(i + 1, right));
+        yield Buffer.concat(fragments.reverse()).toString("utf8");
+        fragments.length = 0;
+        right = i;
+      }
+      fragments.push(chunk.subarray(0, right));
+    }
+    yield Buffer.concat(fragments.reverse()).toString("utf8");
+  } catch (error) {
+    if (!["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(error.code)) throw error;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
 function transcriptChanges(event) {
   if (typeof event.transcript_path !== "string") return [];
-  const transcript = readOptionalFile(event.transcript_path);
   const changes = [];
   // Code mode can record a completed FileChange even when no patch hook was emitted.
-  for (let end = transcript.length; end > 0;) {
-    const start = transcript.lastIndexOf("\n", end - 1);
-    const line = transcript.slice(start + 1, end);
-    end = start;
+  for (const line of recentLines(event.transcript_path)) {
     if (!line.includes('"task_started"') && !line.includes('"FileChange"')) continue;
 
     let entry;
@@ -267,11 +357,26 @@ function transcriptChanges(event) {
     if (type === "task_started") return turn_id === event.turn_id ? changes.reverse() : [];
     if (type === "item_completed" && item?.type === "FileChange" && item.status === "completed") {
       for (const [file, change] of Object.entries(item.changes ?? {})) {
-        if (/\.do$/i.test(file)) changes.push({ file, patch: change?.unified_diff ?? change?.unifiedDiff ?? change?.diff });
+        if (/\.do$/i.test(file)) changes.push({ file, created: change?.type === "add",
+          patch: change?.unified_diff ?? change?.unifiedDiff ?? change?.diff });
       }
     }
   }
   return [];
+}
+
+function transcriptEvidence(event, cwd) {
+  const current = new Map();
+  return transcriptChanges(event).reverse().map(change => {
+    const file = path.resolve(cwd, change.file);
+    if (!isMaintainedDo(file, cwd)) return null;
+    const key = fileKey(file);
+    const text = current.get(key);
+    const evidence = typeof change.patch === "string" && !change.created && text !== null
+      ? patchEvidence(change.patch, file, cwd, true, text) : { result: [] };
+    current.set(key, evidence.beforeText ?? null);
+    return { file, lines: null, created: change.created, ...evidence };
+  }).filter(Boolean).reverse();
 }
 
 function shellSnapshots(file) {
@@ -280,35 +385,6 @@ function shellSnapshots(file) {
   } catch {
     return {};
   }
-}
-
-// The current turn's start time and the tool-call inputs that name a .do file.
-function turnToolCalls(event) {
-  if (typeof event.transcript_path !== "string") return null;
-  const inputs = [];
-  for (const line of readOptionalFile(event.transcript_path).split("\n").reverse()) {
-    if (!line.includes('"task_started"') && !line.includes("_call")) continue;
-    let entry;
-    try {
-      entry = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    const payload = entry?.payload ?? {};
-    if (payload.type === "task_started") {
-      return payload.turn_id === event.turn_id ? { startedAt: payload.started_at, inputs } : null;
-    }
-    const input = String(payload.input ?? payload.arguments ?? "");
-    if (entry.type === "response_item" && /_call$/.test(payload.type) && /\.do\b/i.test(input)) inputs.push(input);
-  }
-  return null;
-}
-
-// Shell and Code Mode commands leave no FileChange record, so a turn whose tool calls name a .do file
-// is checked by modification time against the turn's start.
-function turnShellEdits(calls, cwd) {
-  if (!calls || !calls.inputs.length || !calls.startedAt) return [];
-  return calls.inputs.flatMap((input) => doFilesModifiedSince(calls.startedAt * 1000 - 2000, cwd, shellCommand(input)));
 }
 
 function successfulPatchFiles(response) {
@@ -325,8 +401,11 @@ function isMaintainedDo(file, cwd) {
   const relative = path.relative(cwd, file);
   const outsideProject = relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
   const dirs = path.dirname(outsideProject ? file : relative).toLowerCase().split(/[\\/]/);
-  // Some research projects keep their maintained analysis under work/.
-  return /\.do$/i.test(file) && !dirs.some((dir) => ["tmp", "temp", "cache", ".cache", "build", "scratch"].includes(dir));
+  if (dirs.some(dir => /^\..*-(?:check|verify)(?:-|$)/.test(dir))) return false;
+  // Research code often lives under work/ or input/. A test's input beside
+  // its task specification is a specimen and may deliberately contain errors.
+  if (!/\.do$/i.test(file) || dirs.some(dir => ["tmp", "temp", "cache", ".cache", "build", "scratch", "fixtures", "__fixtures__"].includes(dir))) return false;
+  return dirs.at(-1) !== "input" || !fs.existsSync(path.resolve(path.dirname(file), "..", "task.json"));
 }
 
 function handleCodex(event) {
@@ -341,66 +420,68 @@ function handleCodex(event) {
 
   // Keep each .do file's text from before the first shell command of the turn that could change it.
   if (event.hook_event_name === "PreToolUse") {
-    const command = shellCommand(event.tool_input);
+    let command = shellCommand(event.tool_input);
+    // A patch body can mention other scripts, including in documentation.
+    if (event.tool_name === "apply_patch" || command.includes("*** Begin Patch")) {
+      const patch = event.tool_input?.patch ?? command;
+      command = patch.replace(/\*\*\* Begin Patch[\s\S]*?\*\*\* End Patch/g, block =>
+        [...block.matchAll(/^\*\*\* (?:Update File|Add File|Delete File|Move to): (.+\.do)[ \t]*$/gim)]
+          .map(match => '"' + match[1] + '"').join("\n"));
+    }
     if (!/\.do\b/i.test(command)) return {};
-    const toolCwd = event.tool_cwd || cwd;
-    const beforeCall = snapshotDoFiles(toolCwd, command);
-    if (!Object.keys(beforeCall).length) return {};
+    const beforeCall = snapshotDoFiles(event.tool_cwd || cwd, command);
+    if (!Object.keys(beforeCall).length && !fs.existsSync(snapshotFile)) return {};
     const saved = shellSnapshots(snapshotFile);
     const beforeTurn = { ...beforeCall, ...(saved.beforeTurn ?? saved) };
+    // A read after a patch can be the first shell call mentioning the file.
+    // Its text is already the proposal. Keep the earlier edit evidence.
+    for (const change of rememberedChanges(turnFile).reverse()) {
+      const key = fileKey(change.file);
+      if (!Object.hasOwn(beforeCall, key) || Object.hasOwn(saved.beforeTurn ?? saved, key)) continue;
+      if (change.created) beforeTurn[key] = null;
+      else if (change.beforeText !== undefined) beforeTurn[key] = change.beforeText;
+      else delete beforeTurn[key];
+    }
     const callFiles = Object.keys(beforeCall);
     const callOverrides = Object.fromEntries(callFiles.filter((file) => beforeCall[file] !== beforeTurn[file]).map((file) => [file, beforeCall[file]]));
     fs.mkdirSync(stateDir, { recursive: true });
-    fs.writeFileSync(snapshotFile, JSON.stringify({ command, toolCwd, callFiles, callOverrides, beforeTurn }), "utf8");
+    fs.writeFileSync(snapshotFile, JSON.stringify({ callFiles, callOverrides, beforeTurn }), "utf8");
     return {};
   }
 
   if (event.hook_event_name === "PostToolUse") {
-    const firstPatch = !readOptionalFile(turnFile);
     const hasPatch = /\bapply_patch\b/.test(JSON.stringify(event.tool_input ?? ""));
     const toolCwd = event.tool_cwd || cwd;
     let changes = [];
     if (event.tool_name === "apply_patch" || (hasPatch && ["Bash", "exec_command"].includes(event.tool_name))) {
       const files = successfulPatchFiles(event.tool_response);
-      // One patch can touch several files; its total is kept on the first so the sum stays right.
       const input = event.tool_input?.command ?? event.tool_input?.patch ?? event.tool_input;
       const patch = typeof input === "string" && input.includes("\n") ? input : inputText(input);
-      const total = patchLineCount(patch);
-      const sections = [...patchFileCounts(patch)].map(([file, count]) => ({ file: path.resolve(event.tool_cwd || cwd, file), ...count }));
-      changes = files.map((change, index) => {
-        const file = path.resolve(event.tool_cwd || cwd, change.file);
-        // A deleted file's removed lines are not in the patch, so its count stays unknown.
-        const count = sections.find((section) => section.file === file && !section.deleted);
-        return { file, lines: index === 0 ? total : (total === null ? null : 0), created: change.created,
-          plus: count ? count.plus : null, minus: count ? count.minus : null,
-          result: change.created || !isMaintainedDo(file, cwd) ? [] : patchResultChanges(patch, file, toolCwd) };
+      changes = files.map(change => {
+        const file = path.resolve(toolCwd, change.file);
+        const evidence = change.created || !isMaintainedDo(file, cwd) ? {} : patchEvidence(patch, file, toolCwd);
+        return { file, created: change.created, ...evidence };
       });
     } else if (event.tool_name === "exec" && hasPatch) {
       // Stop recovers Code Mode edits even when this callback cannot see their transcript yet.
-      const previous = firstPatch ? [] : rememberedChanges(turnFile);
-      changes = transcriptChanges(event).map(({ file, patch }) => {
-        const resolved = path.resolve(cwd, file);
-        return { file: resolved, lines: null, created: false,
-          result: typeof patch === "string" && isMaintainedDo(resolved, cwd) ? patchResultChanges(patch, resolved, cwd, true) : [] };
-      }).filter((change) => firstPatch || (change.result.length && !previous.some(({ file, result }) =>
-        fileKey(file) === fileKey(change.file) && JSON.stringify(result) === JSON.stringify(change.result))));
+      const previous = rememberedChanges(turnFile);
+      changes = transcriptEvidence(event, cwd).filter(change => !previous.some(old =>
+        fileKey(old.file) === fileKey(change.file) && old.created === change.created &&
+        old.beforeText === change.beforeText && JSON.stringify(old.result ?? []) === JSON.stringify(change.result)));
     } else if (["Bash", "PowerShell", "exec_command", "exec"].includes(event.tool_name)
         && /\.do\b/i.test(inputText(event.tool_input))) {
       const snapshots = shellSnapshots(snapshotFile);
-      if (snapshots.command !== shellCommand(event.tool_input) || snapshots.toolCwd !== toolCwd) return {};
-      // The existing Stop comparison still uses the first snapshot of the turn for line counts.
       const callFiles = snapshots.callFiles ?? [];
       const beforeCall = { ...snapshots.beforeTurn, ...snapshots.callOverrides };
       const shell = callFiles.filter((file) => isMaintainedDo(file, cwd))
         .map((file) => shellChange(file, beforeCall)).filter(Boolean);
-      fs.writeFileSync(snapshotFile, JSON.stringify({ beforeTurn: snapshots.beforeTurn }), "utf8");
-      return postReview(shell, cwd, false);
+      return postReview(shell, cwd);
     }
     changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
     if (changes.length === 0) return {};
 
     rememberChanges(turnFile, changes);
-    return postReview(changes, cwd, firstPatch);
+    return postReview(changes, cwd);
   }
 
   if (event.hook_event_name !== "Stop") return {};
@@ -409,125 +490,60 @@ function handleCodex(event) {
   const snapshots = shellSnapshots(snapshotFile);
   const snapshot = snapshots.beforeTurn ?? snapshots;
   fs.rmSync(snapshotFile, { force: true });
-  const draft = event.last_assistant_message;
-  if (event.stop_hook_active || typeof draft !== "string") return {};
-  const calls = turnToolCalls(event);
-  const recorded = [...remembered, ...transcriptChanges(event).map(({ file, patch }) => ({
-    file, lines: null, created: false,
-    result: typeof patch === "string" ? patchResultChanges(patch, path.resolve(cwd, file), cwd, true) : [],
-  }))]
-    .map((change) => ({ ...change, file: path.resolve(cwd, change.file) }));
-  const recordedFiles = new Set(recorded.map((change) => fileKey(change.file)));
-  // A shell edit is measured against the text saved before the turn's first shell command;
-  // without one its file is checked as a whole.
-  const namedShellFiles = turnShellEdits(calls, cwd);
-  const shellFiles = new Map([...Object.keys(snapshot), ...namedShellFiles].map((file) => [fileKey(file), file]));
-  const shellEdits = [...shellFiles.values()].filter((file) => isMaintainedDo(file, cwd))
-    .map((file) => shellChange(file, snapshot)).filter(Boolean);
-  // Keep the existing patch-based line counts while reporting shell changes to the same file.
-  const shellResults = shellEdits.filter(({ file }) => recordedFiles.has(fileKey(file)));
-  const shellOnly = shellEdits.filter(({ file }) => !recordedFiles.has(fileKey(file)));
-  const changes = [...recorded, ...shellOnly].filter((change) => isMaintainedDo(change.file, cwd));
-  if (changes.length === 0) return {};
-  return stopReviewWithResultChanges(draft, changes, cwd, shellResults);
+  if (event.stop_hook_active) return {};
+  const changes = [...remembered, ...transcriptEvidence(event, cwd)];
+  // Include shell-only files. stopReview compares each final file with its turn baseline.
+  for (const file of Object.keys(snapshot)) changes.push({ file });
+  return stopReview(changes, cwd, snapshot);
 }
 
-// A per-file total that stays null once any edit of the file could not be counted.
-function sumKnown(previous, change, key) {
-  if ((previous && previous[key] === null) || typeof change[key] !== "number") return null;
-  return (previous?.[key] ?? 0) + change[key];
-}
-
-// The reply's "file.do: +A -R (net N)" line for a file, with N read as a number.
-function statedNet(lines, name) {
-  for (const line of lines) {
-    const match = line.includes(name) && line.match(/\bnet\s*([+\-−]?)\s*(\d+)/i);
-    if (match) return (match[1] === "-" || match[1] === "−" ? -1 : 1) * Number(match[2]);
-  }
-  return null;
-}
-
-function stopReview(draft, changes) {
-  const lines = draft.split(/\r?\n/);
-  if (lines.some(confirmedReview)) return {};
-  const reasons = [];
-  const byFile = new Map();
+// Only report remaining result risks. Use the full turn when possible, so a
+// draft that was reverted or reported by two tools cannot raise a stale alarm.
+function stopReview(changes, cwd, snapshot = {}) {
+  const files = new Map();
   for (const change of changes) {
-    const previous = byFile.get(change.file);
-    byFile.set(change.file, {
-      lines: previous && (previous.lines === null || change.lines === null) ? null : (previous?.lines ?? 0) + (change.lines ?? 0),
-      known: (previous ? previous.known : true) && change.lines !== null && change.lines !== undefined,
-      created: previous ? previous.created : Boolean(change.created),
-      plus: sumKnown(previous, change, "plus"),
-      minus: sumKnown(previous, change, "minus"),
-    });
+    const file = path.resolve(cwd, change.file);
+    if (!isMaintainedDo(file, cwd)) continue;
+    const key = fileKey(file);
+    // An overwrite without a source cannot supply the baseline for a later edit.
+    if (!Object.hasOwn(snapshot, key) && !change.created && change.beforeText === undefined && !change.result?.length) continue;
+    if (!files.has(key)) files.set(key, { ...change, file, result: [] });
+    files.get(key).result.push(...(change.result ?? []));
   }
-  const files = [...byFile.keys()].map((file) => `- ${file}`).join("\n");
-  reasons.push(`Before ending, perform the missing duplicate-implementation review of these changed .do files:\n${files}\n\n${reviewRule}`);
-  // Large edits omit diffs by rule; the reply says so on a line such as "diff omitted:".
-  // Omission counts only when the changed lines reach the threshold or could not be counted.
-  const counts = [...byFile.values()];
-  const countable = counts.every((entry) => entry.known);
-  const changedLines = counts.reduce((sum, entry) => sum + (entry.lines ?? 0), 0);
-  const diffOmitted = lines.some(diffOmissionLine);
-  const omissionAllowed = !countable || changedLines >= largeEditLines;
-  if (!process.argv.includes("--review-only")) {
-    const needDiff = [...byFile].filter(([, entry]) => !entry.created).map(([file]) => file);
-    const fileNames = needDiff.map((file) => path.basename(file));
-    const diffBlocks = [...draft.matchAll(/^[ \t]*(?:`{3,}|~{3,})diff[ \t]*\r?$/gim)];
-    const labeled = fileNames.every((name) => draft.includes(name) || draft.includes(encodeURIComponent(name)));
-    if (diffOmitted && !omissionAllowed) {
-      reasons.push(`The reply omits diffs, but only ${changedLines} .do lines changed (below ${largeEditLines}). ` + reportRule);
-    } else if (!diffOmitted && needDiff.length && (!labeled || diffBlocks.length < needDiff.length)) {
-      reasons.push("Before ending, review the final reply for missing .do file diffs. " + reportRule);
-    }
-    // Each changed file gets a "file.do: +A -R (net N)" line; counts known from this turn's edits must match.
-    const netProblems = needDiff.flatMap((file) => {
-      const name = path.basename(file);
-      const { plus, minus } = byFile.get(file);
-      const known = plus !== null && minus !== null;
-      const stated = statedNet(lines, name);
-      if (stated !== null && (!known || stated === plus - minus)) return [];
-      const expected = known ? `${name}: +${plus} -${minus} (net ${plus - minus >= 0 ? "+" : ""}${plus - minus})`
-        : `${name}: count the + and - lines of its diff`;
-      return [stated === null ? `- ${expected}` : `- ${expected}, not net ${stated}`];
-    });
-    if (netProblems.length) {
-      reasons.push(`Under each .do diff, put the file's line count as "file.do: +added -removed (net N)":\n${netProblems.join("\n")}`);
+  const final = [];
+  for (const [key, change] of files) {
+    const { file, created, beforeText } = change;
+    const before = Object.hasOwn(snapshot, key) ? snapshot[key] : created ? null : beforeText;
+    if (before === null) continue;
+    else if (before === undefined) final.push(change);
+    else {
+      const after = readOptionalFile(file);
+      if (after !== before) final.push({ file, result: findResultChanges(before, after) });
     }
   }
-
-  // The reply written after this block is checked no further and becomes the final reply,
-  // so it must report the whole turn, not only the fixes made in response.
-  const diffs = process.argv.includes("--review-only") ? "" : ", each changed .do file's diff and line count";
-  reasons.push(`Then rewrite the whole final reply for the turn, since it replaces the earlier one: what changed${diffs} and the review line.`);
-  return { decision: "block", reason: reasons.join("\n\n") };
-}
-
-function stopReviewWithResultChanges(draft, changes, cwd, extraResults = []) {
-  const verdict = stopReview(draft, changes);
-  const systemMessage = resultMessage([...changes, ...extraResults], cwd);
-  return systemMessage ? { ...verdict, systemMessage } : verdict;
+  const systemMessage = resultMessage(final, cwd);
+  return systemMessage ? { systemMessage } : {};
 }
 
 // Some writers provide a selected fragment rather than the full original .do file.
-function editResultChanges(file, edits, original) {
+function editEvidence(file, edits, original) {
   const after = readOptionalFile(file);
-  if (typeof original === "string") return findResultChanges(original, after);
+  if (typeof original === "string") return { beforeText: original, result: findResultChanges(original, after) };
   let before = after;
   for (const { oldText, newText } of [...edits].reverse()) {
     const i = newText ? before.indexOf(newText) : -1;
     if (i < 0 || before.lastIndexOf(newText) !== i) {
-      return edits.flatMap(({ oldText, newText }) => findResultChanges(oldText, newText));
+      return { result: edits.flatMap(({ oldText, newText }) => findResultChanges(oldText, newText)) };
     }
     before = before.slice(0, i) + oldText + before.slice(i + newText.length);
   }
-  return findResultChanges(before, after);
+  return { beforeText: before, result: findResultChanges(before, after) };
 }
 
 const claudeEditTools = ["Edit", "Write", "MultiEdit"];
 const claudeShellTools = ["Bash", "PowerShell"];
-// Without an edit callback, use timestamps only for the command's explicit targets.
+
+// Shell commands report no changed paths, so compare .do modification times with the time the call started.
 function doFilesModifiedSince(since, cwd, command) {
   return namedDoFiles(cwd, command).filter((file) => {
     try {
@@ -540,15 +556,31 @@ function doFilesModifiedSince(since, cwd, command) {
 
 // Resolve literals and one-directory wildcard targets, including those in an explicit shell directory.
 function namedDoFiles(cwd, command) {
-  const text = String(command ?? "").trim();
-  if (/^(?:Get-Content|Get-Item|Get-ChildItem|cat|head|tail|rg|grep|ls)\b/i.test(text) &&
-      !/[|;&<>\r\n]/.test(text)) return [];
   const files = new Set();
-  const bases = [cwd, ...commandDirectories(cwd, text)];
-  for (const match of text.matchAll(/"([^"\r\n]+\.do)"|'([^'\r\n]+\.do)'|([^\s"'<>|;&=(){},]+\.do)(?![\w.])/gi)) {
-    const token = nativePath(match[1] ?? match[2] ?? match[3]);
-    for (const base of bases) {
-      const file = path.resolve(base, token);
+  const read = /^(?:Get-Content|Get-Item|Get-ChildItem|Select-String|Select-Object|Measure-Object|Format-Table|Out-String|cat|head|tail|rg|grep|ls|wc)(?:\s|$)/i;
+  // Keep quoted paths together. A directory switch affects only subsequent commands.
+  const parts = String(command ?? "").match(/(?:"[^"\r\n]*"|'[^'\r\n]*'|[^"';&\r\n])+/g) ?? [];
+  for (const part of parts) {
+    let text = part.trim();
+    const cd = text.match(/^(?:cd|Set-Location)\s+(?:(?:-LiteralPath|-Path|\/d)\s+)?("[^"]+"|'[^']+'|\S+)$/i);
+    if (cd) {
+      cwd = path.resolve(cwd, nativePath(unquote(cd[1])));
+      continue;
+    }
+    if (!/\.do\b/i.test(text)) continue;
+    const syntax = text.replace(/"[^"]*"|'[^']*'/g, m => " ".repeat(m.length));
+    // A content reader sends text downstream, not a file to edit.
+    if (/^(?:Get-Content|cat|head|tail|grep|wc)\s/i.test(syntax)) {
+      const output = syntax.search(/[|>]/);
+      if (output < 0 && !/[({]/.test(syntax)) continue;
+      if (output >= 0) text = text.slice(output + 1).trim();
+    }
+    if (!/[<>{}()]/.test(syntax) && syntax.split("|").every(stage => read.test(stage.trim()))) continue;
+    const listing = text.match(/^Get-ChildItem\s+(?:(?:-LiteralPath|-Path)\s+)?("[^"]+"|'[^']+'|[^\s|]+)\s+-Filter\s+/i);
+    for (const match of text.matchAll(/"([^"\r\n]+\.do)"|'([^'\r\n]+\.do)'|([^\s"'<>|;&=(){},]+\.do)(?![\w.])/gi)) {
+      const token = nativePath(match[1] ?? match[2] ?? match[3]);
+      const base = listing && match.index === listing[0].length ? nativePath(unquote(listing[1])) : ".";
+      const file = path.resolve(cwd, base, token);
       if (!/[*?]/.test(file)) {
         files.add(file);
         continue;
@@ -573,56 +605,8 @@ function nativePath(token) {
   return drive ? `${drive[1].toUpperCase()}:/${drive[2] ?? ""}` : token;
 }
 
-// Resolve relative targets after a shell command names another directory.
-function commandDirectories(cwd, command) {
-  const dirs = new Set();
-  for (const match of String(command ?? "").matchAll(/"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'|;&<>()]+)/g)) {
-    let token = match[1] ?? match[2] ?? match[3];
-    if (/[*?]/.test(token)) token = path.dirname(token);
-    if (!token || token === "." || /^-/.test(token)) continue;
-    const full = path.resolve(cwd, nativePath(token));
-    try {
-      if (fs.statSync(full).isDirectory()) dirs.add(full);
-    } catch {}
-  }
-  return [...dirs];
-}
-
-// The final reply is the trailing assistant text after the last tool call or user message.
-function lastAssistantText(event) {
-  if (typeof event.last_assistant_message === "string" && event.last_assistant_message.trim()) return event.last_assistant_message;
-  const lines = readOptionalFile(event.transcript_path).split(/\r?\n/);
-  const texts = [];
-  for (let index = lines.length - 1; index >= 0; index -= 1) {
-    if (!lines[index].trim()) continue;
-    let entry;
-    try {
-      entry = JSON.parse(lines[index]);
-    } catch {
-      continue;
-    }
-    const content = Array.isArray(entry.message?.content) ? entry.message.content : [];
-    if (entry.type === "user") {
-      // A reply sent through a tool (for example a chat or post tool) ends with that tool's result.
-      if (!texts.length && content.length && content.every((part) => part?.type === "tool_result")) continue;
-      break;
-    }
-    if (entry.type !== "assistant") continue;
-    const toolUses = content.filter((part) => part?.type === "tool_use");
-    if (toolUses.length) {
-      if (!texts.length) texts.unshift(...toolUses.flatMap((part) => stringsIn(part.input)));
-      break;
-    }
-    texts.unshift(content.filter((part) => part?.type === "text").map((part) => part.text).join("\n"));
-  }
-  return texts.length ? texts.join("\n") : null;
-}
-
-function stringsIn(value) {
-  if (typeof value === "string") return [value];
-  if (Array.isArray(value)) return value.flatMap(stringsIn);
-  if (value && typeof value === "object") return Object.values(value).flatMap(stringsIn);
-  return [];
+function unquote(token) {
+  return token.replace(/^(["'])(.*)\1$/, "$2");
 }
 
 // Claude Code has no turn id: changes are remembered per session until the next Stop.
@@ -634,12 +618,11 @@ function handleClaude(event) {
   const cwd = event.cwd || process.cwd();
 
   if (event.hook_event_name === "PreToolUse") {
+    // Scanning the folder costs time on every shell call, so only commands that name a .do file are timed.
     if (!claudeShellTools.includes(event.tool_name) || !/\.do\b/i.test(String(event.tool_input?.command ?? ""))) return {};
-    const command = event.tool_input.command;
-    const files = snapshotDoFiles(cwd, command);
-    if (!Object.keys(files).length && !/[*?][^\r\n]*\.do\b/i.test(command)) return {};
     fs.mkdirSync(stateDir, { recursive: true });
-    fs.writeFileSync(startFile, JSON.stringify({ since: Date.now(), files }), "utf8");
+    const command = event.tool_input.command;
+    fs.writeFileSync(startFile, JSON.stringify({ since: Date.now(), files: snapshotDoFiles(cwd, command) }), "utf8");
     return {};
   }
 
@@ -651,9 +634,9 @@ function handleClaude(event) {
       const pairs = (Array.isArray(edits) ? edits : [])
         .filter((edit) => typeof edit?.old_string === "string" && typeof edit?.new_string === "string")
         .map((edit) => ({ oldText: edit.old_string, newText: edit.new_string }));
-      changes = [{ file, ...claudeEditSize(event) }];
+      changes = [{ file, created: event.tool_name === "Write" && event.tool_response?.type === "create" }];
       if (!changes[0].created && isMaintainedDo(file, cwd)) {
-        changes[0].result = editResultChanges(file, pairs, event.tool_response?.originalFile);
+        Object.assign(changes[0], editEvidence(file, pairs, event.tool_response?.originalFile));
       }
     } else if (claudeShellTools.includes(event.tool_name)) {
       let start = {};
@@ -668,118 +651,34 @@ function handleClaude(event) {
     changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
     if (changes.length === 0) return {};
 
-    const firstPatch = !readOptionalFile(turnFile);
     rememberChanges(turnFile, changes);
-    return postReview(changes, cwd, firstPatch);
+    return postReview(changes, cwd);
   }
 
   if (event.hook_event_name !== "Stop") return {};
   const remembered = rememberedChanges(turnFile);
   if (remembered.length) fs.rmSync(turnFile, { force: true });
   if (event.stop_hook_active || remembered.length === 0) return {};
-  const draft = lastAssistantText(event);
-  if (typeof draft !== "string") return {};
-  return stopReviewWithResultChanges(draft, remembered, cwd);
-}
-
-// Changed lines from the Edit/Write input; Write of a new file is a creation and needs no diff.
-function claudeEditSize(event) {
-  const input = event.tool_input ?? {};
-  const lineCount = (text) => (typeof text === "string" && text.length ? text.split(/\r?\n/).length : 0);
-  if (event.tool_name === "Write") {
-    const created = event.tool_response?.type === "create";
-    return { lines: created ? lineCount(input.content) : null, created,
-      plus: created ? lineCount(input.content) : null, minus: created ? 0 : null };
-  }
-  const edits = event.tool_name === "MultiEdit" ? input.edits : [input];
-  if (!Array.isArray(edits) || !edits.every((edit) => typeof edit?.old_string === "string" && typeof edit?.new_string === "string")) {
-    return { lines: null, created: false, plus: null, minus: null };
-  }
-  const counts = edits.map((edit) => lineChanges(edit.old_string, edit.new_string));
-  const total = (key) => (counts.some((count) => count[key] === null) ? null : counts.reduce((sum, count) => sum + count[key], 0));
-  return { lines: edits.reduce((sum, edit) => sum + lineCount(edit.old_string) + lineCount(edit.new_string), 0), created: false,
-    plus: total("plus"), minus: total("minus") };
+  return stopReview(remembered, cwd);
 }
 
 const antigravityEditTools = ["edit_file", "write_file", "mcp_agy-fast_fast_apply_edits"];
-const antigravityShellTools = ["run_command", "mcp_agy-fast_fast_run_checks"];
-
-function antigravityShellCommands(name, args, cwd) {
-  if (name === "run_command") {
-    const commandCwd = typeof args?.Cwd === "string" ? path.resolve(cwd, args.Cwd) : cwd;
-    return [{ command: String(args?.CommandLine ?? ""), cwd: commandCwd }];
-  }
-  if (name === "mcp_agy-fast_fast_run_checks") {
-    const baseCwd = typeof args?.cwd === "string" ? path.resolve(cwd, args.cwd) : cwd;
-    return (Array.isArray(args?.commands) ? args.commands : []).map((item) => ({
-      command: String(item?.command ?? ""),
-      cwd: typeof item?.cwd === "string" ? path.resolve(baseCwd, item.cwd) : baseCwd,
-    }));
-  }
-  return [];
-}
-
-function antigravityShellChanges(event, toolName, args, cwd) {
-  const commands = antigravityShellCommands(toolName, args, cwd).filter(({ command }) => /\.do\b/i.test(command));
-  if (commands.length === 0 || !Number.isInteger(event.stepIdx) || typeof event.transcriptPath !== "string") return [];
-
-  // The planner recorded this call before it ran. Use that timestamp as the lower bound
-  // for file changes because this host's PreToolUse can affect tool permissions.
-  const lines = readOptionalFile(event.transcriptPath).split(/\r?\n/);
-  for (let index = lines.length - 1; index >= 0; index -= 1) {
-    let entry;
-    try {
-      entry = JSON.parse(lines[index]);
-    } catch {
-      continue;
-    }
-    if (!Number.isInteger(entry?.step_index) || entry.step_index > event.stepIdx) continue;
-    if (entry.type === "USER_INPUT") break;
-    if (entry.type !== "PLANNER_RESPONSE") continue;
-    const since = Date.parse(entry.created_at);
-    if (!Number.isFinite(since) || !Array.isArray(entry.tool_calls) ||
-        !entry.tool_calls.some((call) => call?.name === toolName)) break;
-
-    const files = new Map();
-    for (const item of commands) {
-      for (const file of doFilesModifiedSince(since, item.cwd, item.command)) files.set(fileKey(file), file);
-    }
-    return [...files.values()].map((file) => shellChange(file));
-  }
-  return [];
-}
 
 function antigravityEditChanges(name, args, cwd) {
-  const lineCount = (text) => (typeof text === "string" && text.length ? text.split(/\r?\n/).length : 0);
   if (name === "edit_file") {
     if (typeof args?.Path !== "string") return [];
     const file = path.resolve(cwd, args.Path);
     if (typeof args.Target === "string" && typeof args.Replacement === "string") {
-      const counts = lineChanges(args.Target, args.Replacement);
-      return [{
-        file,
-        lines: lineCount(args.Target) + lineCount(args.Replacement),
-        created: false,
-        plus: counts.plus,
-        minus: counts.minus,
-        result: isMaintainedDo(file, cwd) ? editResultChanges(file, [{ oldText: args.Target, newText: args.Replacement }]) : [],
-      }];
+      return [{ file, created: false,
+        ...(isMaintainedDo(file, cwd) ? editEvidence(file, [{ oldText: args.Target, newText: args.Replacement }]) : {}) }];
     }
-    return [{ file, lines: null, created: false, plus: null, minus: null }];
+    return [{ file, created: false }];
   }
   if (name === "write_file") {
     if (typeof args?.Path !== "string") return [];
     const file = path.resolve(cwd, args.Path);
     const created = !args.Overwrite && !args.Append;
-    const content = typeof args.Content === "string" ? args.Content : null;
-    const count = content === null ? null : lineCount(content);
-    return [{
-      file,
-      lines: created ? count : null,
-      created,
-      plus: created ? count : null,
-      minus: created ? 0 : null,
-    }];
+    return [{ file, created }];
   }
   if (name === "mcp_agy-fast_fast_apply_edits") {
     if (args?.dryRun === true) return [];
@@ -791,64 +690,24 @@ function antigravityEditChanges(name, args, cwd) {
       if (Array.isArray(edit.hunks)) {
         const valid = edit.hunks.length > 0 && edit.hunks.every((h) => typeof h?.target === "string" && typeof h?.replacement === "string");
         if (!valid) {
-          changes.push({ file, lines: null, created: false, plus: null, minus: null });
+          changes.push({ file, created: false });
           continue;
         }
-        const counts = edit.hunks.map((h) => lineChanges(h.target, h.replacement));
-        const total = (key) => (counts.some((c) => c[key] === null) ? null : counts.reduce((sum, c) => sum + c[key], 0));
         changes.push({
           file,
-          lines: edit.hunks.reduce((sum, h) => sum + lineCount(h.target) + lineCount(h.replacement), 0),
           created: false,
-          plus: total("plus"),
-          minus: total("minus"),
-          result: isMaintainedDo(file, cwd) ? editResultChanges(file, edit.hunks.map((h) => ({
+          ...(isMaintainedDo(file, cwd) ? editEvidence(file, edit.hunks.map((h) => ({
             oldText: h.target, newText: h.replacement,
-          }))) : [],
+          }))) : { result: [] }),
         });
       } else if (typeof edit.create === "string") {
         const created = !edit.overwrite;
-        const count = lineCount(edit.create);
-        changes.push({
-          file,
-          lines: created ? count : null,
-          created,
-          plus: created ? count : null,
-          minus: created ? 0 : null,
-        });
+        changes.push({ file, created });
       }
     }
     return changes;
   }
   return [];
-}
-
-function lastAntigravityAssistantText(event) {
-  if (typeof event.last_assistant_message === "string" && event.last_assistant_message.trim()) {
-    return event.last_assistant_message;
-  }
-  if (typeof event.transcriptPath !== "string" || !event.transcriptPath) return null;
-  let transcriptFile = event.transcriptPath;
-  if (path.basename(transcriptFile) === "transcript.jsonl") {
-    const fullFile = path.join(path.dirname(transcriptFile), "transcript_full.jsonl");
-    if (fs.existsSync(fullFile)) transcriptFile = fullFile;
-  }
-  const lines = readOptionalFile(transcriptFile).split(/\r?\n/);
-  const texts = [];
-  for (let index = lines.length - 1; index >= 0; index -= 1) {
-    if (!lines[index].trim()) continue;
-    let entry;
-    try {
-      entry = JSON.parse(lines[index]);
-    } catch {
-      continue;
-    }
-    if (entry?.type === "USER_INPUT") break;
-    if (entry?.type !== "PLANNER_RESPONSE") continue;
-    if (Array.isArray(entry.tool_calls) && entry.tool_calls.length > 0) break;
-    if (typeof entry.content === "string" && entry.content.trim()) texts.unshift(entry.content);
-  }
-  return texts.length ? texts.join("\n") : null;
 }
 
 function handleAntigravity(event) {
@@ -862,17 +721,13 @@ function handleAntigravity(event) {
   const toolArgs = toolCall.args ?? {};
 
   if (hookName === "PostToolUse") {
-    if (event.error) return {};
-    let changes = [];
-    if (antigravityEditTools.includes(toolName)) {
-      changes = antigravityEditChanges(toolName, toolArgs, cwd);
-    } else if (antigravityShellTools.includes(toolName)) {
-      changes = antigravityShellChanges(event, toolName, toolArgs, cwd);
-    }
-    changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
+    if (event.error || !antigravityEditTools.includes(toolName)) return {};
+    const changes = antigravityEditChanges(toolName, toolArgs, cwd)
+      .filter(change => isMaintainedDo(change.file, cwd));
     if (changes.length === 0) return {};
     rememberChanges(turnFile, changes);
-    const systemMessage = resultMessage(changes, cwd);
+    const review = postReview(changes, cwd);
+    const systemMessage = review.hookSpecificOutput?.additionalContext;
     return systemMessage ? { systemMessage } : {};
   }
 
@@ -881,10 +736,7 @@ function handleAntigravity(event) {
   if (remembered.length) fs.rmSync(turnFile, { force: true });
   if (event.continuationActive || remembered.length === 0) return {};
   if (event.terminationReason && event.terminationReason !== "NO_TOOL_CALL") return {};
-  const draft = lastAntigravityAssistantText(event);
-  if (typeof draft !== "string") return {};
-  const verdict = stopReviewWithResultChanges(draft, remembered, cwd);
-  return verdict.decision === "block" ? { ...verdict, decision: "continue" } : verdict;
+  return stopReview(remembered, cwd);
 }
 
 // Antigravity events carry conversationId and hookEventName; Codex carries turn_id; Claude Code has session_id only.

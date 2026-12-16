@@ -9,6 +9,7 @@ const childProcess = require("node:child_process");
 const TIMEOUT_MS = 55000;
 const cache = new Map();
 const inFlight = new Map();
+const pending = new Map();
 let queue = Promise.resolve();
 
 function readHelpText(file) {
@@ -41,10 +42,6 @@ function discoverStataPath() {
       return false;
     }
   }) || null;
-}
-
-function stataPath(file) {
-  return path.resolve(file).replaceAll("\\", "/").replaceAll('"', '""');
 }
 
 function timeoutError() {
@@ -106,33 +103,49 @@ function runStataBatch(stata, doFile, cwd, marker, deadline) {
   });
 }
 
-async function locateInstalledHelp(stata, topic, workspace, deadline) {
-  const resultFile = path.join(workspace, "located.txt");
-  const doFile = path.join(workspace, "locate.do");
+// Use relative file names in the isolated workspace. A user's TEMP directory may
+// contain characters Stata would otherwise parse as part of a macro or option.
+async function runHelpStep(stata, workspace, deadline, step, commands) {
+  const doFile = path.join(workspace, step + ".do");
+  const status = step + ".status";
+  const done = step + ".done";
   fs.writeFileSync(doFile, [
     "version 18",
     "set more off",
-    `capture findfile ${topic}.sthlp`,
-    "local lookup_rc = _rc",
-    "if `lookup_rc' {",
-    `    capture findfile ${topic}.hlp`,
-    "    local lookup_rc = _rc",
-    "}",
-    "if !`lookup_rc' local help_path `\"`r(fn)'\"'",
-    `file open guard_help using "${stataPath(resultFile)}", write text replace`,
-    "if `lookup_rc' file write guard_help \"NOT_FOUND\"",
-    "else {",
-    "    file write guard_help \"FOUND\" _n",
-    "    file write guard_help `\"`help_path'\"'",
-    "}",
-    "file close guard_help",
+    'file open guard_status using "' + status + '", write text replace',
+    ...commands,
+    "file close guard_status",
+    // The Windows launcher can return before Stata finishes writing the status.
+    'file open guard_done using "' + done + '", write text replace',
+    "file close guard_done",
     "exit, clear",
   ].join("\n"), "utf8");
-  await runStataBatch(stata, doFile, workspace, resultFile, deadline);
-  const [status, ...sourceLines] = readHelpText(resultFile).split(/\r?\n/);
-  if (status.trim() === "NOT_FOUND") return null;
-  if (status.trim() !== "FOUND") throw new Error("Live Stata help lookup returned an incomplete result.");
-  return sourceLines.join("\n").trim();
+  await runStataBatch(stata, doFile, workspace, path.join(workspace, done), deadline);
+  const rows = new Map();
+  for (const line of readHelpText(path.join(workspace, status)).split(/\r?\n/)) {
+    const separator = line.indexOf("\t");
+    if (separator > 0) rows.set(line.slice(0, separator), line.slice(separator + 1).trim());
+  }
+  return rows;
+}
+
+function locateInstalledHelp(stata, topics, workspace, deadline) {
+  return runHelpStep(stata, workspace, deadline, "locate", [
+    "foreach topic in " + topics.join(" ") + " {",
+    // Retain Stata's installation-specific alias and ado-path precedence.
+    "    local help_file `topic'",
+    "    capture find_hlp_file `topic'",
+    "    if !_rc local help_file `r(result)'",
+    "    capture findfile `help_file'.sthlp",
+    "    local lookup_rc = _rc",
+    "    if `lookup_rc' {",
+    "        capture findfile `help_file'.hlp",
+    "        local lookup_rc = _rc",
+    "    }",
+    "    if `lookup_rc' file write guard_status \"`topic'\" _tab \"NOT_FOUND\" _n",
+    "    else file write guard_status \"`topic'\" _tab `\"`r(fn)'\"' _n",
+    "}",
+  ]);
 }
 
 function includeCandidates(sourceFile, name, alias, searchRoots) {
@@ -187,71 +200,97 @@ function expandHelpIncludes(sourceFile, searchRoots = [], stack = new Set()) {
   return { content: output.join("\n"), unresolved: [...new Set(unresolved)], sourceFiles: [...sourceFiles] };
 }
 
-async function renderInstalledHelp(stata, sourceFile, topic, workspace, deadline) {
-  const expandedFile = path.join(workspace, `${topic}.sthlp`);
-  const renderedFile = path.join(workspace, `${topic}.txt`);
-  const statusFile = path.join(workspace, "rendered.status");
-  const doFile = path.join(workspace, "render.do");
-  const officialAdo = path.join(path.dirname(stata), "ado");
-  const expanded = expandHelpIncludes(sourceFile, [
-    path.join(officialAdo, "updates"), path.join(officialAdo, "base"),
-  ]);
-  fs.writeFileSync(expandedFile, expanded.content, "utf8");
-  fs.writeFileSync(doFile, [
-    "version 18",
-    "set more off",
-    `capture noisily translate "${stataPath(expandedFile)}" "${stataPath(renderedFile)}", translator(smcl2txt) replace header(off) logo(off) cmdnumber(off) lmargin(0) linesize(255) pagelines(0)`,
-    "local translate_rc = _rc",
-    `file open guard_status using "${stataPath(statusFile)}", write text replace`,
-    "file write guard_status `\"`translate_rc'\"'",
-    "file close guard_status",
-    "exit, clear",
-  ].join("\n"), "utf8");
-  await runStataBatch(stata, doFile, workspace, statusFile, deadline);
-  const rc = readHelpText(statusFile).trim();
-  if (rc !== "0" || !fs.existsSync(renderedFile)) throw new Error(`Live Stata help rendering failed: translate rc=${rc}.`);
-  return { content: readHelpText(renderedFile).trim(), unresolved: expanded.unresolved, sourceFiles: expanded.sourceFiles };
+// smcl2txt drops underlining. On an isolated inequality sign it denotes equality.
+function smclForText(source) {
+  return source.replaceAll("{ul:<}", "<=").replaceAll("{ul:>}", ">=");
 }
 
 function unavailable(message) {
   return { status: "unavailable", help: null, limitations: [message] };
 }
 
-async function loadHelp(stata, topic, deadline) {
-  if (Date.now() >= deadline) return unavailable(timeoutError().message);
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "stata-guard-help-"));
-  try {
-    const sourceFile = await locateInstalledHelp(stata, topic, workspace, deadline);
-    if (!sourceFile || !fs.existsSync(sourceFile)) return unavailable(`help ${topic} was not found on the active Stata ado-path.`);
-    const rendered = await renderInstalledHelp(stata, sourceFile, topic, workspace, deadline);
-    const limitations = [
-      "This exact-topic fallback is a snapshot from the selected Stata installation, not a bundled registry entry. Refresh after changing the installation or ado-path.",
-      "No bundled PDF expansion or paper example catalog is attached for an out-of-dictionary topic.",
-      ...rendered.unresolved,
-    ];
-    const officialRoot = path.resolve(path.dirname(stata), "ado");
-    const relative = path.relative(officialRoot, sourceFile).replaceAll("\\", "/");
-    return {
-      status: rendered.unresolved.length ? "partial" : "available",
-      help: {
-        command: topic,
-        authority: /^(?:base|updates)\//i.test(relative)
-          ? "StataCorp official help from selected Stata installation"
-          : "installed package help from selected Stata ado-path",
-        source_kind: "live_installed_help",
-        source_version: "selected Stata installation snapshot",
-        source_path: sourceFile,
-        source_files: rendered.sourceFiles.map(([source_path, source_sha256]) => ({ source_path, source_sha256 })),
-        content_sha256: crypto.createHash("sha256").update(rendered.content, "utf8").digest("hex"),
-        retrieved_at: new Date().toISOString(),
-        help_topics: [topic],
-        limitations,
-        content: rendered.content,
-      },
+function helpResult(stata, topic, sourceFile, rendered) {
+  const limitations = [
+    "This exact-topic fallback is a snapshot from the selected Stata installation, not a bundled registry entry. Refresh after changing the installation or ado-path.",
+    "No bundled PDF expansion or paper example catalog is attached for an out-of-dictionary topic.",
+    ...rendered.unresolved,
+  ];
+  const officialRoot = path.resolve(path.dirname(stata), "ado");
+  const relative = path.relative(officialRoot, sourceFile).replaceAll("\\", "/");
+  return {
+    status: rendered.unresolved.length ? "partial" : "available",
+    help: {
+      command: topic,
+      authority: /^(?:base|updates)\//i.test(relative)
+        ? "StataCorp official help from selected Stata installation"
+        : "installed package help from selected Stata ado-path",
+      source_kind: "live_installed_help",
+      source_version: "selected Stata installation snapshot",
+      source_path: sourceFile,
+      source_files: rendered.sourceFiles.map(([source_path, source_sha256]) => ({ source_path, source_sha256 })),
+      content_sha256: crypto.createHash("sha256").update(rendered.content, "utf8").digest("hex"),
+      retrieved_at: new Date().toISOString(),
+      help_topics: [path.parse(sourceFile).name],
       limitations,
-    };
-  } catch (error) {
-    return unavailable(error.message);
+      content: rendered.content,
+    },
+    limitations,
+  };
+}
+
+async function loadHelp(stata, topics, deadline) {
+  if (Date.now() >= deadline) throw timeoutError();
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "stata-guard-help-"));
+  const results = new Map();
+  try {
+    const locations = await locateInstalledHelp(stata, topics, workspace, deadline);
+    const ado = path.join(path.dirname(stata), "ado");
+    const roots = [path.join(ado, "updates"), path.join(ado, "base")];
+    const sources = new Map();
+    for (const topic of topics) {
+      const source = locations.get(topic);
+      if (!source) {
+        results.set(topic, unavailable("Live Stata help lookup returned an incomplete result."));
+      } else if (source === "NOT_FOUND" || !fs.existsSync(source)) {
+        results.set(topic, unavailable(`help ${topic} was not found on the active Stata ado-path.`));
+      } else if (!sources.has(source)) {
+        // Aliases can resolve to one source. Stage it once under a safe numeric name.
+        try {
+          const id = String(sources.size + 1);
+          const expanded = expandHelpIncludes(source, roots);
+          fs.writeFileSync(path.join(workspace, id + ".sthlp"), smclForText(expanded.content), "utf8");
+          sources.set(source, { id, expanded });
+        } catch (error) {
+          results.set(topic, unavailable(error.message));
+        }
+      }
+    }
+    if (!sources.size) return results;
+    const status = await runHelpStep(stata, workspace, deadline, "render", [
+      `forvalues i = 1/${sources.size} {`,
+      "    capture noisily translate \"`i'.sthlp\" \"`i'.txt\", translator(smcl2txt) replace header(off) logo(off) cmdnumber(off) lmargin(0) linesize(255) pagelines(0)",
+      "    local translate_rc = _rc",
+      "    file write guard_status \"`i'\" _tab \"`translate_rc'\" _n",
+      "}",
+    ]);
+    for (const topic of topics) {
+      if (results.has(topic)) continue;
+      const source = locations.get(topic);
+      const { id, expanded } = sources.get(source);
+      const rc = status.get(id);
+      const file = path.join(workspace, id + ".txt");
+      if (rc !== "0" || !fs.existsSync(file)) {
+        results.set(topic, unavailable(`Live Stata help rendering failed: translate rc=${rc ?? "missing"}.`));
+        continue;
+      }
+      try {
+        const content = readHelpText(file).trim();
+        results.set(topic, helpResult(stata, topic, source, { ...expanded, content }));
+      } catch (error) {
+        results.set(topic, unavailable(error.message));
+      }
+    }
+    return results;
   } finally {
     try {
       fs.rmSync(workspace, { recursive: true, force: true });
@@ -259,6 +298,22 @@ async function loadHelp(stata, topic, deadline) {
       // Stata can briefly retain its own batch-log handle on Windows.
     }
   }
+}
+
+// Collect only requests made together. No batching delay for a single topic.
+// Jobs retain the original deadline and stay serialized through process close.
+function enqueueHelp(stata, topic, deadline) {
+  let batch = pending.get(stata);
+  if (!batch) {
+    const topics = [];
+    queueMicrotask(() => pending.delete(stata));
+    const job = queue.then(() => loadHelp(stata, topics, deadline));
+    queue = job.catch(() => {});
+    batch = { topics, job };
+    pending.set(stata, batch);
+  }
+  batch.topics.push(topic);
+  return batch.job.then((results) => results.get(topic));
 }
 
 async function lookupLiveStataHelp(command, { refresh = false } = {}) {
@@ -276,11 +331,10 @@ async function lookupLiveStataHelp(command, { refresh = false } = {}) {
   const expired = new Promise((resolve) => {
     timer = setTimeout(() => resolve(unavailable(timeoutError().message)), Math.max(0, deadline - Date.now()));
   });
-  const job = queue.then(() => loadHelp(stata, command, deadline)).catch((error) => unavailable(error.message)).then((result) => {
+  const job = enqueueHelp(stata, command, deadline).catch((error) => unavailable(error.message)).then((result) => {
     if (Date.now() < deadline && result.status === "available") cache.set(key, result);
     return result;
   });
-  queue = job.catch(() => {});
   const response = Promise.race([job, expired]).finally(() => clearTimeout(timer));
   inFlight.set(key, response);
   // Keep the key occupied until the actual process has closed, even if its
@@ -289,4 +343,4 @@ async function lookupLiveStataHelp(command, { refresh = false } = {}) {
   return response;
 }
 
-module.exports = { lookupLiveStataHelp, expandHelpIncludes, runStataBatch };
+module.exports = { lookupLiveStataHelp, expandHelpIncludes, smclForText, runStataBatch };

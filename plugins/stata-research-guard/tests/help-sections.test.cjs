@@ -64,6 +64,27 @@ test("invalid section errors expose current IDs over MCP so callers can retry wi
   assert.ok(help.content.length > 0);
 });
 
+test("merge selections keep match and update rules together and preserve earlier full-source requests", async () => {
+  const args = { request: "Check allowed and retained merge results", selected_commands: ["merge"] };
+  const getHelp = async (extra) => (await buildCommandEvidence({ ...args, ...extra })).command_evidence[0].command_help;
+  const text = fs.readFileSync(path.join(root, "command_help_guides/merge.txt"), "utf8");
+  assert.equal((await getHelp({})).content, text);
+  const catalog = await getHelp({ help_view: "catalog" });
+  assert.equal(catalog.source_content_sha256, hash(text));
+  assert.deepEqual(catalog.section_catalog.map((s) => s.id), ["syntax", "description", "options", "prior-syntax", "examples"]);
+  const selected = await getHelp({ help_sections: { merge: ["syntax", "options"] } });
+  assert.deepEqual(selected.selected_sections.map((s) => s.id), ["syntax", "description", "options"]);
+  assert.match(selected.content, /match_conflict/);
+  assert.match(selected.content, /assert\(results\)/);
+  assert.match(selected.content, /keep\(results\)/);
+  assert.ok(!selected.content.includes("Perform sequential merge"));
+  const full = await getHelp({ help_sections: { merge: ["whole-source"] } });
+  assert.equal(full.content, text);
+  assert.deepEqual(full.requested_sections, ["whole-source"]);
+  assert.equal(full.navigation_note, undefined);
+  await assert.rejects(getHelp({ help_sections: { merge: ["whole-source", "fake"] } }), /invalid exact help section/);
+});
+
 test("every bundled large help and manual has a current map preserving every source line", async () => {
   for (const [directory, mapFile, expanded] of [
     ["command_help_guides", "command_help_sections.json", false],

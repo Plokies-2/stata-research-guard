@@ -1,6 +1,6 @@
 # Reading Paper Workflows
 
-Use this reference when the user requests a paper comparison or when an example can inform a concrete implementation choice that the active project leaves open. A paper can help with a stage boundary, a reusable analysis dataset, or a handoff from stored results to exhibits even when command syntax is settled.
+Use this reference when the user requests a paper comparison or when an example can inform a concrete implementation choice that the active project leaves open. A paper can help with a stage boundary, a reusable analysis dataset, or a handoff from stored results to exhibits even when command syntax is settled. Read the source for the relevant decision. A clearer implementation may use a different order or combine steps the authors kept separate. Preserve the requested computation and any existing caller contract.
 
 ## Choose a useful source, not a canonical answer
 
