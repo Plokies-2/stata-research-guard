@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const childProcess = require("node:child_process");
@@ -11,10 +12,9 @@ const SERVER_PATH = path.join(ROOT, "mcp", "server.cjs");
 const {
   PHASE_INPUT_SCHEMAS,
   TOOL_DEFINITIONS,
-  buildCommandEvidence,
-  dispatch,
   lookupLiveStataHelp,
 } = require(SERVER_PATH);
+const { buildCommandEvidence, dispatch } = require("./fixtures/local-sources.cjs");
 
 test("command evidence delivers the complete rules linked by the writing skill", async () => {
   const dir = path.join(ROOT, "skills", "stata-replication-workflow");
@@ -24,7 +24,7 @@ test("command evidence delivers the complete rules linked by the writing skill",
   assert.ok(skill.includes("(" + commonPath + ")"));
   const rules = fs.readFileSync(path.join(dir, commonPath), "utf8");
   assert.equal(main_rules.content, rules);
-  assert.equal(main_rules.sha256, require("node:crypto").createHash("sha256").update(rules).digest("hex"));
+  assert.equal(main_rules.sha256, crypto.createHash("sha256").update(rules).digest("hex"));
   for (const file of ["INSTRUCTIONS.md", "skills/stata-peer-audit/SKILL.md",
       "skills/stata-replication-workflow/SKILL.md", "skills/stata-replication-workflow/references/after-editing.md"]) {
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), "utf8"), /--checks-only/, file);
@@ -107,7 +107,7 @@ const PAPER_BLOCKS = readJsonl("high_quality_paper_blocks.jsonl");
 const PAPER_EXECUTION_CONTEXTS = readJsonl("paper_execution_contexts.jsonl");
 const COMMAND_HELP_INDEX = readJson("command_help_guides.json");
 const EXPANDED_GUIDE_INDEX = readJson("expanded_command_guides.json");
-const COMMAND_SOURCE_CATALOG = readJson("command_source_catalog.json");
+const COMMAND_SOURCE_CATALOG = readJson("command_registry.json");
 
 test("each paper flow points into a selectable original block, in source order", () => {
   const flows = readJson("paper_flows.json");
@@ -139,7 +139,9 @@ test("ordinary help reveals one expandable source flow and callers can skip it o
   const args = { request: "Find a school-level randomization example", selected_commands: ["ritest", "count"], help_view: "catalog" };
   const result = await callTool(args);
   const [ritest, count] = result.command_evidence;
-  assert.deepEqual(ritest.paper_flow, {
+  const { credits, ...flow } = ritest.paper_flow;
+  assert.equal(credits[0].license, "CC-BY-4.0");
+  assert.deepEqual(flow, {
     block_id: "ritest_school_permutation_figure_a6", steps: "keep → ritest → graph export",
   });
   assert.equal("paper_example_catalog" in ritest, false);
@@ -328,101 +330,22 @@ test("Phase 1 returns common main rules and a compact neutral index of every reg
   }
 });
 
-test("Phase 2 returns official help for the six core data-inspection commands", async () => {
-  const commands = ["count", "describe", "ds", "levelsof", "list", "lookfor"];
-  const result = await buildCommandEvidence({
-    request: "Inspect data structure, variables, values, levels, and sample size",
-    selected_commands: commands,
-    help_view: "full",
-  });
-  assert.deepEqual(result.command_evidence.map((row) => row.command), commands);
-  assert.deepEqual(result.command_evidence.map((row) => row.help_status), commands.map(() => "available"));
-  for (const evidence of result.command_evidence) {
-    assert.equal(evidence.command_help.authority, "StataCorp official");
-    assert.equal(evidence.expanded_documentation.status, "available");
-  }
-  assert.match(result.command_evidence[0].command_help.content, /count observations/i);
-  assert.match(result.command_evidence[1].command_help.content, /describe data in memory/i);
-  assert.match(result.command_evidence[2].command_help.content, /r\(varlist\)/);
-  assert.match(result.command_evidence[3].command_help.content, /distinct levels/i);
-  assert.match(result.command_evidence[4].command_help.content, /displays the values of variables/i);
-  assert.match(result.command_evidence[5].command_help.content, /variable names and labels/i);
-});
-
-test("Phase 2 returns Stata-rendered xtreg help without a default paper catalog", async () => {
-  const result = await buildCommandEvidence({ request: "Use xtreg", selected_commands: ["xtreg"], help_view: "full" });
-  assert.deepEqual(Object.keys(result), [
-    "phase",
-    "main_rules",
-    "selected_commands",
-    "command_evidence",
-  ]);
-  assert.match(result.main_rules.sha256, /^[a-f0-9]{64}$/);
-  assert.deepEqual(result.selected_commands, ["xtreg"]);
-  assert.equal(result.command_evidence.length, 1);
-  const evidence = result.command_evidence[0];
-  assert.equal(evidence.command, "xtreg");
-  assert.equal(evidence.help_status, "available");
-  assert.equal(evidence.command_help.command, "xtreg");
-  assert.equal(evidence.command_help.source_version, "Stata 18 installation with explicitly marked StataNow features");
-  assert.match(evidence.command_help.content, /xtreg depvar/);
-  assert.match(evidence.command_help.content, /Syntax/);
-  assert.match(evidence.command_help.limitations.join(" "), /StataNow-only/);
-  assert.equal("full_manual_available" in evidence.command_help, false);
-  assert.equal("paper_example_count" in evidence.command_help, false);
-  assert.equal(evidence.expanded_documentation.status, "available");
-  assert.equal(evidence.expanded_documentation.source_version, "Stata 18 installation with explicitly marked StataNow features");
-  assert.match(evidence.expanded_documentation.limitations.join(" "), /StataNow-only/);
-  assert.equal(evidence.paper_example_catalog_omitted, true);
-  assert.equal(deepKeys(evidence).has("full_command_guide"), false);
-});
-
-test("Phase 2 resolves multiple selected commands independently in request order", async () => {
-  const result = await buildCommandEvidence({
-    request: "Use several commands",
-    selected_commands: ["duplicates", "cgmreg", "xtivreg", "jwdidstacked"],
-    help_view: "full",
-  });
-  assert.deepEqual(
-    result.command_evidence.map((row) => row.command),
-    ["duplicates", "cgmreg", "xtivreg", "jwdidstacked"],
-  );
-  assert.deepEqual(
-    result.command_evidence.map((row) => row.help_status),
-    ["available", "available", "available", "unavailable"],
-  );
-
-  const [duplicates, cgmreg, xtivreg, jwdidstacked] = result.command_evidence;
-  assert.equal(duplicates.command_help.command, "duplicates");
-  assert.match(cgmreg.command_help.content, /cluster\(varlist\)/);
-  assert.equal(cgmreg.expanded_documentation.status, "same_source_as_help");
-  assert.equal(xtivreg.command_help.command, "xtivreg");
-  assert.equal(jwdidstacked.command_help, null);
-  assert.equal(jwdidstacked.expanded_documentation.status, "unavailable");
-});
-
-test("every registered command has a help entry and an expanded-documentation entry", async () => {
-  assert.doesNotMatch(JSON.stringify(COMMAND_SOURCE_CATALOG), /full_command_guides/);
-  const statuses = new Set(["available", "unavailable"]);
-  const helpByCommand = new Map(COMMAND_HELP_INDEX.guides.map((row) => [row.command, row]));
-  const expandedByCommand = new Map(EXPANDED_GUIDE_INDEX.guides.map((row) => [row.command, row]));
+test("discovery has a local lookup plan for each command and only indexed manuals have PDF metadata", () => {
+  const topics = new Map(COMMAND_HELP_INDEX.guides.map(row => [row.command, row.help_topics]));
   for (const { command } of COMMAND_SOURCE_CATALOG.commands) {
-    assert.ok(helpByCommand.has(command), `${command} lacks help`);
-    assert.ok(expandedByCommand.has(command), `${command} lacks expanded documentation status`);
+    assert.ok(topics.get(command)?.length, command);
+    assert.ok(topics.get(command).every(t => /^[a-z_]\w*$/i.test(t)));
   }
-  for (const row of COMMAND_HELP_INDEX.guides) {
-    assert.ok(statuses.has(row.help_status), `${row.command}: ${row.help_status}`);
-    if (row.help_status === "available") {
-      assert.ok(row.help_topics.length > 0, row.command);
-      assert.ok(fs.existsSync(path.join(ROOT, "data", row.content_file)), row.content_file);
+  assert.equal(EXPANDED_GUIDE_INDEX.guides.length, 69);
+  for (const row of EXPANDED_GUIDE_INDEX.guides) {
+    assert.ok(topics.has(row.command));
+    assert.match(row.manual, /^[a-z]+\.pdf$/);
+    assert.match(row.source_sha256, /^[a-f0-9]{64}$/);
+    assert.ok(row.components.length > 0);
+    for (const { physical_pdf_pages: [first, last] } of row.components) {
+      assert.ok(first > 0 && first <= last);
     }
   }
-  const expandedStatuses = new Set(["available", "same_source_as_help", "supplemental", "unavailable"]);
-  assert.ok(EXPANDED_GUIDE_INDEX.guides.every((row) => expandedStatuses.has(row.expanded_documentation_status)));
-
-  const collectStyle = helpByCommand.get("collect_style");
-  assert.match(collectStyle.limitations.join(" "), /Stata 18 scope excludes/);
-  assert.match(fs.readFileSync(path.join(ROOT, "data", collectStyle.content_file), "utf8"), /collect style _cons/);
 });
 
 test("Phase 3 expands only the exact requested command subset without requiring a paper block", async () => {
@@ -441,9 +364,7 @@ test("Phase 3 expands only the exact requested command subset without requiring 
   assert.equal(result.expanded_command_evidence[0].command, "regress");
   const documentation = result.expanded_command_evidence[0].expanded_documentation;
   assert.equal(documentation.expanded_documentation_status, "available");
-  assert.equal(documentation.source_version, "Stata 18 installation");
-  assert.match(documentation.content, /^regress — Linear regression/m);
-  assert.match(documentation.content, /regress depvar/);
+  assert.equal(documentation.content, "Local manual for regress");
 });
 
 test("Phase 3 returns the original paper code without the archived editorial rewrite", async () => {
@@ -473,6 +394,39 @@ test("Phase 3 delivers the original code-specific license notice", async () => {
   assert.equal(provenance.code_license, "MIT");
   assert.equal(provenance.license_notices[0].content,
     fs.readFileSync(path.join(ROOT, "LICENSES", "MIT-185943.txt"), "utf8"));
+});
+
+test("each delivered paper source, archived script and author supplement keeps its own terms", async () => {
+  const sources = readJson("paper_source_licenses.json").sources;
+  const byId = new Map(sources.map(s => [s.project_id, s]));
+  const archive = readJson("source_archive/index.json").sources;
+  for (const [name, file] of Object.entries(archive)) {
+    const id = name.split("/")[name.startsWith("openicpsr/") ? 1 : 2];
+    assert.ok(byId.has(id) && name.endsWith(".do"), name);
+    const bytes = fs.readFileSync(path.join(ROOT, file.archive_path));
+    assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), file.sha256);
+  }
+  const result = await callTool({
+    request: "Check source attribution", expanded: true, help_view: "full",
+    selected_commands: [...new Set([...PAPER_PROFILES.map(p => p.focus_command), "jregress"])],
+    expanded_commands: ["jregress"], selected_block_ids: PAPER_PROFILES.map(p => p.block_id),
+  });
+  assert.equal(result.paper_usage_cards.length, PAPER_PROFILES.length);
+  for (const card of result.paper_usage_cards) {
+    assert.ok(card.source_provenance.length);
+    for (const source of card.source_provenance) {
+      const record = sources.find(s => s.repository_doi.toLowerCase() === source.repository_doi.toLowerCase());
+      assert.equal(source.code_license, record.code_license);
+      assert.ok(source.license_url && source.paper_authors.length && source.repository_url);
+      for (const file of record.notice_files) {
+        assert.equal(source.license_notices.find(n => n.path === file).content, fs.readFileSync(path.join(ROOT, file), "utf8"));
+      }
+    }
+  }
+  const sheet = result.expanded_command_evidence[0].expanded_documentation;
+  assert.equal(sheet.expanded_documentation_status, "supplemental");
+  assert.equal(sheet.code_license, "CC-BY-4.0");
+  assert.ok(sheet.content && sheet.transformation && sheet.paper_authors.length);
 });
 
 test("out-of-dictionary exact topics use live help without a separate help tool", async () => {
@@ -507,7 +461,9 @@ test("out-of-dictionary exact topics use live help without a separate help tool"
   );
 
   for (const command of ["jregress", "jwdidstacked"]) {
-    const result = await buildCommandEvidence({ request: `Use ${command}`, selected_commands: [command] });
+    const result = await buildCommandEvidence({ request: `Use ${command}`, selected_commands: [command] }, {
+      liveHelpLookup: async () => ({ status: "unavailable", help: null, limitations: ["not installed"] }),
+    });
     const evidence = result.command_evidence[0];
     assert.equal(evidence.command, command);
     assert.equal(evidence.help_status, "unavailable");
@@ -515,49 +471,19 @@ test("out-of-dictionary exact topics use live help without a separate help tool"
   }
 });
 
-test("supplemental basic topics and aliases deliver the bundled originals without live lookup", async () => {
-  const commands = ["estimates_save", "post", "macro", "estimates", "estimates_store",
-    "estimates_use", "estimates_esample", "estimates_restore", "estimates_query", "estimates_dir", "estimates_drop", "estimates_clear",
-    "postfile", "postclose", "postutil", "global", "local", "tempfile", "tempname"];
-  const result = await buildCommandEvidence({ request: "Read the selected basic help", selected_commands: commands,
-    help_view: "full", include_paper_catalog: false }, {
-    liveHelpLookup: () => { throw new Error("Bundled basic help must not launch Stata"); },
-  });
-  assert.deepEqual(result.command_evidence.map((row) => row.command), commands);
-  for (const row of result.command_evidence) {
-    assert.equal(row.help_status, "available");
-    assert.equal(row.registry_status, "outside_dictionary");
-    assert.equal(row.command_help.content,
-      fs.readFileSync(path.join(ROOT, "data/command_help_guides", `${row.help_topic}.txt`), "utf8"));
-    assert.equal(row.command_help.source_version, "Stata 18");
-  }
-  const installed = await buildCommandEvidence({ request: "Read the selected installation", selected_commands: ["postfile"],
-    help_source: "installed" }, {
+test("outside-dictionary basic aliases never substitute for missing local help", async () => {
+  const installed = await buildCommandEvidence({ request: "Read postfile", selected_commands: ["postfile"] }, {
     liveHelpLookup: () => ({ status: "unavailable", help: null, limitations: ["No installed source"] }),
   });
-  assert.equal(installed.command_evidence[0].help_status, "unavailable");
+  assert.equal(installed.command_evidence[0].help_topic, "post");
   assert.equal(installed.command_evidence[0].command_help, null);
-});
-
-test("macro aliases retain the source section map and explicit foundation reuse", async () => {
-  const args = { request: "Read selected macro sections", selected_commands: ["local"], include_paper_catalog: false };
-  const catalog = (await buildCommandEvidence(args)).command_evidence[0].command_help;
-  assert.ok(catalog.section_groups.remarks.includes("paths"));
-  assert.deepEqual(catalog.section_catalog.map((section) => section.id),
-    ["syntax", "description", ...catalog.section_groups.remarks]);
-  const first = (await buildCommandEvidence({ ...args, help_sections: { local: ["syntax"] } })).command_evidence[0].command_help;
-  const next = (await buildCommandEvidence({ ...args, help_sections: { local: ["remarks"] },
-    known_help_foundations: { local: first.foundation_sha256 } })).command_evidence[0].command_help;
-  assert.deepEqual(next.selected_sections.map((section) => section.id), ["remarks"]);
-  const lines = fs.readFileSync(path.join(ROOT, "data/command_help_guides/macro.txt"), "utf8").match(/[^\n]*\n|[^\n]+$/g);
-  assert.equal(next.content, lines.slice(219, 668).join(""));
 });
 
 function recordingLookup(lookedUp, content = (topic) => `source for ${topic}`) {
   return {
     liveHelpLookup: async (topic) => {
       lookedUp.push(topic);
-      return { status: "available", help: { command: topic, source_kind: "live_installed_help", content: content(topic) }, limitations: [] };
+      return { status: "available", help: { command: topic, help_topics: [topic], source_kind: "live_installed_help", content: content(topic) }, limitations: [] };
     },
   };
 }
@@ -699,20 +625,16 @@ test("verified IV estimators and estat subcommands keep their exact help topics"
 });
 
 test("installed package lookup uses command names, never bundle provenance labels", async () => {
-  const packages = COMMAND_HELP_INDEX.guides.filter(row => row.authority !== "StataCorp official")
+  const packages = COMMAND_HELP_INDEX.guides.filter(row => row.reference_url && row.command !== "gstats")
     .map(row => row.command);
   const lookedUp = [];
   const result = await buildCommandEvidence({
     request: "Check installed model and output commands together",
     selected_commands: [...packages, "replace", "export excel", "twoway rcap"],
-    help_source: "installed", include_paper_flow: false,
+    include_paper_flow: false,
   }, recordingLookup(lookedUp));
   assert.deepEqual(lookedUp, [...packages, "generate", "import_excel", "twoway_rcap"]);
   assert.ok(result.command_evidence.every(row => row.command_help.content === "source for " + row.help_topic));
-
-  // Asking for the bundled evidence must still return its original source and version.
-  const bundled = await buildCommandEvidence({ request: "Check the distributed plot command", selected_commands: ["coefplot"] });
-  assert.equal(bundled.command_evidence[0].command_help.help_topics[0], "coefplot-github");
 });
 
 test("help selections accept the requested spelling without merging distinct topics", async () => {
@@ -725,11 +647,11 @@ test("help selections accept the requested spelling without merging distinct top
   assert.equal(result.command_evidence[2].command, "estimates_save");
   const canonical = await buildCommandEvidence({ request, selected_commands: ["estimates_save"],
     help_sections: { estimates_save: ["whole-source"] } }, options);
-  assert.match(result.command_evidence[2].command_help.content, /estimates save/);
+  assert.match(result.command_evidence[2].command_help.content, /estimates_save/);
   assert.equal(result.command_evidence[2].command_help.content, canonical.command_evidence[0].command_help.content);
   const expanded = await buildCommandEvidence({ request, selected_commands: ["graph bar"],
-    expanded: true, expanded_commands: ["graph_bar"], expanded_sections: { "graph bar": ["reference"] } });
-  assert.ok(expanded.expanded_command_evidence[0].expanded_documentation.content.length > 0);
+    expanded: true, expanded_commands: ["graph_bar"], expanded_sections: { "graph bar": ["whole-source"] } });
+  assert.deepEqual(expanded.expanded_command_evidence[0].expanded_documentation.requested_sections, ["whole-source"]);
   await assert.rejects(buildCommandEvidence({ request, selected_commands,
     help_sections: { ...help_sections, estimates_save: ["whole-source"] } }, options), /duplicate help_sections/);
   await assert.rejects(buildCommandEvidence({ request, selected_commands: ["estimates use"], help_sections }, options),
@@ -825,7 +747,9 @@ test("an unavailable live-help topic stops only that evidence branch", async () 
   const result = await buildCommandEvidence(
     { request: "Inspect two topics", selected_commands: ["regress", "notarealstatatopic"] },
     {
-      liveHelpLookup: () => ({
+      liveHelpLookup: topic => topic === "regress"
+        ? { status: "available", help: { authority: "StataCorp official", content: "Example" }, limitations: [] }
+        : ({
         status: "unavailable",
         help: null,
         limitations: ["No matching installed Stata help file was found."],
@@ -849,23 +773,19 @@ test("live Stata exact-help fallback renders an unregistered official topic when
   assert.match(result.help.content, /Analysis of variance and covariance/i);
 });
 
-test("Phase 3 reports duplicate maintainer help and the limited jregress supplement honestly", async () => {
+test("Phase 3 never substitutes a maintainer help file for a missing expanded manual", async () => {
+  const commands = ["cgmreg", "jregress", "jwdidstacked"];
   const result = await buildCommandEvidence({
-    request: "Read the available expansion",
-    selected_commands: ["cgmreg", "jregress", "jwdidstacked"],
-    expanded: true,
-    expanded_commands: ["cgmreg", "jregress", "jwdidstacked"],
+    request: "Read available expansions", selected_commands: commands, expanded: true, expanded_commands: commands,
   });
-  const rows = result.expanded_command_evidence.map((row) => row.expanded_documentation);
-  assert.deepEqual(rows.map((row) => row.expanded_documentation_status), [
-    "same_source_as_help",
-    "supplemental",
-    "unavailable",
-  ]);
+  const rows = result.expanded_command_evidence.map(row => row.expanded_documentation);
   assert.equal(rows[0].content, null);
-  assert.match(rows[1].content, /jackknife standard errors/);
-  assert.match(rows[1].limitations.join(" "), /does not replace missing authoritative syntax help/);
   assert.equal(rows[2].content, null);
+  assert.equal(rows[1].expanded_documentation_status, "supplemental");
+  assert.equal(rows[1].code_license, "CC-BY-4.0");
+  assert.match(rows[1].repository_url, /zenodo.org\/records\/17712099/);
+  assert.match(rows[1].content, /jregress/);
+  assert.match(rows[1].limitations.join(" "), /does not replace/);
 });
 
 test("phase arguments and exact IDs fail closed", async () => {
@@ -963,30 +883,13 @@ test("complete rules are the default and caller hash reuse never suppresses chan
   assert.equal(fresh.main_rules.content, first.main_rules.content);
 });
 
-test("help section navigation preserves exact selected source ranges and explicit full help", async () => {
-  const catalog = await buildCommandEvidence({ request: "Navigate help", selected_commands: ["outreg2", "regress"], help_view: "catalog" });
-  assert.equal(catalog.command_evidence[0].command_help.content, null);
-  assert.equal(catalog.command_evidence[0].command_help.delivery, "catalog_only");
-  assert.equal(catalog.command_evidence[1].command_help.content, null);
-  const full = await buildCommandEvidence({ request: "Full source", selected_commands: ["outreg2"], help_view: "full" });
-  const raw = fs.readFileSync(path.join(ROOT, "data/command_help_guides/outreg2.txt"), "utf8");
-  assert.equal(full.command_evidence[0].command_help.content, raw);
-  const result = await buildCommandEvidence({ request: "Selected original sections", selected_commands: ["outreg2"], help_sections: { outreg2: ["example-12", "reference-basics", "example-3"] } });
-  const help = result.command_evidence[0].command_help;
-  const lines = raw.match(/[^\n]*\n|[^\n]+$/g);
-  assert.deepEqual(help.selected_sections.map((row) => row.id), ["reference-basics", "options-main", "example-0", "example-3", "example-12"]);
-  assert.equal(help.content, help.selected_sections.map((row) => lines.slice(row.start - 1, row.end).join("")).join("\n"));
-  await assert.rejects(() => buildCommandEvidence({ request: "Unknown ID", selected_commands: ["outreg2"], help_sections: { outreg2: ["invented"] } }), /invalid exact help section/);
-  await assert.rejects(() => buildCommandEvidence({ request: "Wrong command", selected_commands: ["regress"], help_sections: { outreg2: ["reference"] } }), /unavailable for selected command/);
-});
-
-test("a pending live topic does not block bundled evidence and refresh is forwarded", async () => {
+test("a pending live topic does not block discovery and refresh is forwarded", async () => {
   let release;
   const waiting = new Promise((resolve) => { release = resolve; });
   let refresh;
   const delayed = buildCommandEvidence({ request: "Slow live help", selected_commands: ["anova"], refresh_live_help: true }, { liveHelpLookup: async (_topic, options) => { refresh = options.refresh; await waiting; return { status: "unavailable", help: null, limitations: ["fixture"] }; } });
-  const bundled = await buildCommandEvidence({ request: "Independent bundled request", selected_commands: ["regress"], help_view: "full" });
-  assert.ok(bundled.command_evidence[0].command_help.content);
+  const discovery = await buildCommandEvidence({ request: "Independent discovery" });
+  assert.ok(discovery.command_dictionary.length);
   assert.equal(refresh, true);
   release();
   assert.equal((await delayed).command_evidence[0].help_status, "unavailable");
@@ -1039,7 +942,7 @@ test("concurrent MCP callers can reuse or request rules independently", async ()
     jsonrpc: "2.0", id, method: "tools/call", params: { name: "get_stata_command_evidence", arguments: arguments_ },
   }));
   const client = childProcess.spawnSync(process.execPath, [SERVER_PATH], {
-    input: messages.join("\n") + "\n", encoding: "utf8",
+    input: messages.join("\n") + "\n", encoding: "utf8", env: { ...process.env, STATA_PATH: path.join(ROOT, "missing-stata") },
   });
   assert.equal(client.status, 0, client.error?.message || client.stderr);
   const responses = new Map(client.stdout.trim().split("\n").map((line) => {
@@ -1056,11 +959,11 @@ test("concurrent MCP callers can reuse or request rules independently", async ()
   }
   for (const [id, { selected_commands: selected }] of calls.entries()) {
     assert.deepEqual(responses.get(id).selected_commands, selected);
-    assert.equal(typeof responses.get(id).command_evidence[0].command_help.content, "string");
+    assert.equal(responses.get(id).command_evidence[0].help_status, "unavailable");
   }
 });
 
-test("MCP responses omit provenance and do not count rules toward the help threshold", async () => {
+test("MCP responses retain attribution and omit local source paths and redundant hashes", async () => {
   const result = await callTool({ request: "Read regress options", selected_commands: ["regress"], include_rules: true, include_paper_catalog: true });
   assert.equal(typeof result.main_rules.content, "string");
   assert.equal("response_navigation" in result, false);
@@ -1071,5 +974,6 @@ test("MCP responses omit provenance and do not count rules toward the help thres
     selected_block_ids: [result.command_evidence[0].paper_example_catalog[0].block_id] });
   const provenance = papers.paper_usage_cards[0].source_provenance[0];
   assert.ok(provenance.title || provenance.article_doi || provenance.repository_doi);
-  assert.doesNotMatch(JSON.stringify(papers), /"(license_notices|paper_code_sha256|source_file_sha256|log_provenance)"/);
+  assert.ok(provenance.code_license && provenance.paper_authors.length && provenance.license_url);
+  assert.doesNotMatch(JSON.stringify(papers), /"(paper_code_sha256|source_file_sha256|log_provenance)"/);
 });

@@ -2,38 +2,37 @@
   "guides": [
     {
       "command": "sysuse",
-      "content_file": "expanded_command_guides/sysuse.txt",
-      "content_sha256": "b71b629b18e9cf06c51bb2eaa72f129092435df9738384bb88fd4ed56cc93906",
+      "content_sha256": "9027c826c1600a75c8515f4bc5d9b002c701ab616112630e3f39be1fb191816a",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 45
+          "end": 40
         },
         {
           "id": "remarks",
           "title": "Remarks and examples",
-          "start": 46,
-          "end": 72
+          "start": 41,
+          "end": 67
         },
         {
           "id": "shipped-data",
           "title": "A note concerning shipped datasets",
-          "start": 73,
-          "end": 84
+          "start": 68,
+          "end": 79
         },
         {
           "id": "user-installed-data",
           "title": "Using user-installed datasets",
-          "start": 85,
-          "end": 98
+          "start": 80,
+          "end": 93
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 99,
-          "end": 111
+          "start": 94,
+          "end": 106
         }
       ],
       "required_sections": [
@@ -42,26 +41,25 @@
     },
     {
       "command": "append",
-      "content_file": "expanded_command_guides/append.txt",
-      "content_sha256": "82a379c189874f737d2c3a660370bfa446cc425831ae866bd37e2406fb9010bb",
+      "content_sha256": "ca33de8a02462b7e58fc0d2980c574610c827d77f9fef5c3ef28f5facb23e5ac",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 68
+          "end": 63
         },
         {
           "id": "worked-examples",
           "title": "Remarks and examples",
-          "start": 69,
-          "end": 331
+          "start": 64,
+          "end": 326
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 332,
-          "end": 346
+          "start": 327,
+          "end": 341
         }
       ],
       "required_sections": [
@@ -70,38 +68,37 @@
     },
     {
       "command": "assert",
-      "content_file": "expanded_command_guides/assert.txt",
-      "content_sha256": "4e300f54de09a597d1739bb5be989fcc4d437118efe9303f92e4829c59069da9",
+      "content_sha256": "f2ff860d3537e10b24c168bce8c27bc8075a7433a22fbc89e94940ce051a592f",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 44
+          "end": 39
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 45,
-          "end": 115
+          "start": 40,
+          "end": 110
         },
         {
           "id": "speed",
           "title": "Example 2: Speeding up assert",
-          "start": 116,
-          "end": 126
+          "start": 111,
+          "end": 121
         },
         {
           "id": "groups",
           "title": "Example 3: Assertions by groups",
-          "start": 127,
-          "end": 153
+          "start": 122,
+          "end": 148
         },
         {
           "id": "technical-note",
           "title": "Technical note",
-          "start": 154,
-          "end": 181
+          "start": 149,
+          "end": 176
         }
       ],
       "required_sections": [
@@ -110,44 +107,43 @@
     },
     {
       "command": "describe",
-      "content_file": "expanded_command_guides/describe.txt",
-      "content_sha256": "c4fba2033b1878b77dfb4cd6681f8344496c567f3971ce73969d225d01c3d761",
+      "content_sha256": "9a06987193a42e239e043c4f879dc73ef9d6944d1add069f8a01c688dfc2d105",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 67
+          "end": 62
         },
         {
           "id": "in-memory",
           "title": "Options to describe data in memory",
-          "start": 68,
-          "end": 95
+          "start": 63,
+          "end": 90
         },
         {
           "id": "on-disk",
           "title": "Options to describe data in a file",
-          "start": 96,
-          "end": 111
+          "start": 91,
+          "end": 106
         },
         {
           "id": "remarks",
           "title": "Remarks and examples",
-          "start": 112,
-          "end": 264
+          "start": 107,
+          "end": 259
         },
         {
           "id": "replace",
           "title": "describe, replace",
-          "start": 265,
-          "end": 301
+          "start": 260,
+          "end": 296
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 302,
-          "end": 337
+          "start": 297,
+          "end": 332
         }
       ],
       "required_sections": [
@@ -167,32 +163,31 @@
     },
     {
       "command": "ds",
-      "content_file": "expanded_command_guides/ds.txt",
-      "content_sha256": "3e0732814e10a960da8d35bddf048f7f3d614f5c7857481dc923fcff401d5757",
+      "content_sha256": "df362cc87d21f153b6b43e2d11b915f6f07801576c1ef8bf1bbec664a0b4837e",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 102
+          "end": 97
         },
         {
           "id": "options",
           "title": "Options",
-          "start": 103,
-          "end": 148
+          "start": 98,
+          "end": 141
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 149,
-          "end": 194
+          "start": 142,
+          "end": 187
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 195,
-          "end": 222
+          "start": 188,
+          "end": 215
         }
       ],
       "required_sections": [
@@ -207,26 +202,25 @@
     },
     {
       "command": "levelsof",
-      "content_file": "expanded_command_guides/levelsof.txt",
-      "content_sha256": "2bea8add46f84ec39f3bd3f0867d850d99eccdb5eb37e5995a49ba6a136a359c",
+      "content_sha256": "809ea52e4f49f51261880873eafa2d56fcefe76fc12141f9f2a7d24fe1685928",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 48
+          "end": 46
         },
         {
           "id": "remarks",
           "title": "Remarks and examples",
-          "start": 49,
-          "end": 135
+          "start": 47,
+          "end": 133
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 136,
-          "end": 173
+          "start": 134,
+          "end": 171
         }
       ],
       "required_sections": [
@@ -235,62 +229,61 @@
     },
     {
       "command": "collect_export",
-      "content_file": "expanded_command_guides/collect_export.txt",
-      "content_sha256": "93e6c9430389cc040771df8460716072fc70aaafc19c30ebe7386f855b599102",
+      "content_sha256": "9ed531eda3f150e070545900fdbf47235b3629a02dedde9a2e754da0446a8601",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 113
+          "end": 108
         },
         {
           "id": "general-options",
           "title": "Options",
-          "start": 114,
-          "end": 134
+          "start": 109,
+          "end": 129
         },
         {
           "id": "docx-html-pdf",
           "title": "docx options",
-          "start": 135,
-          "end": 163
+          "start": 130,
+          "end": 158
         },
         {
           "id": "excel",
           "title": "excel options",
-          "start": 164,
-          "end": 183
+          "start": 159,
+          "end": 178
         },
         {
           "id": "text",
           "title": "tex options",
-          "start": 184,
-          "end": 201
+          "start": 179,
+          "end": 196
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 202,
-          "end": 221
+          "start": 197,
+          "end": 216
         },
         {
           "id": "styles",
           "title": "Styles for different documents",
-          "start": 222,
-          "end": 235
+          "start": 217,
+          "end": 230
         },
         {
           "id": "reports",
           "title": "Creating more extensive documents",
-          "start": 236,
-          "end": 253
+          "start": 231,
+          "end": 248
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 254,
-          "end": 271
+          "start": 249,
+          "end": 266
         }
       ],
       "required_sections": [
@@ -300,38 +293,37 @@
     },
     {
       "command": "collect_get",
-      "content_file": "expanded_command_guides/collect_get.txt",
-      "content_sha256": "0d94c82fe346e32de65078c91303554393ec20857089a14dda9e95a3a175958e",
+      "content_sha256": "9ffec1686d504456c4923704a88251aa5e43c8fb4431558127aed525c6e9dc15",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 112
+          "end": 105
         },
         {
           "id": "introduction",
           "title": "Remarks and examples",
-          "start": 113,
-          "end": 173
+          "start": 106,
+          "end": 166
         },
         {
           "id": "prefix-commands",
           "title": "Support for other prefix commands",
-          "start": 174,
-          "end": 252
+          "start": 167,
+          "end": 245
         },
         {
           "id": "postestimation",
           "title": "Collecting results from margins, contrast, and pwcompare",
-          "start": 253,
-          "end": 280
+          "start": 246,
+          "end": 273
         },
         {
           "id": "additional-results",
           "title": "Results not collected by default",
-          "start": 281,
-          "end": 323
+          "start": 274,
+          "end": 316
         }
       ],
       "required_sections": [
@@ -341,38 +333,37 @@
     },
     {
       "command": "collapse",
-      "content_file": "expanded_command_guides/collapse.txt",
-      "content_sha256": "520e0ceef1ee0916219c00fe0d1e7143d8f5d5df1572bb9777206757c9adf85c",
+      "content_sha256": "cff1f9c1c2504da97cd5a1c65633c1076e90bdd6191cfb8cb3b9f37beb25d6c0",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 103
+          "end": 97
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 104,
-          "end": 279
+          "start": 98,
+          "end": 273
         },
         {
           "id": "casewise",
           "title": "Variablewise or casewise deletion",
-          "start": 280,
-          "end": 292
+          "start": 274,
+          "end": 286
         },
         {
           "id": "weights",
           "title": "Weights",
-          "start": 293,
-          "end": 351
+          "start": 287,
+          "end": 345
         },
         {
           "id": "final-example",
           "title": "A final example",
-          "start": 352,
-          "end": 414
+          "start": 346,
+          "end": 408
         }
       ],
       "required_sections": [
@@ -383,26 +374,25 @@
     },
     {
       "command": "contract",
-      "content_file": "expanded_command_guides/contract.txt",
-      "content_sha256": "ba8832048f5472f5707c67341439204393187228aaa530968e3b2cfd3fb6ef17",
+      "content_sha256": "fc7b07cf55f22b214951bb78a66cceb29506925b536a4e845798acfb52a36fef",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 74
+          "end": 68
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 75,
-          "end": 139
+          "start": 69,
+          "end": 133
         },
         {
           "id": "references",
           "title": "Acknowledgments",
-          "start": 140,
-          "end": 155
+          "start": 134,
+          "end": 149
         }
       ],
       "required_sections": [
@@ -411,38 +401,37 @@
     },
     {
       "command": "duplicates",
-      "content_file": "expanded_command_guides/duplicates.txt",
-      "content_sha256": "367940fcbb0712a67d22752c2a018624017f11714a090e910244f988a59f7125",
+      "content_sha256": "65db3d062a84901f2976e3ff5bca5c93b8bb00742b5121cab159a37cab0276bf",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 109
+          "end": 105
         },
         {
           "id": "display-options",
           "title": "Options",
-          "start": 110,
-          "end": 137
+          "start": 106,
+          "end": 129
         },
         {
           "id": "tag-drop",
           "title": "Option for duplicates tag",
-          "start": 138,
-          "end": 147
+          "start": 130,
+          "end": 139
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 148,
-          "end": 244
+          "start": 140,
+          "end": 236
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 245,
-          "end": 279
+          "start": 237,
+          "end": 271
         }
       ],
       "required_sections": [
@@ -457,44 +446,43 @@
     },
     {
       "command": "encode",
-      "content_file": "expanded_command_guides/encode.txt",
-      "content_sha256": "c1a2b00b6cb6b514013fb46b51a294eff0f329d801c14250aa428c969020b057",
+      "content_sha256": "509e77d55ab098999478dd5ad9a0d52ef8c48899a949a8724cf9d4d4ecc5a468",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 52
+          "end": 47
         },
         {
           "id": "encode-options",
           "title": "Options for encode",
-          "start": 53,
-          "end": 62
+          "start": 48,
+          "end": 57
         },
         {
           "id": "decode-options",
           "title": "Options for decode",
-          "start": 63,
-          "end": 68
+          "start": 58,
+          "end": 63
         },
         {
           "id": "encode",
           "title": "Remarks and examples",
-          "start": 69,
-          "end": 237
+          "start": 64,
+          "end": 232
         },
         {
           "id": "decode",
           "title": "decode",
-          "start": 238,
-          "end": 323
+          "start": 233,
+          "end": 318
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 324,
-          "end": 338
+          "start": 319,
+          "end": 333
         }
       ],
       "required_sections": [
@@ -513,44 +501,43 @@
     },
     {
       "command": "decode",
-      "content_file": "expanded_command_guides/decode.txt",
-      "content_sha256": "c1a2b00b6cb6b514013fb46b51a294eff0f329d801c14250aa428c969020b057",
+      "content_sha256": "509e77d55ab098999478dd5ad9a0d52ef8c48899a949a8724cf9d4d4ecc5a468",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 52
+          "end": 47
         },
         {
           "id": "encode-options",
           "title": "Options for encode",
-          "start": 53,
-          "end": 62
+          "start": 48,
+          "end": 57
         },
         {
           "id": "decode-options",
           "title": "Options for decode",
-          "start": 63,
-          "end": 68
+          "start": 58,
+          "end": 63
         },
         {
           "id": "encode",
           "title": "Remarks and examples",
-          "start": 69,
-          "end": 237
+          "start": 64,
+          "end": 232
         },
         {
           "id": "decode",
           "title": "decode",
-          "start": 238,
-          "end": 323
+          "start": 233,
+          "end": 318
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 324,
-          "end": 338
+          "start": 319,
+          "end": 333
         }
       ],
       "required_sections": [
@@ -569,44 +556,43 @@
     },
     {
       "command": "destring",
-      "content_file": "expanded_command_guides/destring.txt",
-      "content_sha256": "8bde93df3ed8add390516324694f8c13cbacf81210cd9bfff62eab19dfab98ab",
+      "content_sha256": "1571d353a4ec2d7f378edb7309cda0057b2f71f73e4e1ebdd8f251a9f685a4b1",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 81
+          "end": 76
         },
         {
           "id": "destring-options",
           "title": "Options for destring",
-          "start": 82,
-          "end": 115
+          "start": 77,
+          "end": 110
         },
         {
           "id": "tostring-options",
           "title": "Options for tostring",
-          "start": 116,
-          "end": 140
+          "start": 111,
+          "end": 135
         },
         {
           "id": "destring",
           "title": "Remarks and examples",
-          "start": 141,
-          "end": 304
+          "start": 136,
+          "end": 299
         },
         {
           "id": "tostring",
           "title": "tostring",
-          "start": 305,
-          "end": 359
+          "start": 300,
+          "end": 354
         },
         {
           "id": "characteristics",
           "title": "Saved characteristics",
-          "start": 360,
-          "end": 404
+          "start": 355,
+          "end": 399
         }
       ],
       "required_sections": [
@@ -625,38 +611,37 @@
     },
     {
       "command": "export_excel",
-      "content_file": "expanded_command_guides/export_excel.txt",
-      "content_sha256": "bcace79474b67c57daa07e02d35c72b2078962709e8749753e34dfd5a1a8995e",
+      "content_sha256": "22ee66724073d43c76baf5f2fe155760a1e18c3b4db50d59aeb82703a7804f79",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 109
+          "end": 105
         },
         {
           "id": "import-options",
           "title": "Options for import excel",
-          "start": 110,
-          "end": 134
+          "start": 106,
+          "end": 130
         },
         {
           "id": "export-options",
           "title": "Options for export excel",
-          "start": 135,
-          "end": 169
+          "start": 131,
+          "end": 163
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 170,
-          "end": 241
+          "start": 164,
+          "end": 235
         },
         {
           "id": "technical-notes",
           "title": "Technical note: Excel data size limits",
-          "start": 242,
-          "end": 297
+          "start": 236,
+          "end": 291
         }
       ],
       "required_sections": [
@@ -674,32 +659,31 @@
     },
     {
       "command": "generate",
-      "content_file": "expanded_command_guides/generate.txt",
-      "content_sha256": "691c4c8675db0a246c28d64e6c1b8dfc29e8e13889cd8592222b7968ebc9f46e",
+      "content_sha256": "69557c47e7dfd4391664e3879d9c3ffdcfb153680f0d1ca425c8e055a000eb55",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 85
+          "end": 81
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 86,
-          "end": 181
+          "start": 82,
+          "end": 177
         },
         {
           "id": "technical-note",
           "title": "Technical note",
-          "start": 182,
-          "end": 215
+          "start": 178,
+          "end": 211
         },
         {
           "id": "set-type",
           "title": "set type",
-          "start": 216,
-          "end": 246
+          "start": 212,
+          "end": 242
         }
       ],
       "required_sections": [
@@ -708,8 +692,7 @@
     },
     {
       "command": "import",
-      "content_file": "expanded_command_guides/import.txt",
-      "content_sha256": "091ea42f30db2902012e8b290bf15adf69709b40ec5919eeb8f54dfc1579cd39",
+      "content_sha256": "d79aac4823fe69b905ff31eaf790c9d0bc8320957dd2698da3f137c92192e8e5",
       "sections": [
         {
           "id": "reference",
@@ -721,31 +704,31 @@
           "id": "methods",
           "title": "Summary of the different methods",
           "start": 33,
-          "end": 134
+          "end": 130
         },
         {
           "id": "examples",
           "title": "Examples",
-          "start": 135,
-          "end": 234
+          "start": 131,
+          "end": 230
         },
         {
           "id": "fixed-column",
           "title": "Example 5: Fixed-column format",
-          "start": 235,
-          "end": 275
+          "start": 231,
+          "end": 271
         },
         {
           "id": "fixed-column-headers",
           "title": "Example 6: Fixed-column format with headings",
-          "start": 276,
-          "end": 408
+          "start": 272,
+          "end": 404
         },
         {
           "id": "references",
           "title": "Video example",
-          "start": 409,
-          "end": 433
+          "start": 405,
+          "end": 429
         }
       ],
       "required_sections": [
@@ -755,38 +738,37 @@
     },
     {
       "command": "import_excel",
-      "content_file": "expanded_command_guides/import_excel.txt",
-      "content_sha256": "bcace79474b67c57daa07e02d35c72b2078962709e8749753e34dfd5a1a8995e",
+      "content_sha256": "22ee66724073d43c76baf5f2fe155760a1e18c3b4db50d59aeb82703a7804f79",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 109
+          "end": 105
         },
         {
           "id": "import-options",
           "title": "Options for import excel",
-          "start": 110,
-          "end": 134
+          "start": 106,
+          "end": 130
         },
         {
           "id": "export-options",
           "title": "Options for export excel",
-          "start": 135,
-          "end": 169
+          "start": 131,
+          "end": 163
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 170,
-          "end": 241
+          "start": 164,
+          "end": 235
         },
         {
           "id": "technical-notes",
           "title": "Technical note: Excel data size limits",
-          "start": 242,
-          "end": 297
+          "start": 236,
+          "end": 291
         }
       ],
       "required_sections": [
@@ -804,56 +786,55 @@
     },
     {
       "command": "label",
-      "content_file": "expanded_command_guides/label.txt",
-      "content_sha256": "b2572ccb9e3a0521adbdf569b18aa3939401b64381d02b80ee3a3c1967f2e5b9",
+      "content_sha256": "dd5e2277f8699b285ebb34a789ee5fe60b7066ebfd9c81d5378416a6f1eb387b",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 135
+          "end": 133
         },
         {
           "id": "overview",
           "title": "Remarks and examples",
-          "start": 136,
-          "end": 209
+          "start": 134,
+          "end": 207
         },
         {
           "id": "modify",
           "title": "Example 2: Modifying a value label",
-          "start": 210,
-          "end": 255
+          "start": 208,
+          "end": 253
         },
         {
           "id": "drop",
           "title": "Example 3: Dropping value labels",
-          "start": 256,
-          "end": 317
+          "start": 254,
+          "end": 315
         },
         {
           "id": "copy",
           "title": "Example 4: Copying a value label",
-          "start": 318,
-          "end": 341
+          "start": 316,
+          "end": 339
         },
         {
           "id": "save",
           "title": "Example 5: Saving value labels",
-          "start": 342,
-          "end": 389
+          "start": 340,
+          "end": 387
         },
         {
           "id": "technical-note",
           "title": "Technical note",
-          "start": 390,
-          "end": 399
+          "start": 388,
+          "end": 397
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 400,
-          "end": 429
+          "start": 398,
+          "end": 427
         }
       ],
       "required_sections": [
@@ -863,38 +844,37 @@
     },
     {
       "command": "lincom",
-      "content_file": "expanded_command_guides/lincom.txt",
-      "content_sha256": "ca5626dafb10e9a72a0374d56fc98a0c551194d2748675f3e92b6832017145c3",
+      "content_sha256": "57c1ca60af53311fc26ee71da0f1b76fea2eecedf2bc4870db53b5206f0fcaa9",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 78
+          "end": 73
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 79,
-          "end": 148
+          "start": 74,
+          "end": 143
         },
         {
           "id": "exponentiated",
           "title": "Odds ratios and incidence-rate ratios",
-          "start": 149,
-          "end": 285
+          "start": 144,
+          "end": 280
         },
         {
           "id": "multiple-equations",
           "title": "Multiple-equation models",
-          "start": 286,
-          "end": 320
+          "start": 281,
+          "end": 315
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 321,
-          "end": 353
+          "start": 316,
+          "end": 348
         }
       ],
       "required_sections": [
@@ -903,74 +883,73 @@
     },
     {
       "command": "misstable",
-      "content_file": "expanded_command_guides/misstable.txt",
-      "content_sha256": "a6c1f9eae4ae67ce27be368612d654b119345051edf77cf3b4681ec5be38b4b9",
+      "content_sha256": "b9777a25e661bb98290e04afc90d1c2577428a80b2a2264f3149bc3961da52d4",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 105
+          "end": 102
         },
         {
           "id": "summarize-options",
           "title": "Options for misstable summarize",
-          "start": 106,
-          "end": 120
+          "start": 103,
+          "end": 117
         },
         {
           "id": "pattern-options",
           "title": "Options for misstable patterns",
-          "start": 121,
-          "end": 132
+          "start": 118,
+          "end": 129
         },
         {
           "id": "tree-nested-options",
           "title": "Options for misstable tree",
-          "start": 133,
-          "end": 139
+          "start": 130,
+          "end": 136
         },
         {
           "id": "common-options",
           "title": "Common options",
-          "start": 140,
-          "end": 151
+          "start": 137,
+          "end": 148
         },
         {
           "id": "introduction",
           "title": "Remarks and examples",
-          "start": 152,
-          "end": 177
+          "start": 149,
+          "end": 174
         },
         {
           "id": "summarize",
           "title": "misstable summarize",
-          "start": 178,
-          "end": 225
+          "start": 175,
+          "end": 222
         },
         {
           "id": "patterns",
           "title": "misstable patterns",
-          "start": 226,
-          "end": 290
+          "start": 223,
+          "end": 287
         },
         {
           "id": "tree",
           "title": "misstable tree",
-          "start": 291,
-          "end": 324
+          "start": 288,
+          "end": 321
         },
         {
           "id": "nested",
           "title": "misstable nested",
-          "start": 325,
-          "end": 370
+          "start": 322,
+          "end": 367
         },
         {
           "id": "stored-results",
           "title": "Stored results",
-          "start": 371,
-          "end": 425
+          "start": 368,
+          "end": 422
         }
       ],
       "required_sections": [
@@ -1007,56 +986,55 @@
     },
     {
       "command": "recode",
-      "content_file": "expanded_command_guides/recode.txt",
-      "content_sha256": "0226f83d93a1864a671f59f78e15d45cbb9d8560537eb421d5792690b9cb27d3",
+      "content_sha256": "0eb6800cf00658797f84d6f4d4b255ab2c3e507448cb16caf82f6b0d3671ecf2",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 113
+          "end": 108
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 114,
-          "end": 187
+          "start": 109,
+          "end": 182
         },
         {
           "id": "value-labels",
           "title": "Setting up value labels with recode",
-          "start": 188,
-          "end": 272
+          "start": 183,
+          "end": 267
         },
         {
           "id": "range",
           "title": "Referring to the minimum and maximum in rules",
-          "start": 273,
-          "end": 303
+          "start": 268,
+          "end": 298
         },
         {
           "id": "missing",
           "title": "Recoding missing values",
-          "start": 304,
-          "end": 327
+          "start": 299,
+          "end": 322
         },
         {
           "id": "subsets",
           "title": "Recoding subsets of the data",
-          "start": 328,
-          "end": 351
+          "start": 323,
+          "end": 346
         },
         {
           "id": "otherwise",
           "title": "Otherwise rules",
-          "start": 352,
-          "end": 377
+          "start": 347,
+          "end": 372
         },
         {
           "id": "overlap",
           "title": "Test for overlapping rules",
-          "start": 378,
-          "end": 415
+          "start": 373,
+          "end": 410
         }
       ],
       "required_sections": [
@@ -1066,32 +1044,31 @@
     },
     {
       "command": "replace",
-      "content_file": "expanded_command_guides/replace.txt",
-      "content_sha256": "691c4c8675db0a246c28d64e6c1b8dfc29e8e13889cd8592222b7968ebc9f46e",
+      "content_sha256": "69557c47e7dfd4391664e3879d9c3ffdcfb153680f0d1ca425c8e055a000eb55",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 85
+          "end": 81
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 86,
-          "end": 181
+          "start": 82,
+          "end": 177
         },
         {
           "id": "technical-note",
           "title": "Technical note",
-          "start": 182,
-          "end": 215
+          "start": 178,
+          "end": 211
         },
         {
           "id": "set-type",
           "title": "set type",
-          "start": 216,
-          "end": 246
+          "start": 212,
+          "end": 242
         }
       ],
       "required_sections": [
@@ -1100,38 +1077,37 @@
     },
     {
       "command": "save",
-      "content_file": "expanded_command_guides/save.txt",
-      "content_sha256": "2fb64213eeda4dc4a4910b474dd7acae0a6fb76d067b7906a16288015fc2205c",
+      "content_sha256": "6bcd3f47bd5cb7fe8e88d1aa3fde4920e90975f1796e2a088f487f84b65a8e96",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 74
+          "end": 70
         },
         {
           "id": "save",
           "title": "Options for save",
-          "start": 75,
-          "end": 86
+          "start": 71,
+          "end": 82
         },
         {
           "id": "saveold",
           "title": "Options for saveold",
-          "start": 87,
-          "end": 100
+          "start": 83,
+          "end": 96
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 101,
-          "end": 192
+          "start": 97,
+          "end": 188
         },
         {
           "id": "example-2",
           "title": "Example 2",
-          "start": 193,
-          "end": 254
+          "start": 189,
+          "end": 250
         }
       ],
       "required_sections": [
@@ -1151,32 +1127,31 @@
     },
     {
       "command": "tabstat",
-      "content_file": "expanded_command_guides/tabstat.txt",
-      "content_sha256": "d91b1341c67d656a7701a0f1ef880648d18c4c91b52f6571a3ac088ca59dd4bb",
+      "content_sha256": "a16032b2773ec3814970d5a5c8890f9efba71a30fc9e13968128c259a6e739b2",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 58
+          "end": 53
         },
         {
           "id": "options",
           "title": "Options",
-          "start": 59,
-          "end": 121
+          "start": 54,
+          "end": 114
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 122,
-          "end": 218
+          "start": 115,
+          "end": 211
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 219,
-          "end": 237
+          "start": 212,
+          "end": 230
         }
       ],
       "required_sections": [
@@ -1191,44 +1166,43 @@
     },
     {
       "command": "tostring",
-      "content_file": "expanded_command_guides/tostring.txt",
-      "content_sha256": "8bde93df3ed8add390516324694f8c13cbacf81210cd9bfff62eab19dfab98ab",
+      "content_sha256": "1571d353a4ec2d7f378edb7309cda0057b2f71f73e4e1ebdd8f251a9f685a4b1",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 81
+          "end": 76
         },
         {
           "id": "destring-options",
           "title": "Options for destring",
-          "start": 82,
-          "end": 115
+          "start": 77,
+          "end": 110
         },
         {
           "id": "tostring-options",
           "title": "Options for tostring",
-          "start": 116,
-          "end": 140
+          "start": 111,
+          "end": 135
         },
         {
           "id": "destring",
           "title": "Remarks and examples",
-          "start": 141,
-          "end": 304
+          "start": 136,
+          "end": 299
         },
         {
           "id": "tostring",
           "title": "tostring",
-          "start": 305,
-          "end": 359
+          "start": 300,
+          "end": 354
         },
         {
           "id": "characteristics",
           "title": "Saved characteristics",
-          "start": 360,
-          "end": 404
+          "start": 355,
+          "end": 399
         }
       ],
       "required_sections": [
@@ -1247,32 +1221,31 @@
     },
     {
       "command": "tsfill",
-      "content_file": "expanded_command_guides/tsfill.txt",
-      "content_sha256": "a032b63cff4976ab840f02d381e430c77978907fb39d1140421e59e3faeadeda",
+      "content_sha256": "006a311619c4d47f3bee911930fa375f91eded5575d7567c7605237088756de2",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 46
+          "end": 41
         },
         {
           "id": "introduction",
           "title": "Remarks and examples",
-          "start": 47,
-          "end": 72
+          "start": 42,
+          "end": 67
         },
         {
           "id": "time-series",
           "title": "Using tsfill with time-series data",
-          "start": 73,
-          "end": 128
+          "start": 68,
+          "end": 123
         },
         {
           "id": "panel",
           "title": "Using tsfill with panel data",
-          "start": 129,
-          "end": 191
+          "start": 124,
+          "end": 186
         }
       ],
       "required_sections": [
@@ -1282,38 +1255,37 @@
     },
     {
       "command": "twoway",
-      "content_file": "expanded_command_guides/twoway.txt",
-      "content_sha256": "b2d80c3fb964157abbb78daf0edf89050683267a2b914f1901830b1167e8abc8",
+      "content_sha256": "be9ac9e9e5cc6a3658051d6cced67cb89ba21a11cdf604dfb3487ab893483ff7",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 80
+          "end": 75
         },
         {
           "id": "definition",
           "title": "Remarks and examples",
-          "start": 81,
-          "end": 243
+          "start": 76,
+          "end": 238
         },
         {
           "id": "syntax",
           "title": "Syntax",
-          "start": 244,
-          "end": 295
+          "start": 239,
+          "end": 290
         },
         {
           "id": "restrictions",
           "title": "Multiple if and in restrictions",
-          "start": 296,
-          "end": 331
+          "start": 291,
+          "end": 326
         },
         {
           "id": "plot-options",
           "title": "twoway and plot options",
-          "start": 332,
-          "end": 371
+          "start": 327,
+          "end": 366
         }
       ],
       "required_sections": [
@@ -1323,38 +1295,37 @@
     },
     {
       "command": "use",
-      "content_file": "expanded_command_guides/use.txt",
-      "content_sha256": "bd73706c04b62760d2d53ae967ac09ccad5011b6ae0c703a2a34ee8479d89af4",
+      "content_sha256": "47aac44ceb2756a7e486548d83fee65d47816923357d488d1552c3255a671232",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start and syntax",
           "start": 1,
-          "end": 50
+          "end": 45
         },
         {
           "id": "examples",
           "title": "Remarks and examples",
-          "start": 51,
-          "end": 84
+          "start": 46,
+          "end": 79
         },
         {
           "id": "technical-note",
           "title": "Technical note",
-          "start": 85,
-          "end": 100
+          "start": 80,
+          "end": 95
         },
         {
           "id": "subset",
           "title": "Example 3",
-          "start": 101,
-          "end": 127
+          "start": 96,
+          "end": 122
         },
         {
           "id": "example-4",
           "title": "Example 4",
-          "start": 128,
-          "end": 151
+          "start": 123,
+          "end": 146
         }
       ],
       "required_sections": [
@@ -1369,40 +1340,39 @@
     },
     {
       "command": "areg",
-      "content_file": "expanded_command_guides/areg.txt",
-      "content_sha256": "c5fe69d39a6c7ea07f6ef8af73b15f617c4ef2aa6a3420c60253d1fb3a7fe319",
+      "content_sha256": "5eca09b2743c22914214cc39af492de91613a20c563c9c4ae978939c0a2b294f",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 159
+          "end": 150
         },
         {
           "id": "remarks",
           "title": "Remarks and examples, including absorption, VCE, intercept, and prediction technical notes",
-          "start": 160,
-          "end": 305,
+          "start": 151,
+          "end": 296,
           "read_when": "Read as a whole for absorption assumptions, the intercept, VCE differences, and prediction/sample caveats."
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 306,
-          "end": 369,
+          "start": 297,
+          "end": 360,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 370,
-          "end": 442
+          "start": 361,
+          "end": 433
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 443,
-          "end": 473
+          "start": 434,
+          "end": 464
         }
       ],
       "required_sections": [
@@ -1412,57 +1382,56 @@
     },
     {
       "command": "codebook",
-      "content_file": "expanded_command_guides/codebook.txt",
-      "content_sha256": "ffcfe0f7abc8b173b1ef7da02caf50fc56b695d8741d2d6498d557c9f3f18533",
+      "content_sha256": "37eb38b5fa44f1f9a9528d62be0b3cd3ace11b77b781e0e8bf15ec7cb7f794d5",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 99
+          "end": 92
         },
         {
           "id": "default_output",
           "title": "Default output, example 1, and continuous versus categorical classification",
-          "start": 100,
-          "end": 161
+          "start": 93,
+          "end": 154
         },
         {
           "id": "continuous_variables",
           "title": "Example 2",
-          "start": 162,
-          "end": 231,
+          "start": 155,
+          "end": 224,
           "read_when": "Read Example 2 for mv missing-value patterns, arrow interpretation, and measurement units; it is not limited to continuous-variable summaries."
         },
         {
           "id": "label_languages",
           "title": "Example 3",
-          "start": 232,
-          "end": 274
+          "start": 225,
+          "end": 267
         },
         {
           "id": "compact",
           "title": "Example 4",
-          "start": 275,
-          "end": 316
+          "start": 268,
+          "end": 309
         },
         {
           "id": "problems",
           "title": "Example 5 and detecting and interpreting potential data problems",
-          "start": 317,
-          "end": 439
+          "start": 310,
+          "end": 432
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 440,
-          "end": 454
+          "start": 433,
+          "end": 447
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 455,
-          "end": 471
+          "start": 448,
+          "end": 464
         }
       ],
       "required_sections": [
@@ -1474,189 +1443,188 @@
     },
     {
       "command": "collect_style",
-      "content_file": "expanded_command_guides/collect_style.txt",
       "detail": {
         "sections": [
           {
             "id": "autolevels",
             "title": "collect style autolevels",
             "start": 1,
-            "end": 117
+            "end": 112
           },
           {
             "id": "cell-syntax",
             "title": "Cell syntax",
-            "start": 118,
-            "end": 245
+            "start": 113,
+            "end": 238
           },
           {
             "id": "cell-main",
             "title": "Cell main",
-            "start": 246,
-            "end": 267
+            "start": 239,
+            "end": 259
           },
           {
             "id": "cell-borders-fonts",
             "title": "Cell borders fonts",
-            "start": 268,
-            "end": 326
+            "start": 260,
+            "end": 315
           },
           {
             "id": "cell-shading-alignment",
             "title": "Cell shading alignment",
-            "start": 327,
-            "end": 354
+            "start": 316,
+            "end": 340
           },
           {
             "id": "cell-formats",
             "title": "Cell formats",
-            "start": 355,
-            "end": 383,
+            "start": 341,
+            "end": 368,
             "read_when": "nformat() for numbers, sformat() for surrounding text."
           },
           {
             "id": "cell-remarks",
             "title": "Cell remarks",
-            "start": 384,
-            "end": 390
+            "start": 369,
+            "end": 375
           },
           {
             "id": "cell-results",
             "title": "Cell results",
-            "start": 391,
-            "end": 409
+            "start": 376,
+            "end": 394
           },
           {
             "id": "clear",
             "title": "collect style clear",
-            "start": 410,
-            "end": 448
+            "start": 395,
+            "end": 428
           },
           {
             "id": "column",
             "title": "collect style column",
-            "start": 449,
-            "end": 683
+            "start": 429,
+            "end": 656
           },
           {
             "id": "cons",
             "title": "collect style cons",
-            "start": 684,
-            "end": 767
+            "start": 657,
+            "end": 735
           },
           {
             "id": "header",
             "title": "collect style header",
-            "start": 768,
-            "end": 945
+            "start": 736,
+            "end": 908
           },
           {
             "id": "html",
             "title": "collect style html",
-            "start": 946,
-            "end": 1027
+            "start": 909,
+            "end": 985
           },
           {
             "id": "notes",
             "title": "collect style notes",
-            "start": 1028,
-            "end": 1220
+            "start": 986,
+            "end": 1170
           },
           {
             "id": "putdocx",
             "title": "collect style putdocx",
-            "start": 1221,
-            "end": 1351
+            "start": 1171,
+            "end": 1294
           },
           {
             "id": "putpdf",
             "title": "collect style putpdf",
-            "start": 1352,
-            "end": 1478
+            "start": 1295,
+            "end": 1414
           },
           {
             "id": "row-syntax",
             "title": "Row syntax",
-            "start": 1479,
-            "end": 1549
+            "start": 1415,
+            "end": 1480
           },
           {
             "id": "row-main",
             "title": "Row main",
-            "start": 1550,
-            "end": 1583
+            "start": 1481,
+            "end": 1513
           },
           {
             "id": "row-split",
             "title": "Row split",
-            "start": 1584,
-            "end": 1608
+            "start": 1514,
+            "end": 1537
           },
           {
             "id": "row-stack",
             "title": "Row stack",
-            "start": 1609,
-            "end": 1638
+            "start": 1538,
+            "end": 1566
           },
           {
             "id": "row-examples",
             "title": "Row examples",
-            "start": 1639,
-            "end": 1829
+            "start": 1567,
+            "end": 1757
           },
           {
             "id": "row-results",
             "title": "Row results",
-            "start": 1830,
-            "end": 1847
+            "start": 1758,
+            "end": 1775
           },
           {
             "id": "save",
             "title": "collect style save",
-            "start": 1848,
-            "end": 1913
+            "start": 1776,
+            "end": 1839
           },
           {
             "id": "showbase",
             "title": "collect style showbase",
-            "start": 1914,
-            "end": 2066
+            "start": 1840,
+            "end": 1987
           },
           {
             "id": "showempty",
             "title": "collect style showempty",
-            "start": 2067,
-            "end": 2200
+            "start": 1988,
+            "end": 2116
           },
           {
             "id": "showomit",
             "title": "collect style showomit",
-            "start": 2201,
-            "end": 2258
+            "start": 2117,
+            "end": 2170
           },
           {
             "id": "table",
             "title": "collect style table",
-            "start": 2259,
-            "end": 2424
+            "start": 2171,
+            "end": 2331
           },
           {
             "id": "tex",
             "title": "collect style tex",
-            "start": 2425,
-            "end": 2503
+            "start": 2332,
+            "end": 2405
           },
           {
             "id": "title",
             "title": "collect style title",
-            "start": 2504,
-            "end": 2692
+            "start": 2406,
+            "end": 2586
           },
           {
             "id": "use",
             "title": "collect style use",
-            "start": 2693,
-            "end": 2855
+            "start": 2587,
+            "end": 2745
           }
         ],
         "required_sections": [],
@@ -1749,285 +1717,284 @@
           ]
         }
       },
-      "content_sha256": "cfe2573557fc4a2f6315c297d1e1fb267d909d9ad11d73b1aa3857156d671400",
+      "content_sha256": "d1953b551da3fd079d6be062822c36b89f917ab27f14d5c97039c0b98340f404",
       "sections": [
         {
           "id": "autolevels",
           "title": "collect style autolevels",
           "start": 1,
-          "end": 117
+          "end": 112
         },
         {
           "id": "cell",
           "title": "collect style cell",
-          "start": 118,
-          "end": 409
+          "start": 113,
+          "end": 394
         },
         {
           "id": "clear",
           "title": "collect style clear",
-          "start": 410,
-          "end": 448
+          "start": 395,
+          "end": 428
         },
         {
           "id": "column",
           "title": "collect style column",
-          "start": 449,
-          "end": 683
+          "start": 429,
+          "end": 656
         },
         {
           "id": "cons",
           "title": "collect style cons",
-          "start": 684,
-          "end": 767
+          "start": 657,
+          "end": 735
         },
         {
           "id": "header",
           "title": "collect style header",
-          "start": 768,
-          "end": 945
+          "start": 736,
+          "end": 908
         },
         {
           "id": "html",
           "title": "collect style html",
-          "start": 946,
-          "end": 1027
+          "start": 909,
+          "end": 985
         },
         {
           "id": "notes",
           "title": "collect style notes",
-          "start": 1028,
-          "end": 1220
+          "start": 986,
+          "end": 1170
         },
         {
           "id": "putdocx",
           "title": "collect style putdocx",
-          "start": 1221,
-          "end": 1351
+          "start": 1171,
+          "end": 1294
         },
         {
           "id": "putpdf",
           "title": "collect style putpdf",
-          "start": 1352,
-          "end": 1478
+          "start": 1295,
+          "end": 1414
         },
         {
           "id": "row",
           "title": "collect style row",
-          "start": 1479,
-          "end": 1847
+          "start": 1415,
+          "end": 1775
         },
         {
           "id": "save",
           "title": "collect style save",
-          "start": 1848,
-          "end": 1913
+          "start": 1776,
+          "end": 1839
         },
         {
           "id": "showbase",
           "title": "collect style showbase",
-          "start": 1914,
-          "end": 2066
+          "start": 1840,
+          "end": 1987
         },
         {
           "id": "showempty",
           "title": "collect style showempty",
-          "start": 2067,
-          "end": 2200
+          "start": 1988,
+          "end": 2116
         },
         {
           "id": "showomit",
           "title": "collect style showomit",
-          "start": 2201,
-          "end": 2258
+          "start": 2117,
+          "end": 2170
         },
         {
           "id": "table",
           "title": "collect style table",
-          "start": 2259,
-          "end": 2424
+          "start": 2171,
+          "end": 2331
         },
         {
           "id": "tex",
           "title": "collect style tex",
-          "start": 2425,
-          "end": 2503
+          "start": 2332,
+          "end": 2405
         },
         {
           "id": "title",
           "title": "collect style title",
-          "start": 2504,
-          "end": 2692
+          "start": 2406,
+          "end": 2586
         },
         {
           "id": "use",
           "title": "collect style use",
-          "start": 2693,
-          "end": 2855
+          "start": 2587,
+          "end": 2745
         }
       ],
       "required_sections": []
     },
     {
       "command": "dtable",
-      "content_file": "expanded_command_guides/dtable.txt",
       "detail": {
         "sections": [
           {
             "id": "command",
             "title": "Command",
             "start": 1,
-            "end": 88
+            "end": 83
           },
           {
             "id": "layout-syntax",
             "title": "Layout syntax",
-            "start": 89,
-            "end": 112
+            "start": 84,
+            "end": 107
           },
           {
             "id": "style-syntax",
             "title": "Style syntax",
-            "start": 113,
-            "end": 128
+            "start": 108,
+            "end": 123
           },
           {
             "id": "stat-syntax",
             "title": "Stat syntax",
-            "start": 129,
-            "end": 150
+            "start": 124,
+            "end": 145
           },
           {
             "id": "export-syntax",
             "title": "Export syntax",
-            "start": 151,
-            "end": 217
+            "start": 146,
+            "end": 212
           },
           {
             "id": "qualifiers",
             "title": "Qualifiers",
-            "start": 218,
-            "end": 222
+            "start": 213,
+            "end": 217
           },
           {
             "id": "text-specifications",
             "title": "Text specifications",
-            "start": 223,
-            "end": 261
+            "start": 218,
+            "end": 256
           },
           {
             "id": "table-options",
             "title": "Table options",
-            "start": 262,
-            "end": 347
+            "start": 257,
+            "end": 341
           },
           {
             "id": "survey-sample",
             "title": "Survey sample",
-            "start": 348,
-            "end": 395
+            "start": 342,
+            "end": 387
           },
           {
             "id": "continuous-options",
             "title": "Continuous options",
-            "start": 396,
-            "end": 465
+            "start": 388,
+            "end": 456
           },
           {
             "id": "factor-options",
             "title": "Factor options",
-            "start": 466,
-            "end": 514
+            "start": 457,
+            "end": 504
           },
           {
             "id": "composite-options",
             "title": "Composite options",
-            "start": 515,
-            "end": 530
+            "start": 505,
+            "end": 519
           },
           {
             "id": "formats",
             "title": "Formats",
-            "start": 531,
-            "end": 554
+            "start": 520,
+            "end": 542
           },
           {
             "id": "titles-notes",
             "title": "Titles notes",
-            "start": 555,
-            "end": 623
+            "start": 543,
+            "end": 609
           },
           {
             "id": "export-options",
             "title": "Export options",
-            "start": 624,
-            "end": 659
+            "start": 610,
+            "end": 644
           },
           {
             "id": "collection-options",
             "title": "Collection options",
-            "start": 660,
-            "end": 692
+            "start": 645,
+            "end": 676
           },
           {
             "id": "introduction",
             "title": "Remarks contents and Introduction: the DTable collection",
-            "start": 693,
-            "end": 718
+            "start": 677,
+            "end": 702
           },
           {
             "id": "first_example",
             "title": "A first example",
-            "start": 719,
-            "end": 799
+            "start": 703,
+            "end": 783
           },
           {
             "id": "groups",
             "title": "Describe variables across groups",
-            "start": 800,
-            "end": 865
+            "start": 784,
+            "end": 849
           },
           {
             "id": "survey",
             "title": "Survey data",
-            "start": 866,
-            "end": 940
+            "start": 850,
+            "end": 924
           },
           {
             "id": "reuse_styles",
             "title": "Save your style choices for next time",
-            "start": 941,
-            "end": 1017
+            "start": 925,
+            "end": 1001
           },
           {
             "id": "composite_results",
             "title": "Composite results",
-            "start": 1018,
-            "end": 1086
+            "start": 1002,
+            "end": 1070
           },
           {
             "id": "default_style",
             "title": "The default style",
-            "start": 1087,
-            "end": 1198
+            "start": 1071,
+            "end": 1182
           },
           {
             "id": "methods",
             "title": "Methods and formulas",
-            "start": 1199,
-            "end": 1264
+            "start": 1183,
+            "end": 1248
           },
           {
             "id": "appendix",
             "title": "Appendix",
-            "start": 1265,
-            "end": 1344
+            "start": 1249,
+            "end": 1328
           },
           {
             "id": "references",
             "title": "References and closing material",
-            "start": 1345,
-            "end": 1361
+            "start": 1329,
+            "end": 1345
           }
         ],
         "required_sections": [
@@ -2329,73 +2296,73 @@
           ]
         }
       },
-      "content_sha256": "b5073781b61515cd64f941590551a3e62bf6b778b41a1f0d1fe3424f3a1b6c23",
+      "content_sha256": "8cfb1e46e54430ccfd455d056c33e0e0675fedf5d8915cb2f47d5a467636760c",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 692
+          "end": 676
         },
         {
           "id": "introduction",
           "title": "Remarks contents and Introduction: the DTable collection",
-          "start": 693,
-          "end": 718
+          "start": 677,
+          "end": 702
         },
         {
           "id": "first_example",
           "title": "A first example",
-          "start": 719,
-          "end": 799
+          "start": 703,
+          "end": 783
         },
         {
           "id": "groups",
           "title": "Describe variables across groups",
-          "start": 800,
-          "end": 865
+          "start": 784,
+          "end": 849
         },
         {
           "id": "survey",
           "title": "Survey data",
-          "start": 866,
-          "end": 940
+          "start": 850,
+          "end": 924
         },
         {
           "id": "reuse_styles",
           "title": "Save your style choices for next time",
-          "start": 941,
-          "end": 1017
+          "start": 925,
+          "end": 1001
         },
         {
           "id": "composite_results",
           "title": "Composite results",
-          "start": 1018,
-          "end": 1086
+          "start": 1002,
+          "end": 1070
         },
         {
           "id": "default_style",
           "title": "The default style",
-          "start": 1087,
-          "end": 1198
+          "start": 1071,
+          "end": 1182
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 1199,
-          "end": 1264
+          "start": 1183,
+          "end": 1248
         },
         {
           "id": "appendix",
           "title": "Appendix",
-          "start": 1265,
-          "end": 1344
+          "start": 1249,
+          "end": 1328
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1345,
-          "end": 1361
+          "start": 1329,
+          "end": 1345
         }
       ],
       "required_sections": [
@@ -2407,74 +2374,73 @@
     },
     {
       "command": "egen",
-      "content_file": "expanded_command_guides/egen.txt",
-      "content_sha256": "8c892fa38f49054a5896bd3f5e51d3430eac52027b0a5388dc04fd5a7b57dc96",
+      "content_sha256": "cd28f6860980bee25b9f854decc15be11d740f06bbcf00f73998775714ed1f72",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 240
+          "end": 235
         },
         {
           "id": "summary_statistics",
           "title": "Remarks contents, Summary statistics, and Definitions of egen summary functions",
-          "start": 241,
-          "end": 335
+          "start": 236,
+          "end": 330
         },
         {
           "id": "missing_values",
           "title": "Missing values",
-          "start": 336,
-          "end": 438
+          "start": 331,
+          "end": 433
         },
         {
           "id": "patterns",
           "title": "Generating patterns",
-          "start": 439,
-          "end": 574
+          "start": 434,
+          "end": 569
         },
         {
           "id": "variable_differences",
           "title": "Marking differences among variables",
-          "start": 575,
-          "end": 602
+          "start": 570,
+          "end": 597
         },
         {
           "id": "ranks",
           "title": "Ranks",
-          "start": 603,
-          "end": 643
+          "start": 598,
+          "end": 638
         },
         {
           "id": "standardized_variables",
           "title": "Standardized variables",
-          "start": 644,
-          "end": 688
+          "start": 639,
+          "end": 683
         },
         {
           "id": "row_functions",
           "title": "Row functions",
-          "start": 689,
-          "end": 785
+          "start": 684,
+          "end": 780
         },
         {
           "id": "categorical_variables",
           "title": "Categorical and integer variables",
-          "start": 786,
-          "end": 894
+          "start": 781,
+          "end": 889
         },
         {
           "id": "string_variables",
           "title": "String variables",
-          "start": 895,
-          "end": 981
+          "start": 890,
+          "end": 976
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 982,
-          "end": 1027
+          "start": 977,
+          "end": 1022
         }
       ],
       "required_sections": [
@@ -2485,124 +2451,123 @@
     },
     {
       "command": "etable",
-      "content_file": "expanded_command_guides/etable.txt",
       "detail": {
         "sections": [
           {
             "id": "command",
             "title": "Command",
             "start": 1,
-            "end": 85
+            "end": 80
           },
           {
             "id": "stat-syntax",
             "title": "Stat syntax",
-            "start": 86,
-            "end": 105
+            "start": 81,
+            "end": 100
           },
           {
             "id": "style-syntax",
             "title": "Style syntax",
-            "start": 106,
-            "end": 139
+            "start": 101,
+            "end": 134
           },
           {
             "id": "export-syntax",
             "title": "Export syntax",
-            "start": 140,
-            "end": 207
+            "start": 135,
+            "end": 202
           },
           {
             "id": "text-specifications",
             "title": "Text specifications",
-            "start": 208,
-            "end": 246
+            "start": 203,
+            "end": 241
           },
           {
             "id": "table-options",
             "title": "Table options",
-            "start": 247,
-            "end": 278
+            "start": 242,
+            "end": 272
           },
           {
             "id": "coefficient-options",
             "title": "Coefficient options",
-            "start": 279,
-            "end": 345,
+            "start": 273,
+            "end": 338,
             "read_when": "cstat() for coefficients and SEs. See model-options for N."
           },
           {
             "id": "model-options",
             "title": "Model options",
-            "start": 346,
-            "end": 405,
+            "start": 339,
+            "end": 397,
             "read_when": "mstat() for N and fit statistics."
           },
           {
             "id": "equation-options",
             "title": "Equation options",
-            "start": 406,
-            "end": 415
+            "start": 398,
+            "end": 406
           },
           {
             "id": "star-options",
             "title": "Star options",
-            "start": 416,
-            "end": 445
+            "start": 407,
+            "end": 435
           },
           {
             "id": "titles-notes",
             "title": "Titles notes",
-            "start": 446,
-            "end": 514
+            "start": 436,
+            "end": 502
           },
           {
             "id": "export-options",
             "title": "Export options",
-            "start": 515,
-            "end": 552
+            "start": 503,
+            "end": 539
           },
           {
             "id": "collection-options",
             "title": "Collection options",
-            "start": 553,
-            "end": 580
+            "start": 540,
+            "end": 566
           },
           {
             "id": "introduction",
             "title": "Remarks contents and Introduction: the ETable collection",
-            "start": 581,
-            "end": 601
+            "start": 567,
+            "end": 587
           },
           {
             "id": "first_example",
             "title": "A first example",
-            "start": 602,
-            "end": 690
+            "start": 588,
+            "end": 676
           },
           {
             "id": "comparing_models",
             "title": "Table comparing regression results",
-            "start": 691,
-            "end": 783
+            "start": 677,
+            "end": 769
           },
           {
             "id": "multiple_equations",
             "title": "Multiple-equation models",
-            "start": 784,
-            "end": 851
+            "start": 770,
+            "end": 837
           },
           {
             "id": "appendix",
             "title": "Appendix",
-            "start": 852,
-            "end": 931
+            "start": 838,
+            "end": 917
           },
           {
             "id": "references",
             "title": "References and closing material",
-            "start": 932,
-            "end": 946
+            "start": 918,
+            "end": 932
           }
         ],
         "required_sections": [
@@ -2773,49 +2738,49 @@
           ]
         }
       },
-      "content_sha256": "fab0953effcae9313bc278786cd2df7b4ea24d3d5749be18475768441f560a86",
+      "content_sha256": "46840e8adb8161eceb8535250bf95c4bf448f6df98ccff84a2f0cff7d9e81e11",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 580
+          "end": 566
         },
         {
           "id": "introduction",
           "title": "Remarks contents and Introduction: the ETable collection",
-          "start": 581,
-          "end": 601
+          "start": 567,
+          "end": 587
         },
         {
           "id": "first_example",
           "title": "A first example",
-          "start": 602,
-          "end": 690
+          "start": 588,
+          "end": 676
         },
         {
           "id": "comparing_models",
           "title": "Table comparing regression results",
-          "start": 691,
-          "end": 783
+          "start": 677,
+          "end": 769
         },
         {
           "id": "multiple_equations",
           "title": "Multiple-equation models",
-          "start": 784,
-          "end": 851
+          "start": 770,
+          "end": 837
         },
         {
           "id": "appendix",
           "title": "Appendix",
-          "start": 852,
-          "end": 931
+          "start": 838,
+          "end": 917
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 932,
-          "end": 946
+          "start": 918,
+          "end": 932
         }
       ],
       "required_sections": [
@@ -2826,52 +2791,51 @@
     },
     {
       "command": "export_delimited",
-      "content_file": "expanded_command_guides/export_delimited.txt",
-      "content_sha256": "2d303efcab6d4862bdd7e0c234f42bdb4f94c65c279602a467bb7807a093a7c3",
+      "content_sha256": "291a2f1ffc5bed43077f0bc5215b035dbb4a483a74fdb403963a3c9a9aa20a73",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 210
+          "end": 204
         },
         {
           "id": "introduction",
           "title": "Remarks and examples: introduction",
-          "start": 211,
-          "end": 234
+          "start": 205,
+          "end": 228
         },
         {
           "id": "importing",
           "title": "Importing a text file",
-          "start": 235,
-          "end": 454,
+          "start": 229,
+          "end": 448,
           "read_when": "Read for importing, row and column selection, delimiters, and numeric or string types; later examples reuse the earlier file setup."
         },
         {
           "id": "exporting",
           "title": "Exporting to a text file",
-          "start": 455,
-          "end": 492,
+          "start": 449,
+          "end": 486,
           "read_when": "Read for export defaults and subsets; to follow the worked example, also read Importing a text file for the data created in example 4."
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 493,
-          "end": 496
+          "start": 487,
+          "end": 490
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 497,
-          "end": 507
+          "start": 491,
+          "end": 501
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 508,
-          "end": 510
+          "start": 502,
+          "end": 504
         }
       ],
       "required_sections": [
@@ -2882,98 +2846,97 @@
     },
     {
       "command": "graph_bar",
-      "content_file": "expanded_command_guides/graph_bar.txt",
-      "content_sha256": "83a2f97ce21036c5543f57c2efaf17afba55786922b13548169ad21c00743279",
+      "content_sha256": "e50a261ff78dc7185fe3ec097949de237e0571bf1e8f3d30fc2aaa103441da16",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 481
+          "end": 478
         },
         {
           "id": "remarks_contents",
           "title": "Remarks and examples: remarks contents",
-          "start": 482,
-          "end": 504
+          "start": 479,
+          "end": 501
         },
         {
           "id": "introduction_examples",
           "title": "Introduction",
-          "start": 505,
-          "end": 638
+          "start": 502,
+          "end": 635
         },
         {
           "id": "syntax_examples",
           "title": "Examples of syntax",
-          "start": 639,
-          "end": 699
+          "start": 636,
+          "end": 696
         },
         {
           "id": "bar_and_data_semantics",
           "title": "Treatment of bars; Treatment of data",
-          "start": 700,
-          "end": 892
+          "start": 697,
+          "end": 889
         },
         {
           "id": "frequencies",
           "title": "Obtaining frequencies",
-          "start": 893,
-          "end": 956
+          "start": 890,
+          "end": 953
         },
         {
           "id": "overlapping_bars",
           "title": "Multiple bars (overlapping the bars)",
-          "start": 957,
-          "end": 1071
+          "start": 954,
+          "end": 1068
         },
         {
           "id": "legend",
           "title": "Controlling the text of the legend",
-          "start": 1072,
-          "end": 1081
+          "start": 1069,
+          "end": 1078
         },
         {
           "id": "multiple_over",
           "title": "Multiple over( )s (repeating the bars)",
-          "start": 1082,
-          "end": 1135
+          "start": 1079,
+          "end": 1132
         },
         {
           "id": "nested_over",
           "title": "Nested over( )s",
-          "start": 1136,
-          "end": 1233
+          "start": 1133,
+          "end": 1230
         },
         {
           "id": "many_categories",
           "title": "Charts with many categories",
-          "start": 1234,
-          "end": 1332
+          "start": 1231,
+          "end": 1329
         },
         {
           "id": "default_order",
           "title": "How bars are ordered",
-          "start": 1333,
-          "end": 1359
+          "start": 1330,
+          "end": 1356
         },
         {
           "id": "reordering",
           "title": "Reordering bars: prespecified, height, and derived order, with example",
-          "start": 1360,
-          "end": 1517
+          "start": 1357,
+          "end": 1514
         },
         {
           "id": "by_groups",
           "title": "Use with by( )",
-          "start": 1518,
-          "end": 1553
+          "start": 1515,
+          "end": 1550
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1554,
-          "end": 1583
+          "start": 1551,
+          "end": 1580
         }
       ],
       "required_sections": [
@@ -2985,50 +2948,49 @@
     },
     {
       "command": "histogram",
-      "content_file": "expanded_command_guides/histogram.txt",
-      "content_sha256": "552ba76508f81beee365ad0bab0275c679a0eb7f8d1055aa02ad7dd02b6b9d10",
+      "content_sha256": "610d6e1b1d1ee17cf65b975430ce72e109d2468a4a55a6c1aa71806ebfd9cf99",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 188
+          "end": 180
         },
         {
           "id": "remarks_contents",
           "title": "Remarks and examples: remarks contents",
-          "start": 189,
-          "end": 197
+          "start": 181,
+          "end": 189
         },
         {
           "id": "continuous",
           "title": "Histograms of continuous variables",
-          "start": 198,
-          "end": 341
+          "start": 190,
+          "end": 333
         },
         {
           "id": "density_overlays",
           "title": "Overlaying normal and kernel density estimates",
-          "start": 342,
-          "end": 396
+          "start": 334,
+          "end": 388
         },
         {
           "id": "discrete",
           "title": "Histograms of discrete variables",
-          "start": 397,
-          "end": 471
+          "start": 389,
+          "end": 463
         },
         {
           "id": "by_groups",
           "title": "Use with by()",
-          "start": 472,
-          "end": 576
+          "start": 464,
+          "end": 568
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 577,
-          "end": 594
+          "start": 569,
+          "end": 586
         }
       ],
       "required_sections": [
@@ -3038,52 +3000,51 @@
     },
     {
       "command": "import_delimited",
-      "content_file": "expanded_command_guides/import_delimited.txt",
-      "content_sha256": "2d303efcab6d4862bdd7e0c234f42bdb4f94c65c279602a467bb7807a093a7c3",
+      "content_sha256": "291a2f1ffc5bed43077f0bc5215b035dbb4a483a74fdb403963a3c9a9aa20a73",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 210
+          "end": 204
         },
         {
           "id": "introduction",
           "title": "Remarks and examples: introduction",
-          "start": 211,
-          "end": 234
+          "start": 205,
+          "end": 228
         },
         {
           "id": "importing",
           "title": "Importing a text file",
-          "start": 235,
-          "end": 454,
+          "start": 229,
+          "end": 448,
           "read_when": "Read for importing, row and column selection, delimiters, and numeric or string types; later examples reuse the earlier file setup."
         },
         {
           "id": "exporting",
           "title": "Exporting to a text file",
-          "start": 455,
-          "end": 492,
+          "start": 449,
+          "end": 486,
           "read_when": "Read for export defaults and subsets; to follow the worked example, also read Importing a text file for the data created in example 4."
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 493,
-          "end": 496
+          "start": 487,
+          "end": 490
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 497,
-          "end": 507
+          "start": 491,
+          "end": 501
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 508,
-          "end": 510
+          "start": 502,
+          "end": 504
         }
       ],
       "required_sections": [
@@ -3094,59 +3055,58 @@
     },
     {
       "command": "ivregress",
-      "content_file": "expanded_command_guides/ivregress.txt",
-      "content_sha256": "e4e7800ddd832249b226254eda38fbc35ca52cb4cd6c47cfa8d086c013d27eec",
+      "content_sha256": "3734c1b42217b41882a4c72eaea6f7536002af95464739e9b312b0df48e8fd5a",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 191
+          "end": 182
         },
         {
           "id": "model_semantics",
           "title": "Remarks introduction and instrumental-variables model specification",
-          "start": 192,
-          "end": 224
+          "start": 183,
+          "end": 215
         },
         {
           "id": "twosls_liml",
           "title": "2SLS and LIML estimators",
-          "start": 225,
-          "end": 322,
+          "start": 216,
+          "end": 313,
           "read_when": "Read for 2SLS or LIML examples and their instrument-specification notes; retain dataset setup."
         },
         {
           "id": "gmm",
           "title": "GMM estimator",
-          "start": 323,
-          "end": 482,
+          "start": 314,
+          "end": 473,
           "read_when": "Read for GMM, weighting matrices, and matching VCE choices; earlier setup may be needed."
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 483,
-          "end": 485
+          "start": 474,
+          "end": 476
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 486,
-          "end": 553,
+          "start": 477,
+          "end": 544,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 554,
-          "end": 731
+          "start": 545,
+          "end": 722
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 732,
-          "end": 833
+          "start": 723,
+          "end": 824
         }
       ],
       "required_sections": [
@@ -3156,44 +3116,43 @@
     },
     {
       "command": "list",
-      "content_file": "expanded_command_guides/list.txt",
-      "content_sha256": "c4ed13e9c605d9a3b2e3784c969c42f7a5481fb47e3b6777eea2ee110a308e14",
+      "content_sha256": "8bc5c26f8f0a032a2ef5c56f36253fb53d162f9a48ddd9c4af5224b6b683b409",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 252
+          "end": 243
         },
         {
           "id": "display_semantics",
           "title": "Remarks introduction, Example 1, and display, string, label, and ordering technical notes",
-          "start": 253,
-          "end": 348
+          "start": 244,
+          "end": 339
         },
         {
           "id": "example_2",
           "title": "Example 2",
-          "start": 349,
-          "end": 386
+          "start": 340,
+          "end": 377
         },
         {
           "id": "example_3",
           "title": "Example 3",
-          "start": 387,
-          "end": 457
+          "start": 378,
+          "end": 448
         },
         {
           "id": "example_4",
           "title": "Example 4",
-          "start": 458,
-          "end": 541
+          "start": 449,
+          "end": 532
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 542,
-          "end": 551
+          "start": 533,
+          "end": 542
         }
       ],
       "required_sections": [
@@ -3203,51 +3162,50 @@
     },
     {
       "command": "logistic",
-      "content_file": "expanded_command_guides/logistic.txt",
-      "content_sha256": "9c6f4e05b748eabb8daa46e0827899a8ca4bc847c521e0d1444b87e4bb56bbfa",
+      "content_sha256": "2a8b653a96a05cae7054bd9f1480e0ad52de231b27ad2d45c594ce7501ac21dd",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 105
+          "end": 96
         },
         {
           "id": "logistic_logit",
           "title": "logistic and logit, including examples 1 and 2",
-          "start": 106,
-          "end": 255
+          "start": 97,
+          "end": 246
         },
         {
           "id": "robust_variance",
           "title": "Robust estimate of variance",
-          "start": 256,
-          "end": 356
+          "start": 247,
+          "end": 347
         },
         {
           "id": "video",
           "title": "Video examples",
-          "start": 357,
-          "end": 361
+          "start": 348,
+          "end": 352
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 362,
-          "end": 427,
+          "start": 353,
+          "end": 418,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 428,
-          "end": 447
+          "start": 419,
+          "end": 438
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 448,
-          "end": 507
+          "start": 439,
+          "end": 498
         }
       ],
       "required_sections": [
@@ -3257,45 +3215,44 @@
     },
     {
       "command": "logit",
-      "content_file": "expanded_command_guides/logit.txt",
-      "content_sha256": "06300c2fca26cb56c21e2dec8d4a3433c7945e04a3a4245797ae890cad7540d2",
+      "content_sha256": "2acc3975dbfebe73bd2cbd564f0772b2ab1abd3519fb20a6f9ffa5851409e0c6",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 112
+          "end": 103
         },
         {
           "id": "basic_usage",
           "title": "Remarks and examples: basic usage",
-          "start": 113,
-          "end": 206
+          "start": 104,
+          "end": 197
         },
         {
           "id": "identification",
           "title": "Model identification",
-          "start": 207,
-          "end": 473
+          "start": 198,
+          "end": 464
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 474,
-          "end": 540,
+          "start": 465,
+          "end": 531,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 541,
-          "end": 570
+          "start": 532,
+          "end": 559
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 571,
-          "end": 638
+          "start": 560,
+          "end": 627
         }
       ],
       "required_sections": [
@@ -3306,144 +3263,143 @@
     },
     {
       "command": "margins",
-      "content_file": "expanded_command_guides/margins.txt",
-      "content_sha256": "dd3d893192eb49f1fa3690dfe5755f7976ef9c4b331d711cf0cf9aa175352192",
+      "content_sha256": "6d724960e98d879c1c9cf66b33fa4c0efe43d04e05e4bbe90605fed466a92140",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 413
+          "end": 402
         },
         {
           "id": "introduction",
           "title": "Remarks contents, Introduction, and Obtaining margins of responses: common semantics",
-          "start": 414,
-          "end": 510
+          "start": 403,
+          "end": 499
         },
         {
           "id": "response_examples",
           "title": "Obtaining margins of responses: complete examples 1-15",
-          "start": 511,
-          "end": 1133,
+          "start": 500,
+          "end": 1122,
           "read_when": "response 예시가 필요할 때; 공유 모형·자료 setup을 포함한 큰 묶음으로 읽는다."
         },
         {
           "id": "derivative_semantics",
           "title": "Derivative response semantics, at(), elasticities, and derivatives versus discrete differences",
-          "start": 1134,
-          "end": 1269,
+          "start": 1123,
+          "end": 1258,
           "read_when": "dydx/elasticity/discrete change 또는 response와 derivative의 차이를 다룰 때."
         },
         {
           "id": "derivative_examples",
           "title": "Obtaining margins of derivatives: complete examples 16-18",
-          "start": 1270,
-          "end": 1363,
+          "start": 1259,
+          "end": 1352,
           "read_when": "derivative 예시가 필요할 때; derivative_semantics와 선행 모형/setup도 함께 읽는다."
         },
         {
           "id": "survey_samples",
           "title": "Obtaining margins with survey data and representative samples",
-          "start": 1364,
-          "end": 1471,
+          "start": 1353,
+          "end": 1460,
           "read_when": "survey 또는 공변량 표집을 반영하는 VCE를 다룰 때."
         },
         {
           "id": "standardizing",
           "title": "Standardizing margins",
-          "start": 1472,
-          "end": 1490,
+          "start": 1461,
+          "end": 1479,
           "read_when": "추정 자료와 다른 기준 모집단에서 평균낼 때; 적합 모형·noesample·weights 문맥도 읽는다."
         },
         {
           "id": "balanced_data",
           "title": "Obtaining margins as though the data were balanced",
-          "start": 1491,
-          "end": 1750,
+          "start": 1480,
+          "end": 1739,
           "read_when": "asbalanced·empty cells를 다룰 때; estimability와 자체 자료/회귀 setup을 함께 읽는다."
         },
         {
           "id": "nested_designs",
           "title": "Obtaining margins with nested designs",
-          "start": 1751,
-          "end": 1877,
+          "start": 1740,
+          "end": 1866,
           "read_when": "within과 nested design을 다룰 때; 선행 모형과 balanced-data 문맥도 확인한다."
         },
         {
           "id": "model-specification",
           "title": "Requirements for model specification",
-          "start": 1878,
-          "end": 1969,
+          "start": 1867,
+          "end": 1958,
           "read_when": "모델 명세의 공통 주의; 수동 변환변수와 at()의 의존성을 포함한다."
         },
         {
           "id": "estimability",
           "title": "Estimability of margins",
-          "start": 1970,
-          "end": 2010,
+          "start": 1959,
+          "end": 1999,
           "read_when": "nonestimable margin·empty cells·asbalanced의 의미를 판단할 때."
         },
         {
           "id": "tests",
           "title": "Manipulability of tests",
-          "start": 2011,
-          "end": 2047,
+          "start": 2000,
+          "end": 2036,
           "read_when": "Wald test와 변환된 response의 검정 해석을 다룰 때."
         },
         {
           "id": "estimates-use",
           "title": "Using margins after the estimates use command",
-          "start": 2048,
-          "end": 2104,
+          "start": 2037,
+          "end": 2093,
           "read_when": "저장 추정치를 불러오거나 자료·e(sample) 재구성·noesample/force/VCE의 관계를 다룰 때."
         },
         {
           "id": "at-syntax",
           "title": "Syntax of at()",
-          "start": 2105,
-          "end": 2180,
+          "start": 2094,
+          "end": 2169,
           "read_when": "at() 설정·modifier·우선순위·조합을 다룰 때; model-specification도 함께 읽는다."
         },
         {
           "id": "supported-estimators",
           "title": "Estimation commands that may be used with margins",
-          "start": 2181,
-          "end": 2191,
+          "start": 2170,
+          "end": 2180,
           "read_when": "margins를 지원하는 estimator 범위와 제한을 파악할 때."
         },
         {
           "id": "video",
           "title": "Video examples",
-          "start": 2192,
-          "end": 2197
+          "start": 2181,
+          "end": 2186
         },
         {
           "id": "glossary",
           "title": "Glossary",
-          "start": 2198,
-          "end": 2296,
+          "start": 2187,
+          "end": 2285,
           "read_when": "용어가 불명확하거나 response·derivative·standardization을 구별할 때."
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 2297,
-          "end": 2403,
+          "start": 2286,
+          "end": 2392,
           "read_when": "post 또는 후속 표·그림·계산에서 결과 상태를 사용할 때."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 2404,
-          "end": 2698,
+          "start": 2393,
+          "end": 2687,
           "read_when": "SE·estimability 등 통계적 원리와 수학적 근거가 필요할 때."
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 2699,
-          "end": 2774
+          "start": 2688,
+          "end": 2763
         }
       ],
       "required_sections": [
@@ -3455,110 +3411,109 @@
     },
     {
       "command": "marginsplot",
-      "content_file": "expanded_command_guides/marginsplot.txt",
-      "content_sha256": "d43623c147ea55a3b51acd3826e7d9165fda2e3ed912fd803117b19d86d839c3",
+      "content_sha256": "9b0086dab79b175be08483044f70fd943f76eabb170e3cae6dec31a51ae1717c",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 262
+          "end": 250
         },
         {
           "id": "introduction_and_dataset",
           "title": "Remarks contents, Introduction, and Dataset",
-          "start": 263,
-          "end": 318
+          "start": 251,
+          "end": 306
         },
         {
           "id": "profile_plots",
           "title": "Profile plots",
-          "start": 319,
-          "end": 411
+          "start": 307,
+          "end": 399
         },
         {
           "id": "interaction_plots",
           "title": "Interaction plots",
-          "start": 412,
-          "end": 460
+          "start": 400,
+          "end": 448
         },
         {
           "id": "contrasts",
           "title": "Contrasts of margins—effects (discrete marginal effects)",
-          "start": 461,
-          "end": 549
+          "start": 449,
+          "end": 537
         },
         {
           "id": "threeway_interactions",
           "title": "Three-way interactions",
-          "start": 550,
-          "end": 725
+          "start": 538,
+          "end": 713
         },
         {
           "id": "continuous_covariates",
           "title": "Continuous covariates",
-          "start": 726,
-          "end": 963
+          "start": 714,
+          "end": 951
         },
         {
           "id": "every_continuous_value",
           "title": "Plots at every value of a continuous covariate",
-          "start": 964,
-          "end": 984
+          "start": 952,
+          "end": 972
         },
         {
           "id": "at_group_contrasts",
           "title": "Contrasts of at() groups—discrete effects",
-          "start": 985,
-          "end": 1123
+          "start": 973,
+          "end": 1111
         },
         {
           "id": "graph_dimensions",
           "title": "Controlling the graph’s dimensions",
-          "start": 1124,
-          "end": 1409
+          "start": 1112,
+          "end": 1397
         },
         {
           "id": "pairwise",
           "title": "Pairwise comparisons; Horizontal is sometimes better",
-          "start": 1410,
-          "end": 1499
+          "start": 1398,
+          "end": 1487
         },
         {
           "id": "marginal_effects",
           "title": "Marginal effects",
-          "start": 1500,
-          "end": 1579
+          "start": 1488,
+          "end": 1567
         },
         {
           "id": "subsetting_results",
           "title": "Plotting a subset of the results from margins",
-          "start": 1580,
-          "end": 1595
+          "start": 1568,
+          "end": 1583
         },
         {
           "id": "advanced_usage",
           "title": "Advanced usage: multiple terms, multiple at() options, and adding scatterplots",
-          "start": 1596,
-          "end": 1882
+          "start": 1584,
+          "end": 1870
         },
         {
           "id": "video",
           "title": "Video examples",
-          "start": 1883,
-          "end": 1889
+          "start": 1871,
+          "end": 1877
         },
         {
           "id": "dimlist_syntax",
           "title": "Addendum: Advanced uses of dimlist",
-          "start": 1890,
-          "end": 1919
+          "start": 1878,
+          "end": 1907
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1920,
-          "end": 1952
+          "start": 1908,
+          "end": 1940
         }
       ],
       "required_sections": [
@@ -3571,40 +3526,39 @@
     },
     {
       "command": "merge",
-      "content_file": "expanded_command_guides/merge.txt",
-      "content_sha256": "3b943254a6843544dcfd04c331137c3c7e82c4bbb2bc89e750dd0d0a040d425c",
+      "content_sha256": "37a933c0796560760ba76ce590889dafe3e1c85c2e970e464405e0decd8e9455",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 184
+          "end": 177
         },
         {
           "id": "merge_semantics",
           "title": "Remarks contents and merge semantics: keys, multiplicity, overlap, sorting, m:m troubleshooting, and aliases",
-          "start": 185,
-          "end": 568
+          "start": 178,
+          "end": 561
         },
         {
           "read_when": "Read for one-to-one matches, assert failure leaving merged data in memory, and keep; the examples share the first setup.",
-          "start": 569,
-          "end": 698,
+          "start": 562,
+          "end": 691,
           "id": "examples-one-to-one",
           "title": "Examples 1-3: A 1:1 merge / Requiring matches / Keeping just the matches"
         },
         {
           "read_when": "Read for multiplicity, default overlap behavior, update and replace, match codes, and reversed file roles; retain the shared overlap datasets.",
-          "start": 699,
-          "end": 1067,
+          "start": 692,
+          "end": 1060,
           "id": "examples-many-to-one-overlap",
           "title": "Examples 4-9: Many-to-one matches / Overlapping variables / Updating missing data / Updating all common observations / More on the keep() option / A one-to-many merge"
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1068,
-          "end": 1094
+          "start": 1061,
+          "end": 1087
         }
       ],
       "required_sections": [
@@ -3614,51 +3568,50 @@
     },
     {
       "command": "nbreg",
-      "content_file": "expanded_command_guides/nbreg.txt",
-      "content_sha256": "4b5c581a2f90bc4f0e4205438e6d0591dbd53ad87ad087f5a1d75d2d28d95e2b",
+      "content_sha256": "203629bef3b07c07afaefa84e463c9f83a53795a48365b324ebfd9c9d089b351",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 197
+          "end": 184
         },
         {
           "id": "model_semantics",
           "title": "Remarks contents and Introduction to negative binomial regression",
-          "start": 198,
-          "end": 253
+          "start": 185,
+          "end": 240
         },
         {
           "id": "nbreg_examples",
           "title": "nbreg",
-          "start": 254,
-          "end": 362
+          "start": 241,
+          "end": 349
         },
         {
           "id": "gnbreg_examples",
           "title": "gnbreg",
-          "start": 363,
-          "end": 424
+          "start": 350,
+          "end": 411
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 425,
-          "end": 550,
+          "start": 412,
+          "end": 537,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 551,
-          "end": 616
+          "start": 538,
+          "end": 603
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 617,
-          "end": 661
+          "start": 604,
+          "end": 648
         }
       ],
       "required_sections": [
@@ -3669,51 +3622,50 @@
     },
     {
       "command": "poisson",
-      "content_file": "expanded_command_guides/poisson.txt",
-      "content_sha256": "28726b225d5520f8ed4cbad0c511a7e2a09dd0575a43ea4e090755f8c736ce06",
+      "content_sha256": "c1e1f24798c205917a8ee38def9719fabf262585e4991c5e2d750f4819e8721b",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 108
+          "end": 99
         },
         {
           "id": "model_semantics",
           "title": "Remarks introduction: incidence rate, exposure, and incidence-rate ratios",
-          "start": 109,
-          "end": 159
+          "start": 100,
+          "end": 150
         },
         {
           "id": "example_1_and_exposure_note",
           "title": "Example 1 and exposure and offset technical note",
-          "start": 160,
-          "end": 248
+          "start": 151,
+          "end": 239
         },
         {
           "id": "example_2",
           "title": "Example 2",
-          "start": 249,
-          "end": 311
+          "start": 240,
+          "end": 302
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 312,
-          "end": 372,
+          "start": 303,
+          "end": 363,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 373,
-          "end": 405
+          "start": 364,
+          "end": 394
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 406,
-          "end": 476
+          "start": 395,
+          "end": 465
         }
       ],
       "required_sections": [
@@ -3724,74 +3676,73 @@
     },
     {
       "command": "predict",
-      "content_file": "expanded_command_guides/predict.txt",
-      "content_sha256": "586e70d9da252ab92f76408e0f595359a5371950e958055a051f90a358f16a4b",
+      "content_sha256": "1cd2fc1140d6768d43a166ef4c50a959c4f22649dd5a7b22f34bbd70b66fefb5",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 140
+          "end": 133
         },
         {
           "id": "prediction_semantics",
           "title": "Remarks contents and common prediction semantics",
-          "start": 141,
-          "end": 163
+          "start": 134,
+          "end": 156
         },
         {
           "id": "estimation_sample",
           "title": "Estimation-sample predictions",
-          "start": 164,
-          "end": 198
+          "start": 157,
+          "end": 191
         },
         {
           "id": "out_of_sample",
           "title": "Out-of-sample predictions",
-          "start": 199,
-          "end": 267
+          "start": 192,
+          "end": 260
         },
         {
           "id": "residuals",
           "title": "Residuals",
-          "start": 268,
-          "end": 295
+          "start": 261,
+          "end": 288
         },
         {
           "id": "single_equation",
           "title": "Single-equation (SE) models",
-          "start": 296,
-          "end": 384
+          "start": 289,
+          "end": 377
         },
         {
           "id": "single_equation_scores",
           "title": "SE model scores",
-          "start": 385,
-          "end": 409
+          "start": 378,
+          "end": 402
         },
         {
           "id": "multiple_equations",
           "title": "Multiple-equation (ME) models",
-          "start": 410,
-          "end": 461
+          "start": 403,
+          "end": 454
         },
         {
           "id": "multiple_equation_scores",
           "title": "ME model scores",
-          "start": 462,
-          "end": 494
+          "start": 455,
+          "end": 487
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 495,
-          "end": 511
+          "start": 488,
+          "end": 504
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 512,
-          "end": 524
+          "start": 505,
+          "end": 517
         }
       ],
       "required_sections": [
@@ -3803,57 +3754,56 @@
     },
     {
       "command": "probit",
-      "content_file": "expanded_command_guides/probit.txt",
-      "content_sha256": "01739a54e201dcfe0ea99d99cf9f6d22b626ee945207e77b979ed63e026a0352",
+      "content_sha256": "4257726e27a307342681fc396e7bfcc81d8627793b1b21097f57e598b87d48e4",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 110
+          "end": 101
         },
         {
           "id": "basic_usage",
           "title": "Remarks introduction and Example 1",
-          "start": 111,
-          "end": 201
+          "start": 102,
+          "end": 192
         },
         {
           "id": "robust_variance",
           "title": "Robust standard errors",
-          "start": 202,
-          "end": 341
+          "start": 193,
+          "end": 332
         },
         {
           "id": "identification",
           "title": "Model identification",
-          "start": 342,
-          "end": 445
+          "start": 333,
+          "end": 436
         },
         {
           "id": "video",
           "title": "Video examples",
-          "start": 446,
-          "end": 451
+          "start": 437,
+          "end": 442
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 452,
-          "end": 518,
+          "start": 443,
+          "end": 509,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 519,
-          "end": 551
+          "start": 510,
+          "end": 540
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 552,
-          "end": 606
+          "start": 541,
+          "end": 595
         }
       ],
       "required_sections": [
@@ -3864,143 +3814,142 @@
     },
     {
       "command": "putexcel",
-      "content_file": "expanded_command_guides/putexcel.txt",
       "detail": {
         "sections": [
           {
             "id": "command",
             "title": "Command",
             "start": 1,
-            "end": 97
+            "end": 92
           },
           {
             "id": "workbook-syntax",
             "title": "Workbook syntax",
-            "start": 98,
-            "end": 113
+            "start": 93,
+            "end": 108
           },
           {
             "id": "write-syntax",
             "title": "Write syntax",
-            "start": 114,
-            "end": 133
+            "start": 109,
+            "end": 128
           },
           {
             "id": "format-syntax",
             "title": "Format syntax",
-            "start": 134,
-            "end": 162
+            "start": 129,
+            "end": 157
           },
           {
             "id": "collection-syntax",
             "title": "Collection syntax",
-            "start": 163,
-            "end": 170
+            "start": 158,
+            "end": 165
           },
           {
             "id": "output-types",
             "title": "Output types",
-            "start": 171,
-            "end": 223
+            "start": 166,
+            "end": 218
           },
           {
             "id": "workbook-options",
             "title": "Workbook options",
-            "start": 224,
-            "end": 236,
+            "start": 219,
+            "end": 230,
             "read_when": "File mode and sheet(). For layout see sheet-settings."
           },
           {
             "id": "sheet-settings",
             "title": "Sheet settings",
-            "start": 237,
-            "end": 248
+            "start": 231,
+            "end": 241
           },
           {
             "id": "write-options",
             "title": "Write options",
-            "start": 249,
-            "end": 283,
+            "start": 242,
+            "end": 275,
             "read_when": "Use overwritefmt to clear existing cell formats."
           },
           {
             "id": "number-options",
             "title": "Number options",
-            "start": 284,
-            "end": 309,
+            "start": 276,
+            "end": 300,
             "read_when": "Use nformat() for precision. Codes in appendix."
           },
           {
             "id": "alignment-font",
             "title": "Alignment font",
-            "start": 310,
-            "end": 378
+            "start": 301,
+            "end": 367
           },
           {
             "id": "border-fill",
             "title": "Border fill",
-            "start": 379,
-            "end": 416
+            "start": 368,
+            "end": 403
           },
           {
             "id": "collection-options",
             "title": "Options for exporting a collection",
-            "start": 417,
-            "end": 424
+            "start": 404,
+            "end": 411
           },
           {
             "id": "introduction_and_workbook",
             "title": "Remarks contents, Introduction, and Example 1: Setting the workbook and sheet",
-            "start": 425,
-            "end": 458
+            "start": 412,
+            "end": 445
           },
           {
             "id": "expressions_formatting",
             "title": "Writing expressions and formatting cells",
-            "start": 459,
-            "end": 553
+            "start": 446,
+            "end": 540
           },
           {
             "id": "summary_statistics",
             "title": "Exporting summary statistics to Excel",
-            "start": 554,
-            "end": 637
+            "start": 541,
+            "end": 624
           },
           {
             "id": "estimation_results",
             "title": "Exporting estimation results",
-            "start": 638,
-            "end": 696
+            "start": 625,
+            "end": 683
           },
           {
             "id": "collection_table",
             "title": "Exporting a table from a collection",
-            "start": 697,
-            "end": 859
+            "start": 684,
+            "end": 846
           },
           {
             "id": "graphs_images",
             "title": "Exporting graphs and other images",
-            "start": 860,
-            "end": 913
+            "start": 847,
+            "end": 900
           },
           {
             "id": "appendix",
             "title": "Appendix",
-            "start": 914,
-            "end": 1072
+            "start": 901,
+            "end": 1059
           },
           {
             "id": "stored_results",
             "title": "Stored results",
-            "start": 1073,
-            "end": 1080
+            "start": 1060,
+            "end": 1067
           },
           {
             "id": "references",
             "title": "References and closing material",
-            "start": 1081,
-            "end": 1107
+            "start": 1068,
+            "end": 1094
           }
         ],
         "required_sections": [
@@ -4233,67 +4182,67 @@
           ]
         }
       },
-      "content_sha256": "a8e3c542c87745ed9d6d2fce860b582f63dfb79a1a7087ef96219e1d05d2d337",
+      "content_sha256": "575f96c14aabe2a31ebd6633abe01d09e6ea653e9698fde4a3eaf69ee18f964c",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 424
+          "end": 411
         },
         {
           "id": "introduction_and_workbook",
           "title": "Remarks contents, Introduction, and Example 1: Setting the workbook and sheet",
-          "start": 425,
-          "end": 458
+          "start": 412,
+          "end": 445
         },
         {
           "id": "expressions_formatting",
           "title": "Writing expressions and formatting cells",
-          "start": 459,
-          "end": 553
+          "start": 446,
+          "end": 540
         },
         {
           "id": "summary_statistics",
           "title": "Exporting summary statistics to Excel",
-          "start": 554,
-          "end": 637
+          "start": 541,
+          "end": 624
         },
         {
           "id": "estimation_results",
           "title": "Exporting estimation results",
-          "start": 638,
-          "end": 696
+          "start": 625,
+          "end": 683
         },
         {
           "id": "collection_table",
           "title": "Exporting a table from a collection",
-          "start": 697,
-          "end": 859
+          "start": 684,
+          "end": 846
         },
         {
           "id": "graphs_images",
           "title": "Exporting graphs and other images",
-          "start": 860,
-          "end": 913
+          "start": 847,
+          "end": 900
         },
         {
           "id": "appendix",
           "title": "Appendix",
-          "start": 914,
-          "end": 1072
+          "start": 901,
+          "end": 1059
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 1073,
-          "end": 1080
+          "start": 1060,
+          "end": 1067
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1081,
-          "end": 1107
+          "start": 1068,
+          "end": 1094
         }
       ],
       "required_sections": [
@@ -4305,72 +4254,71 @@
     },
     {
       "command": "regress",
-      "content_file": "expanded_command_guides/regress.txt",
-      "content_sha256": "0cccef0cfb579d57dc2991c1d3118654e0412c408560835e9cb5900ca0bb80e0",
+      "content_sha256": "14e3825613c3a2fc829f58f5bfe588735257630d66a285ab37af372021addfc3",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 177
+          "end": 169
         },
         {
           "id": "introduction",
           "title": "Remarks contents and regression introduction",
-          "start": 178,
-          "end": 206
+          "start": 170,
+          "end": 198
         },
         {
           "id": "ols",
           "title": "Ordinary least squares",
-          "start": 207,
-          "end": 306
+          "start": 199,
+          "end": 298
         },
         {
           "id": "constant_semantics",
           "title": "Treatment of the constant",
-          "start": 307,
-          "end": 445,
+          "start": 299,
+          "end": 437,
           "read_when": "Retains default/intercept, ANOVA and omitted-row distinctions with the related examples and technical notes."
         },
         {
           "id": "robust_variance",
           "title": "Robust standard errors",
-          "start": 446,
-          "end": 762,
+          "start": 438,
+          "end": 754,
           "read_when": "Read for robust/HC2/HC3/cluster inference and interpretation of model tests; retain the shared auto-data setup from ols."
         },
         {
           "id": "weights",
           "title": "Weighted regression",
-          "start": 763,
-          "end": 909,
+          "start": 755,
+          "end": 901,
           "read_when": "Read when specifying weights, especially means versus replicated observations and subsequent tests."
         },
         {
           "id": "video",
           "title": "Video examples",
-          "start": 910,
-          "end": 915
+          "start": 902,
+          "end": 907
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 916,
-          "end": 968,
+          "start": 908,
+          "end": 960,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 969,
-          "end": 1216
+          "start": 961,
+          "end": 1208
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1217,
-          "end": 1361
+          "start": 1209,
+          "end": 1351
         }
       ],
       "required_sections": [
@@ -4381,92 +4329,91 @@
     },
     {
       "command": "reshape",
-      "content_file": "expanded_command_guides/reshape.txt",
-      "content_sha256": "134f57e93b0f015b59569c2f0c3d54e83de73ed6b3f508cc89b4a1b0bf9eb70f",
+      "content_sha256": "18c79f37d865f40206f6e191c8d3666190af56b1427c361143f1ea682836d73e",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 142
+          "end": 137
         },
         {
           "id": "basic_syntax",
           "title": "Remarks contents and Description of basic syntax",
-          "start": 143,
-          "end": 184
+          "start": 138,
+          "end": 179
         },
         {
           "id": "wide_long_forms",
           "title": "Wide and long data forms",
-          "start": 185,
-          "end": 268
+          "start": 180,
+          "end": 263
         },
         {
           "id": "mistakes",
           "title": "Avoiding and correcting mistakes",
-          "start": 269,
-          "end": 459
+          "start": 264,
+          "end": 454
         },
         {
           "id": "without_arguments",
           "title": "reshape long and reshape wide without arguments",
-          "start": 460,
-          "end": 480
+          "start": 455,
+          "end": 475
         },
         {
           "id": "missing_variables",
           "title": "Missing variables",
-          "start": 481,
-          "end": 532
+          "start": 476,
+          "end": 527
         },
         {
           "id": "advanced_i_j_xij",
           "title": "Advanced issues with basic syntax: i(), j(), and xij",
-          "start": 533,
-          "end": 620
+          "start": 528,
+          "end": 615
         },
         {
           "id": "string_j",
           "title": "Advanced issues with basic syntax: String identifiers for j()",
-          "start": 621,
-          "end": 724
+          "start": 616,
+          "end": 719
         },
         {
           "id": "second_level_nesting",
           "title": "Advanced issues with basic syntax: Second-level nesting",
-          "start": 725,
-          "end": 776
+          "start": 720,
+          "end": 771
         },
         {
           "id": "advanced_syntax",
           "title": "Description of advanced syntax",
-          "start": 777,
-          "end": 825
+          "start": 772,
+          "end": 820
         },
         {
           "id": "memory_speed",
           "title": "Why favor memory over speed?",
-          "start": 826,
-          "end": 852
+          "start": 821,
+          "end": 847
         },
         {
           "id": "video",
           "title": "Video examples",
-          "start": 853,
-          "end": 857
+          "start": 848,
+          "end": 852
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 858,
-          "end": 873
+          "start": 853,
+          "end": 868
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 874,
-          "end": 897
+          "start": 869,
+          "end": 892
         }
       ],
       "required_sections": [
@@ -4480,99 +4427,98 @@
     },
     {
       "command": "stcox",
-      "content_file": "expanded_command_guides/stcox.txt",
-      "content_sha256": "08ad7107d5a7a83c6a43ce61d11ff9ab4ddb13e77ca6fc7226057c769860ae8b",
+      "content_sha256": "1558c249332b5accd5e8687651f99cc4538fbc3fee25200de7e260176a0cf8e8",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 154
+          "end": 144
         },
         {
           "id": "model_semantics",
           "title": "Remarks contents and Cox model, stratification, variance, frailty, and stset semantics",
-          "start": 155,
-          "end": 205
+          "start": 145,
+          "end": 195
         },
         {
           "id": "uncensored",
           "title": "Cox regression with uncensored data",
-          "start": 206,
-          "end": 297
+          "start": 196,
+          "end": 287
         },
         {
           "id": "censored",
           "title": "Cox regression with censored data",
-          "start": 298,
-          "end": 376
+          "start": 288,
+          "end": 366
         },
         {
           "id": "tied_failures",
           "title": "Treatment of tied failure times",
-          "start": 377,
-          "end": 430
+          "start": 367,
+          "end": 420
         },
         {
           "id": "timevarying_records",
           "title": "Cox regression with time-varying covariates in multiple-record data",
-          "start": 431,
-          "end": 478
+          "start": 421,
+          "end": 468
         },
         {
           "id": "tvc",
           "title": "Cox regression with time-varying covariates using option tvc()",
-          "start": 479,
-          "end": 706
+          "start": 469,
+          "end": 696
         },
         {
           "id": "robust_variance",
           "title": "Robust estimate of variance",
-          "start": 707,
-          "end": 811
+          "start": 697,
+          "end": 801
         },
         {
           "id": "multiple_failures",
           "title": "Cox regression with multiple-failure data",
-          "start": 812,
-          "end": 931
+          "start": 802,
+          "end": 921
         },
         {
           "id": "stratified",
           "title": "Stratified estimation",
-          "start": 932,
-          "end": 973
+          "start": 922,
+          "end": 963
         },
         {
           "id": "poisson_equivalence",
           "title": "Cox regression as Poisson regression",
-          "start": 974,
-          "end": 1195
+          "start": 964,
+          "end": 1185
         },
         {
           "id": "shared_frailty",
           "title": "Cox regression with shared frailty",
-          "start": 1196,
-          "end": 1335
+          "start": 1186,
+          "end": 1325
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 1336,
-          "end": 1403,
+          "start": 1326,
+          "end": 1393,
           "read_when": "Read when consuming saved coefficients, VCE, sample markers, fit statistics, prediction metadata, or r(table); preserve its lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 1404,
-          "end": 1524
+          "start": 1394,
+          "end": 1512
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1525,
-          "end": 1633
+          "start": 1513,
+          "end": 1621
         }
       ],
       "required_sections": [
@@ -4583,96 +4529,95 @@
     },
     {
       "command": "stset",
-      "content_file": "expanded_command_guides/stset.txt",
-      "content_sha256": "68fddde72f95c4d3be262b4bedd225feb22e9ecb6043e6aa001affb95978dc37",
+      "content_sha256": "a559badfef541ad1d8fa6d907ab40ea1aeac20e9b00db3b4f0055255c2b1598a",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 273
+          "end": 265
         },
         {
           "id": "survival_data_and_key_concepts",
           "title": "Remarks contents, What are survival-time data?, Key concepts, and Survival-time datasets",
-          "start": 274,
-          "end": 558
+          "start": 266,
+          "end": 550
         },
         {
           "id": "using_stset",
           "title": "Using stset",
-          "start": 559,
-          "end": 1056,
+          "start": 551,
+          "end": 1048,
           "read_when": "Read for the data layout being declared; retain the complete example setup."
         },
         {
           "id": "analysis_time",
           "title": "Two concepts of time; The substantive meaning of analysis time",
-          "start": 1057,
-          "end": 1239,
+          "start": 1049,
+          "end": 1231,
           "read_when": "Read for calendar/age time, origin/scale, and the substantive choice of analysis time."
         },
         {
           "id": "failure_entry_exit_and_gaps",
           "title": "Setting failure events and multiple failures; First entry times; Final exit times; Gaps",
-          "start": 1240,
-          "end": 1517,
+          "start": 1232,
+          "end": 1509,
           "read_when": "Read for failure coding, repeated failures, delayed entry, exits, or gaps; retain cross-referenced example context."
         },
         {
           "id": "sample_qualifier",
           "title": "if( ) versus if exp",
-          "start": 1518,
-          "end": 1561,
+          "start": 1510,
+          "end": 1553,
           "read_when": "Read before restricting records: if() and the if qualifier act at different stages."
         },
         {
           "id": "past_future",
           "title": "Past and future records",
-          "start": 1562,
-          "end": 1625,
+          "start": 1554,
+          "end": 1617,
           "read_when": "Read when temporarily including records outside the current risk interval."
         },
         {
           "id": "reset_and_retention",
           "title": "Using streset; Performance and multiple-record-per-subject datasets, including retention cautions",
-          "start": 1626,
-          "end": 1684,
+          "start": 1618,
+          "end": 1676,
           "read_when": "Read when using streset or dropping records; previous settings and currently excluded records may matter."
         },
         {
           "id": "event_sequence",
           "title": "Order of events at tied times",
-          "start": 1685,
-          "end": 1719,
+          "start": 1677,
+          "end": 1711,
           "read_when": "Common reading for the ordering of failures, censoring, and entries and its consequences for the risk set and excluded records."
         },
         {
           "id": "weights",
           "title": "Weights",
-          "start": 1720,
-          "end": 1790,
+          "start": 1712,
+          "end": 1782,
           "read_when": "Read whenever weights are declared or already active, including weights inherited through streset; retain within-ID constancy and effects on counts and variances."
         },
         {
           "id": "data_warnings",
           "title": "Data warnings and errors flagged by stset",
-          "start": 1791,
-          "end": 1833,
+          "start": 1783,
+          "end": 1825,
           "read_when": "Read the marking/exclusion behavior and inspect the resulting analysis sample."
         },
         {
           "id": "survival_workflow",
           "title": "Using survival-time data in Stata",
-          "start": 1834,
-          "end": 2099,
+          "start": 1826,
+          "end": 2091,
           "read_when": "Read when interpreting the generated survival variables and later st commands."
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 2100,
-          "end": 2114
+          "start": 2092,
+          "end": 2106
         }
       ],
       "required_sections": [
@@ -4684,74 +4629,73 @@
     },
     {
       "command": "summarize",
-      "content_file": "expanded_command_guides/summarize.txt",
-      "content_sha256": "913b2d51bc454711eaf1d4d9533dbe1abd188968418a1fe3f8ecf47840e793d4",
+      "content_sha256": "b4aa3c34ff5cb9282be01b53cfca6810b45316d2da52ba85fd9d96a7e6ab4c96",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 68
+          "end": 62
         },
         {
           "id": "summary_semantics",
           "title": "Remarks introduction: default and detail statistics",
-          "start": 69,
-          "end": 76
+          "start": 63,
+          "end": 70
         },
         {
           "id": "separator",
           "title": "Example 1: summarize with the separator() option",
-          "start": 77,
-          "end": 131
+          "start": 71,
+          "end": 123
         },
         {
           "id": "detail",
           "title": "Example 2: summarize with the detail option",
-          "start": 132,
-          "end": 174
+          "start": 124,
+          "end": 166
         },
         {
           "id": "by_prefix_and_formats",
           "title": "Example 3: by prefix, followed by display-format and weighting technical note",
-          "start": 175,
-          "end": 253
+          "start": 167,
+          "end": 245
         },
         {
           "id": "factor_variables",
           "title": "Example 4: summarize with factor variables",
-          "start": 254,
-          "end": 273
+          "start": 246,
+          "end": 265
         },
         {
           "id": "weights_and_meanonly",
           "title": "Examples 5-6: weights and detail, followed by meanonly technical note",
-          "start": 274,
-          "end": 333
+          "start": 266,
+          "end": 325
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 334,
-          "end": 337
+          "start": 326,
+          "end": 329
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 338,
-          "end": 353
+          "start": 330,
+          "end": 345
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 354,
-          "end": 410
+          "start": 346,
+          "end": 402
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 411,
-          "end": 457
+          "start": 403,
+          "end": 449
         }
       ],
       "required_sections": [
@@ -4763,86 +4707,85 @@
     },
     {
       "command": "table",
-      "content_file": "expanded_command_guides/table.txt",
       "detail": {
         "sections": [
           {
             "id": "command",
             "title": "Command",
             "start": 1,
-            "end": 110
+            "end": 105
           },
           {
             "id": "layout-options",
             "title": "Layout options",
-            "start": 111,
-            "end": 120
+            "start": 106,
+            "end": 114
           },
           {
             "id": "statistic-options",
             "title": "Statistic options",
-            "start": 121,
-            "end": 197
+            "start": 115,
+            "end": 190
           },
           {
             "id": "command-options",
             "title": "Command options",
-            "start": 198,
-            "end": 236
+            "start": 191,
+            "end": 228
           },
           {
             "id": "format-options",
             "title": "Format options",
-            "start": 237,
-            "end": 268
+            "start": 229,
+            "end": 259
           },
           {
             "id": "stars",
             "title": "Stars",
-            "start": 269,
-            "end": 308
+            "start": 260,
+            "end": 298
           },
           {
             "id": "collection-options",
             "title": "Collection options",
-            "start": 309,
-            "end": 347
+            "start": 299,
+            "end": 336
           },
           {
             "id": "introduction",
             "title": "Remarks contents and Introduction",
-            "start": 348,
-            "end": 387
+            "start": 337,
+            "end": 376
           },
           {
             "id": "layout",
             "title": "Specifying the table layout",
-            "start": 388,
-            "end": 490
+            "start": 377,
+            "end": 479
           },
           {
             "id": "advanced_customization",
             "title": "Advanced table customization",
-            "start": 491,
-            "end": 505
+            "start": 480,
+            "end": 494
           },
           {
             "id": "stored_results",
             "title": "Stored results",
-            "start": 506,
-            "end": 512
+            "start": 495,
+            "end": 501
           },
           {
             "id": "methods",
             "title": "Methods and formulas",
-            "start": 513,
-            "end": 723
+            "start": 502,
+            "end": 712
           },
           {
             "id": "references",
             "title": "References and closing material",
-            "start": 724,
-            "end": 735
+            "start": 713,
+            "end": 724
           }
         ],
         "required_sections": [
@@ -4938,49 +4881,49 @@
           ]
         }
       },
-      "content_sha256": "a86a4405ad3e33d239a76e26a42d0bda7edc92ad31177aa2a9d5f86de2d8727e",
+      "content_sha256": "8abfa85b77ff8c7cc30165b1b2e3ad377f3ec504c476c000cbc7fa21bcd3db5d",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 347
+          "end": 336
         },
         {
           "id": "introduction",
           "title": "Remarks contents and Introduction",
-          "start": 348,
-          "end": 387
+          "start": 337,
+          "end": 376
         },
         {
           "id": "layout",
           "title": "Specifying the table layout",
-          "start": 388,
-          "end": 490
+          "start": 377,
+          "end": 479
         },
         {
           "id": "advanced_customization",
           "title": "Advanced table customization",
-          "start": 491,
-          "end": 505
+          "start": 480,
+          "end": 494
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 506,
-          "end": 512
+          "start": 495,
+          "end": 501
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 513,
-          "end": 723
+          "start": 502,
+          "end": 712
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 724,
-          "end": 735
+          "start": 713,
+          "end": 724
         }
       ],
       "required_sections": [
@@ -4992,62 +4935,61 @@
     },
     {
       "command": "tabulate",
-      "content_file": "expanded_command_guides/tabulate.txt",
       "detail": {
         "sections": [
           {
             "id": "oneway-syntax",
             "title": "Oneway syntax",
             "start": 1,
-            "end": 80
+            "end": 77
           },
           {
             "id": "oneway-options",
             "title": "Oneway options",
-            "start": 81,
-            "end": 118
+            "start": 78,
+            "end": 113
           },
           {
             "id": "oneway-examples",
             "title": "Oneway examples",
-            "start": 119,
-            "end": 366
+            "start": 114,
+            "end": 361
           },
           {
             "id": "oneway-results",
             "title": "Oneway results",
-            "start": 367,
-            "end": 395
+            "start": 362,
+            "end": 390
           },
           {
             "id": "twoway-syntax",
             "title": "Twoway syntax",
-            "start": 396,
-            "end": 509
+            "start": 391,
+            "end": 499
           },
           {
             "id": "twoway-options",
             "title": "Twoway options",
-            "start": 510,
-            "end": 590
+            "start": 500,
+            "end": 578
           },
           {
             "id": "twoway-examples",
             "title": "Twoway examples",
-            "start": 591,
-            "end": 1025
+            "start": 579,
+            "end": 1013
           },
           {
             "id": "twoway-results",
             "title": "Twoway results",
-            "start": 1026,
-            "end": 1040
+            "start": 1014,
+            "end": 1028
           },
           {
             "id": "twoway-methods",
             "title": "Twoway methods",
-            "start": 1041,
-            "end": 1190
+            "start": 1029,
+            "end": 1178
           }
         ],
         "required_sections": [],
@@ -5093,80 +5035,79 @@
           ]
         }
       },
-      "content_sha256": "e1e8f2703b2d24fb93224ed67de11ffd137e6056c2df54a365fe197d62221747",
+      "content_sha256": "781a358fd7efa732d516db28cf703018db75c97c45e8975b0f9a9f2056f2ee44",
       "sections": [
         {
           "id": "oneway",
           "title": "tabulate oneway",
           "start": 1,
-          "end": 395
+          "end": 390
         },
         {
           "id": "twoway",
           "title": "tabulate twoway",
-          "start": 396,
-          "end": 1190
+          "start": 391,
+          "end": 1178
         }
       ],
       "required_sections": []
     },
     {
       "command": "test",
-      "content_file": "expanded_command_guides/test.txt",
-      "content_sha256": "f34dab06775cad9e114dc85c6767003fa5f51909bc64460a28ade32223ddade1",
+      "content_sha256": "511a232fadb32d4dbbd4d4ddcfd51aed0528468865238ec7d8863c9168d1a936",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 245
+          "end": 239
         },
         {
           "id": "introductory_examples",
           "title": "Introductory examples 1-10 and technical notes on hypothesis syntax, factor variables, and tests",
-          "start": 246,
-          "end": 681,
+          "start": 240,
+          "end": 675,
           "read_when": "Keep this linked example block for coefficient/interaction notation, accumulated constraints, and singular tests; later examples reuse estimates."
         },
         {
           "id": "multiple_equations",
           "title": "Special syntaxes after multiple-equation estimation",
-          "start": 682,
-          "end": 842,
+          "start": 676,
+          "end": 836,
           "read_when": "Read for equation-specific or cross-equation tests and shared model setup."
         },
         {
           "id": "constrained_coefficients",
           "title": "Constrained coefficients",
-          "start": 843,
-          "end": 879,
+          "start": 837,
+          "end": 873,
           "read_when": "Read when requesting coef; also read multiple_equations for its sureg example setup."
         },
         {
           "id": "multiple_testing",
           "title": "Multiple testing",
-          "start": 880,
-          "end": 918,
+          "start": 874,
+          "end": 912,
           "read_when": "Read when using mtest or interpreting individual versus joint tests; preserve the preceding model/constraint context."
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 919,
-          "end": 934,
+          "start": 913,
+          "end": 928,
           "read_when": "Read when consuming r(p), degrees of freedom, dropped constraints, or r(mtest)."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 935,
-          "end": 978
+          "start": 929,
+          "end": 972
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 979,
-          "end": 1018
+          "start": 973,
+          "end": 1012
         }
       ],
       "required_sections": [
@@ -5176,61 +5117,60 @@
     },
     {
       "command": "testparm",
-      "content_file": "expanded_command_guides/testparm.txt",
-      "content_sha256": "f34dab06775cad9e114dc85c6767003fa5f51909bc64460a28ade32223ddade1",
+      "content_sha256": "511a232fadb32d4dbbd4d4ddcfd51aed0528468865238ec7d8863c9168d1a936",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 245
+          "end": 239
         },
         {
           "id": "introductory_examples",
           "title": "Introductory examples 1-10 and technical notes on hypothesis syntax, factor variables, and tests",
-          "start": 246,
-          "end": 681,
+          "start": 240,
+          "end": 675,
           "read_when": "Keep this linked example block for coefficient/interaction notation, accumulated constraints, and singular tests; later examples reuse estimates."
         },
         {
           "id": "multiple_equations",
           "title": "Special syntaxes after multiple-equation estimation",
-          "start": 682,
-          "end": 842,
+          "start": 676,
+          "end": 836,
           "read_when": "Read for equation-specific or cross-equation tests and shared model setup."
         },
         {
           "id": "constrained_coefficients",
           "title": "Constrained coefficients",
-          "start": 843,
-          "end": 879,
+          "start": 837,
+          "end": 873,
           "read_when": "Read when requesting coef; also read multiple_equations for its sureg example setup."
         },
         {
           "id": "multiple_testing",
           "title": "Multiple testing",
-          "start": 880,
-          "end": 918,
+          "start": 874,
+          "end": 912,
           "read_when": "Read when using mtest or interpreting individual versus joint tests; preserve the preceding model/constraint context."
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 919,
-          "end": 934,
+          "start": 913,
+          "end": 928,
           "read_when": "Read when consuming r(p), degrees of freedom, dropped constraints, or r(mtest)."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 935,
-          "end": 978
+          "start": 929,
+          "end": 972
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 979,
-          "end": 1018
+          "start": 973,
+          "end": 1012
         }
       ],
       "required_sections": [
@@ -5240,86 +5180,85 @@
     },
     {
       "command": "tsset",
-      "content_file": "expanded_command_guides/tsset.txt",
-      "content_sha256": "be400e785ce32e6d9572d84ceedee4783dc3111b19f3d6d7da883e097ddd2bc4",
+      "content_sha256": "6e744367a0d687d650715a7fc4de768dd8bd166ddcc17fdb1dc9bdfdf2e700d6",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 161
+          "end": 154
         },
         {
           "id": "overview",
           "title": "Remarks contents and Overview: time-series operators and dataset declaration",
-          "start": 162,
-          "end": 281
+          "start": 155,
+          "end": 274
         },
         {
           "id": "numeric_time",
           "title": "Example 1: Numeric time variable",
-          "start": 282,
-          "end": 306
+          "start": 275,
+          "end": 299
         },
         {
           "id": "starting_date",
           "title": "Example 2: Adjusting the starting date",
-          "start": 307,
-          "end": 387
+          "start": 300,
+          "end": 380
         },
         {
           "id": "missing_time_variable",
           "title": "Example 3: Time-series data but no time variable",
-          "start": 388,
-          "end": 427
+          "start": 381,
+          "end": 420
         },
         {
           "id": "string_time",
           "title": "Example 4: Time variable as a string",
-          "start": 428,
-          "end": 499
+          "start": 421,
+          "end": 492
         },
         {
           "id": "gaps",
           "title": "Example 5: Time-series data with gaps",
-          "start": 500,
-          "end": 539
+          "start": 493,
+          "end": 532
         },
         {
           "id": "clock_time",
           "title": "Example 6: Clock times",
-          "start": 540,
-          "end": 622
+          "start": 533,
+          "end": 615
         },
         {
           "id": "clock_precision",
           "title": "Example 7: Clock times must be double",
-          "start": 623,
-          "end": 738
+          "start": 616,
+          "end": 731
         },
         {
           "id": "panel_data",
           "title": "Panel data",
-          "start": 739,
-          "end": 787
+          "start": 732,
+          "end": 780
         },
         {
           "id": "video",
           "title": "Video example",
-          "start": 788,
-          "end": 790
+          "start": 781,
+          "end": 783
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 791,
-          "end": 815
+          "start": 784,
+          "end": 808
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 816,
-          "end": 823
+          "start": 809,
+          "end": 816
         }
       ],
       "required_sections": [
@@ -5333,84 +5272,83 @@
     },
     {
       "command": "ttest",
-      "content_file": "expanded_command_guides/ttest.txt",
-      "content_sha256": "b807c7e2e93f8b6465524d8e1576e6de6e511f0316c9ba188b4bc888a73f1012",
+      "content_sha256": "7ba6d7a2f16e172e166738225437976319fbfced9934339a5702b1b46c57db01",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 100,
+          "end": 94,
           "read_when": "Read the paired/unpaired forms, by() group order, and unequal/welch defaults before choosing the form that matches the data."
         },
         {
           "id": "remarks_contents",
           "title": "Remarks and examples: remarks contents",
-          "start": 101,
-          "end": 110,
+          "start": 95,
+          "end": 104,
           "read_when": "Navigate the original examples for the requested test form."
         },
         {
           "id": "one_sample",
           "title": "One-sample t test",
-          "start": 111,
-          "end": 136,
+          "start": 105,
+          "end": 130,
           "read_when": "One sample compared with a specified mean; includes its own data setup."
         },
         {
           "id": "two_sample",
           "title": "Two-sample t test",
-          "start": 137,
-          "end": 258,
+          "start": 131,
+          "end": 252,
           "read_when": "Independent groups or separate variables; keep the unequal-variance and Welch discussion with these examples."
         },
         {
           "id": "paired",
           "title": "Paired t test",
-          "start": 259,
-          "end": 286,
+          "start": 253,
+          "end": 280,
           "read_when": "Matched measurements on the same units; read the paired-data setup and difference interpretation together."
         },
         {
           "id": "anova_comparison",
           "title": "Two-sample t test compared with one-way ANOVA",
-          "start": 287,
-          "end": 341,
+          "start": 281,
+          "end": 335,
           "read_when": "When comparing a two-group t test with one-way ANOVA; read the preceding two-sample example if following its data."
         },
         {
           "id": "immediate_form",
           "title": "Immediate form",
-          "start": 342,
-          "end": 384,
+          "start": 336,
+          "end": 378,
           "read_when": "Summary inputs via ttesti, including why there is no paired immediate form."
         },
         {
           "id": "video",
           "title": "Video examples",
-          "start": 385,
-          "end": 392,
+          "start": 379,
+          "end": 386,
           "read_when": "Optional video links for the relevant test form."
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 393,
-          "end": 403,
+          "start": 387,
+          "end": 397,
           "read_when": "When consuming results, use the ordinary help for exact spellings such as r(N_1); this PDF text displays some subscripts as spaces."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 404,
-          "end": 496,
+          "start": 398,
+          "end": 486,
           "read_when": "When the calculation, degrees of freedom, or assumptions need mathematical explanation."
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 497,
-          "end": 535,
+          "start": 487,
+          "end": 525,
           "read_when": "Source references and related original help."
         }
       ],
@@ -5422,96 +5360,95 @@
     },
     {
       "command": "xtivreg",
-      "content_file": "expanded_command_guides/xtivreg.txt",
-      "content_sha256": "935fbfa17fedc6a64f20dc513e20ff839ea81ce6018b8ffd6fdb7e1d32852fc5",
+      "content_sha256": "1b50f70604231bc2ad66fee76e1857819ac643c9c3263e913fc700f05f4c997f",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start, syntax, and restrictions",
           "start": 1,
-          "end": 134,
+          "end": 129,
           "read_when": "Includes panel/time declaration and factor-variable restrictions; FD differs from the other estimators."
         },
         {
           "id": "options-re",
           "title": "Options for RE model",
-          "start": 135,
-          "end": 175,
+          "start": 130,
+          "end": 167,
           "read_when": "Read for RE estimation, including VCE defaults and small-sample reporting."
         },
         {
           "id": "options-be",
           "title": "Options for BE model",
-          "start": 176,
-          "end": 209,
+          "start": 168,
+          "end": 198,
           "read_when": "Read for BE estimation, including VCE defaults and small-sample reporting."
         },
         {
           "id": "options-fe",
           "title": "Options for FE model",
-          "start": 210,
-          "end": 243,
+          "start": 199,
+          "end": 229,
           "read_when": "Read for FE estimation, including VCE defaults and small-sample reporting."
         },
         {
           "id": "options-fd",
           "title": "Options for FD model",
-          "start": 244,
-          "end": 278,
+          "start": 230,
+          "end": 261,
           "read_when": "Read for FD estimation, including VCE defaults and small-sample reporting."
         },
         {
           "id": "model-semantics",
           "title": "Remarks and examples: model and estimator assumptions",
-          "start": 279,
-          "end": 318
+          "start": 262,
+          "end": 301
         },
         {
           "id": "estimator-examples",
           "title": "Examples: panel instrumental-variable estimators",
-          "start": 319,
-          "end": 606,
+          "start": 302,
+          "end": 589,
           "read_when": "Keep the model examples together because later estimates reuse the wage-data setup."
         },
         {
           "id": "stored-results-re",
           "title": "Stored results: RE",
-          "start": 607,
-          "end": 669,
+          "start": 590,
+          "end": 652,
           "read_when": "Read when consuming RE saved results and volatile r(table)."
         },
         {
           "id": "stored-results-be",
           "title": "Stored results: BE",
-          "start": 670,
-          "end": 725,
+          "start": 653,
+          "end": 708,
           "read_when": "Read when consuming BE saved results and volatile r(table)."
         },
         {
           "id": "stored-results-fe",
           "title": "Stored results: FE",
-          "start": 726,
-          "end": 787,
+          "start": 709,
+          "end": 770,
           "read_when": "Read when consuming FE saved results and volatile r(table)."
         },
         {
           "id": "stored-results-fd",
           "title": "Stored results: FD",
-          "start": 788,
-          "end": 844,
+          "start": 771,
+          "end": 827,
           "read_when": "Read when consuming FD saved results and volatile r(table)."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 845,
-          "end": 1059
+          "start": 828,
+          "end": 1042
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 1060,
-          "end": 1105
+          "start": 1043,
+          "end": 1088
         }
       ],
       "required_sections": [
@@ -5521,173 +5458,172 @@
     },
     {
       "command": "xtreg",
-      "content_file": "expanded_command_guides/xtreg.txt",
-      "content_sha256": "3d9bead581f197ea924412ccc09c085ca097bd75ea7d163e1ff738452c5bb921",
+      "content_sha256": "8ef07cbb1799f75f4f0e1ab258b937e519519eeb6c625a3817f54b5c0d73b751",
       "sections": [
         {
           "id": "reference",
           "title": "Description, quick start, syntax, restrictions, and options overview",
           "start": 1,
-          "end": 219,
+          "end": 214,
           "read_when": "Includes syntax, weights/panel declarations, prefix restrictions, and explicit StataNow feature markers."
         },
         {
           "id": "options-re",
           "title": "Options for RE model",
-          "start": 220,
-          "end": 256,
+          "start": 215,
+          "end": 248,
           "read_when": "Read for RE estimation, including its VCE and option restrictions."
         },
         {
           "id": "options-cre",
           "title": "Options for CRE model",
-          "start": 257,
-          "end": 290,
+          "start": 249,
+          "end": 279,
           "read_when": "Read for CRE estimation, including its VCE and option restrictions."
         },
         {
           "id": "options-be",
           "title": "Options for BE model",
-          "start": 291,
-          "end": 326,
+          "start": 280,
+          "end": 312,
           "read_when": "Read for BE estimation, including its VCE and option restrictions."
         },
         {
           "id": "options-fe",
           "title": "Options for FE model",
-          "start": 327,
-          "end": 402,
+          "start": 313,
+          "end": 384,
           "read_when": "Read for FE estimation, including its VCE and option restrictions."
         },
         {
           "id": "options-mle",
           "title": "Options for MLE model",
-          "start": 403,
-          "end": 434,
+          "start": 385,
+          "end": 412,
           "read_when": "Read for MLE estimation, including its VCE and option restrictions."
         },
         {
           "id": "options-pa",
           "title": "Options for PA model",
-          "start": 435,
-          "end": 504,
+          "start": 413,
+          "end": 477,
           "read_when": "Read for PA estimation, including its VCE and option restrictions."
         },
         {
           "id": "model_and_fit_semantics",
           "title": "Remarks introduction: panel model assumptions; Assessing goodness of fit",
-          "start": 505,
-          "end": 672
+          "start": 478,
+          "end": 645
         },
         {
           "id": "between_effects",
           "title": "xtreg and associated commands",
-          "start": 673,
-          "end": 743,
+          "start": 646,
+          "end": 716,
           "read_when": "Read for BE and when following the later nlswork examples: this section contains their shared data and model setup."
         },
         {
           "id": "fixed_effects",
           "title": "Example 2: Fixed-effects model",
-          "start": 744,
-          "end": 832,
+          "start": 717,
+          "end": 805,
           "read_when": "Read for FE and its coefficient/sample interpretation; use between_effects for the shared example setup."
         },
         {
           "id": "robust_fixed_effects",
           "title": "Example 3: Fixed-effects models with robust standard errors",
-          "start": 833,
-          "end": 893,
+          "start": 806,
+          "end": 866,
           "read_when": "Read for robust FE inference with fixed_effects and the shared nlswork setup."
         },
         {
           "id": "random_effects",
           "title": "Example 4: Random-effects model",
-          "start": 894,
-          "end": 953,
+          "start": 867,
+          "end": 926,
           "read_when": "Read for RE with the shared nlswork setup in between_effects."
         },
         {
           "id": "random_effects_mle",
           "title": "Example 5: Random-effects model fit using MLE",
-          "start": 954,
-          "end": 1017,
+          "start": 927,
+          "end": 990,
           "read_when": "Read for MLE, including comparison with earlier RE estimates and their setup."
         },
         {
           "id": "population_averaged",
           "title": "Example 6: Population-averaged model",
-          "start": 1018,
-          "end": 1087,
+          "start": 991,
+          "end": 1060,
           "read_when": "Read for PA and comparisons to earlier estimators, retaining their setup."
         },
         {
           "id": "correlated_random_effects",
           "title": "Example 7: Correlated random-effects models (StataNow)",
-          "start": 1088,
-          "end": 1176,
+          "start": 1061,
+          "end": 1149,
           "read_when": "Read for CRE and Mundlak interpretation; check the explicit StataNow scope."
         },
         {
           "id": "high_dimensional_absorption",
           "title": "Example 8: Controlling for high-dimensional categorical variables (StataNow)",
-          "start": 1177,
-          "end": 1309,
+          "start": 1150,
+          "end": 1282,
           "read_when": "Read for absorbing additional categorical factors; check StataNow and option restrictions."
         },
         {
           "id": "stored-results-re",
           "title": "Stored results: RE",
-          "start": 1310,
-          "end": 1370,
+          "start": 1283,
+          "end": 1343,
           "read_when": "Read when consuming RE saved results and r(table); retain result-lifetime notes."
         },
         {
           "id": "stored-results-cre",
           "title": "Stored results: CRE",
-          "start": 1371,
-          "end": 1432,
+          "start": 1344,
+          "end": 1405,
           "read_when": "Read when consuming CRE saved results and r(table); retain result-lifetime notes."
         },
         {
           "id": "stored-results-be",
           "title": "Stored results: BE",
-          "start": 1433,
-          "end": 1486,
+          "start": 1406,
+          "end": 1459,
           "read_when": "Read when consuming BE saved results and r(table); retain result-lifetime notes."
         },
         {
           "id": "stored-results-fe",
           "title": "Stored results: FE",
-          "start": 1487,
-          "end": 1561,
+          "start": 1460,
+          "end": 1534,
           "read_when": "Read when consuming FE saved results and r(table); retain result-lifetime notes."
         },
         {
           "id": "stored-results-mle",
           "title": "Stored results: MLE",
-          "start": 1562,
-          "end": 1615,
+          "start": 1535,
+          "end": 1588,
           "read_when": "Read when consuming MLE saved results and r(table); retain result-lifetime notes."
         },
         {
           "id": "stored-results-pa",
           "title": "Stored results: PA",
-          "start": 1616,
-          "end": 1678,
+          "start": 1589,
+          "end": 1651,
           "read_when": "Read when consuming PA saved results and r(table); retain result-lifetime notes."
         },
         {
           "id": "methods",
           "title": "Methods and formulas",
-          "start": 1679,
-          "end": 2019
+          "start": 1652,
+          "end": 1992
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 2020,
-          "end": 2131
+          "start": 1993,
+          "end": 2104
         }
       ],
       "required_sections": [
@@ -5697,62 +5633,61 @@
     },
     {
       "command": "xtset",
-      "content_file": "expanded_command_guides/xtset.txt",
-      "content_sha256": "463ee1cfa26db47dacc13dac9d24e0278eebf42f476eecbc8bdd5e183d28afac",
+      "content_sha256": "18fc0827cbd067269d597e46e588c4ef78ec5bd6171bfd5143ea02328907f6e1",
       "sections": [
         {
           "id": "reference",
           "title": "Command reference: description, syntax, and all options",
           "start": 1,
-          "end": 158
+          "end": 153
         },
         {
           "id": "panel_semantics",
           "title": "Remarks introduction: panel and time declarations, numeric types, and relation to tsset",
-          "start": 159,
-          "end": 197
+          "start": 154,
+          "end": 192
         },
         {
           "id": "panel_without_time",
           "title": "Example 1: Panel data without a time variable",
-          "start": 198,
-          "end": 304
+          "start": 193,
+          "end": 299
         },
         {
           "id": "panel_with_time",
           "title": "Example 2: Panel data with a time variable, including balanced-panel technical note",
-          "start": 305,
-          "end": 379
+          "start": 300,
+          "end": 374
         },
         {
           "id": "time_formats",
           "title": "Example 3: Applying time-series formats to the time variable",
-          "start": 380,
-          "end": 437
+          "start": 375,
+          "end": 432
         },
         {
           "id": "clock_time",
           "title": "Example 4: Clock times",
-          "start": 438,
-          "end": 521
+          "start": 433,
+          "end": 516
         },
         {
           "id": "clock_precision",
           "title": "Example 5: Clock times must be double",
-          "start": 522,
-          "end": 636
+          "start": 517,
+          "end": 631
         },
         {
           "id": "stored_results",
           "title": "Stored results",
-          "start": 637,
-          "end": 661
+          "start": 632,
+          "end": 656
         },
         {
           "id": "references",
           "title": "References and closing material",
-          "start": 662,
-          "end": 672
+          "start": 657,
+          "end": 667
         }
       ],
       "required_sections": [

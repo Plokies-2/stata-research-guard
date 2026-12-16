@@ -51,6 +51,21 @@ test("checked-in bundle manifest matches the canonical source tree", () => {
   assert.equal(JSON.parse(checked.stdout).status, "pass");
 });
 
+test("refreshing a manifest cannot add local help, manual extracts or a substituted PDF", (t) => {
+  const root = minimalBundle();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const { buildManifest } = require(VERIFY);
+  for (const name of ["example.STHLP", "old.hlp", "include.ihlp", "r.pdf",
+    "data/command_help_guides/x.txt", "data/expanded_command_guides/x.txt",
+    "data/source_archive/documents/197984-V1-Read_me.pdf"]) {
+    const file = path.join(root, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "synthetic fixture");
+    assert.throws(() => buildManifest(root), /Local documentation cannot be bundled/);
+    fs.unlinkSync(file);
+  }
+});
+
 test("manifest verification is independent of the current bundle manifest", (t) => {
   const minimal = minimalBundle();
   const full = fullBundle();

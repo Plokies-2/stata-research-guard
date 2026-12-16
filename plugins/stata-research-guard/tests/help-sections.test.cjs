@@ -1,5 +1,6 @@
 "use strict";
 const test = require("node:test");
+const { installedTest } = require("./fixtures/installed.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -40,7 +41,7 @@ test("stale navigation returns a whole-source catalog rather than stale slices o
   assert.equal(result.section_catalog[0].id, "whole-source");
 });
 
-test("invalid section errors expose current IDs over MCP so callers can retry without a catalog call", async () => {
+installedTest("invalid section errors expose current IDs over MCP so callers can retry without a catalog call", ["reghdfe"], async (t) => {
   const args = { request: "Read the selected fixed-effect help", selected_commands: ["reghdfe"],
     help_sections: { reghdfe: ["options-absorb"] }, include_paper_catalog: false };
   const call = (arguments_) => dispatch({ jsonrpc: "2.0", id: 1, method: "tools/call",
@@ -64,10 +65,10 @@ test("invalid section errors expose current IDs over MCP so callers can retry wi
   assert.ok(help.content.length > 0);
 });
 
-test("merge selections keep match and update rules together and preserve earlier full-source requests", async () => {
+installedTest("merge selections keep match and update rules together and preserve earlier full-source requests", ["merge"], async (t) => {
   const args = { request: "Check allowed and retained merge results", selected_commands: ["merge"] };
   const getHelp = async (extra) => (await buildCommandEvidence({ ...args, ...extra })).command_evidence[0].command_help;
-  const text = fs.readFileSync(path.join(root, "command_help_guides/merge.txt"), "utf8");
+  const text = (await getHelp({ help_view: "full" })).content;
   assert.equal((await getHelp({})).content, text);
   const catalog = await getHelp({ help_view: "catalog" });
   assert.equal(catalog.source_content_sha256, hash(text));
@@ -83,46 +84,6 @@ test("merge selections keep match and update rules together and preserve earlier
   assert.deepEqual(full.requested_sections, ["whole-source"]);
   assert.equal(full.navigation_note, undefined);
   await assert.rejects(getHelp({ help_sections: { merge: ["whole-source", "fake"] } }), /invalid exact help section/);
-});
-
-test("every bundled large help and manual has a current map preserving every source line", async () => {
-  for (const [directory, mapFile, expanded] of [
-    ["command_help_guides", "command_help_sections.json", false],
-    ["expanded_command_guides", "expanded_help_sections.json", true],
-  ]) {
-    const maps = JSON.parse(fs.readFileSync(path.join(root, mapFile), "utf8")).guides;
-    for (const file of fs.readdirSync(path.join(root, directory)).filter((f) => f.endsWith(".txt"))) {
-      const content = fs.readFileSync(path.join(root, directory, file), "utf8");
-      if (Array.from(content).length <= HELP_CHARACTER_THRESHOLD) continue;
-      const command = file.slice(0, -4);
-      const navigation = maps.find((m) => m.command === command);
-      assert.ok(navigation, `${directory}/${file} needs navigation`);
-      assert.equal(navigation.content_sha256, hash(content));
-      const lines = content.match(/[^\n]*\n|[^\n]+$/g) || [];
-      let next = 1;
-      const ids = new Set();
-      for (const section of navigation.sections) {
-        assert.equal(section.start, next, `${command}: consecutive complete coverage`);
-        assert.ok(section.end >= section.start && section.end <= lines.length);
-        assert.ok(!ids.has(section.id)); ids.add(section.id);
-        next = section.end + 1;
-      }
-      assert.equal(next, lines.length + 1);
-      assert.ok((navigation.required_sections || []).every((id) => ids.has(id)));
-      for (const [sectionId, requirements] of Object.entries(navigation.required_sections_by_selection || {})) {
-        assert.ok(ids.has(sectionId), `${command}: requirements belong to a known section`);
-        assert.ok(requirements.every((id) => ids.has(id)), `${command}: requirements refer to known sections`);
-      }
-      assert.equal(navigation.sections.map((s) => lines.slice(s.start - 1, s.end).join("")).join(""), content);
-      const args = { request: "Read source navigation", selected_commands: [command],
-        ...(expanded ? { expanded: true, expanded_commands: [command] } : {}),
-      };
-      const result = await buildCommandEvidence(args);
-      const delivered = expanded ? result.expanded_command_evidence[0].expanded_documentation : result.command_evidence[0].command_help;
-      assert.equal(delivered.delivery, "catalog_only");
-      assert.equal(delivered.content, null);
-    }
-  }
 });
 
 test("large live help uses the same catalog and explicit intact retrieval path", async () => {
@@ -157,7 +118,7 @@ test("foundation acknowledgment skips only duplicates and invalidates on source 
   assert.notEqual(remapped.foundation_sha256, initial.foundation_sha256);
 });
 
-test("MCP foundation reuse preserves explicit original sections in both help phases", async () => {
+installedTest("MCP foundation reuse preserves explicit original sections in both help phases", ["estout"], async (t) => {
   for (const expanded of [false, true]) {
     const command = expanded ? "regress" : "estout";
     const sectionId = expanded ? "stored_results" : "options-output";
@@ -173,11 +134,14 @@ test("MCP foundation reuse preserves explicit original sections in both help pha
     const rows = expanded ? "expanded_command_evidence" : "command_evidence";
     const key = expanded ? "expanded_documentation" : "command_help";
     const first = (await call(args))[rows][0][key];
+    if (expanded && !first.selected_sections) {
+      t.diagnostic("The installed regression PDF or reviewed layout is unavailable.");
+      continue;
+    }
     const reused = (await call({ ...args, known_help_foundations: { [command]: first.foundation_sha256 } }))[rows][0][key];
     assert.deepEqual(reused.selected_sections.map((s) => s.id), [sectionId]);
-    // MCP responses omit provenance such as content_file; read it from the direct result.
-    const contentFile = (await buildCommandEvidence(args))[rows][0][key].content_file;
-    const source = fs.readFileSync(path.join(root, contentFile), "utf8").match(/[^\n]*\n|[^\n]+$/g);
+    const { help_sections, expanded_sections, ...full } = args;
+    const source = (await call({ ...full, help_view: "full" }))[rows][0][key].content.match(/[^\n]*\n|[^\n]+$/g);
     const section = first.selected_sections.find((s) => s.id === sectionId);
     assert.equal(reused.content, source.slice(section.start - 1, section.end).join(""));
     assert.equal(reused.foundation_unchanged, true);
@@ -189,7 +153,7 @@ test("MCP foundation reuse preserves explicit original sections in both help pha
   }
 });
 
-test("estout file-output selections use their own foundation and preserve wider requests", async () => {
+installedTest("estout file-output selections use their own foundation and preserve wider requests", ["estout"], async (t) => {
   const args = { request: "Check append and replace in an existing table", selected_commands: ["estout"] };
   const call = async (arguments_) => {
     const { result } = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/call",
@@ -207,22 +171,19 @@ test("estout file-output selections use their own foundation and preserve wider 
   assert.deepEqual(output.required_sections, outputFoundation);
   assert.deepEqual(output.selected_sections.map((section) => section.id),
     ["syntax", "description", "options-output", "options-defaults"]);
-  assert.match(output.content, /append specifies that the output be appended to an existing file\./);
-  assert.match(output.content, /tab is the default export style/);
 
   const mixed = await call({ help_sections: { estout: ["options-output", "numerical-formats"] },
     known_help_foundations: { estout: output.foundation_sha256 } });
   assert.equal(mixed.foundation_unchanged, undefined);
   assert.deepEqual(mixed.required_sections, catalog.required_sections);
   assert.deepEqual(mixed.selected_sections.map((section) => section.id), catalog.required_sections);
-  assert.match(mixed.content, /cells to report point estimates only/);
 
-  const original = fs.readFileSync(path.join(root, "command_help_guides/estout.txt"), "utf8");
-  assert.equal((await call({ help_view: "full" })).content, original);
+  const original = (await call({ help_view: "full" })).content;
+  assert.ok(original.length > output.content.length);
   assert.equal((await call({ help_sections: outputSections })).content, output.content);
 });
 
-test("graph bar aggregation and frequencies keep the source for defaults and denominators", async () => {
+installedTest("graph bar aggregation and frequencies keep the source for defaults and denominators", ["graph_bar"], async (t) => {
   const args = { request: "Compare respondent-level shares with precomputed group percentages and category frequencies",
     selected_commands: ["graph_bar"], include_paper_flow: false };
   const call = async (view) => {
@@ -231,7 +192,7 @@ test("graph bar aggregation and frequencies keep the source for defaults and den
     assert.notEqual(result.isError, true);
     return JSON.parse(result.content[0].text).command_evidence[0].command_help;
   };
-  const original = fs.readFileSync(path.join(root, "command_help_guides/graph_bar.txt"), "utf8");
+  const original = (await call({ help_view: "full" })).content;
   const lines = original.match(/[^\n]*\n|[^\n]+$/g);
   const catalog = await call({ help_view: "catalog" });
   const foundation = ["syntax", "description", "group-options", "yvar-options", "treatment-of-bars"];
@@ -250,39 +211,30 @@ test("graph bar aggregation and frequencies keep the source for defaults and den
   assert.deepEqual(focused.selected_sections.map((section) => section.id), [...foundation, ...requested]);
   assert.equal(focused.content,
     focused.selected_sections.map((section) => lines.slice(section.start - 1, section.end).join("")).join("\n"));
-  assert.match(focused.content, /mean is the default when varname or varlist is specified/);
-  assert.match(focused.content, /calculating the mean of one observation results in the number itself\./);
-  assert.match(focused.content, /To graph the percentage of observations in each category of division/);
-  assert.match(focused.content, /count means the number of nonmissing values/);
-  assert.match(focused.content, /missing specifies that missing values of the over\(\) variables be kept/);
-  assert.match(focused.content, /cw specifies casewise deletion/);
-  assert.match(focused.content, /100\*\( mean_ij \/ \(Sum_i mean_ij\) \)/);
-  assert.match(focused.content, /aweights, fweights, and pweights are allowed/);
 
   const mixed = await call({ help_sections: { graph_bar: ["treatment-of-data", "axis-options"] },
     known_help_foundations: { graph_bar: focused.foundation_sha256 } });
   assert.equal(mixed.foundation_unchanged, undefined);
   assert.deepEqual(mixed.required_sections, catalog.required_sections);
   assert.deepEqual(mixed.selected_sections.map((section) => section.id), catalog.required_sections);
-  assert.match(mixed.content, /axis_scale_options specify how the numerical y axis is scaled/);
-  assert.match(mixed.content, /default.*bars.*order.*yvars/);
   assert.equal((await call({ help_view: "full" })).content, original);
 });
 
 test("combined automatic help uses catalogs while explicit full help retains every original byte", async () => {
   const commands = ["regress", "summarize", "import_delimited", "export_excel", "tabulate"];
   const args = { request: "Read selected sources", selected_commands: commands, include_paper_catalog: false };
-  const initial = await buildCommandEvidence(args);
+  const content = topic => topic.repeat(2500).slice(0, 12000);
+  const opts = { liveHelpLookup: async topic => ({ status: "available", limitations: [], help: { content: content(topic) } }) };
+  const initial = await buildCommandEvidence(args, opts);
   assert.equal(initial.response_navigation.reason, "combined_response_size");
   assert.deepEqual(initial.response_navigation.deferred_commands, commands);
-  const full = await buildCommandEvidence({ ...args, help_view: "full" });
+  const full = await buildCommandEvidence({ ...args, help_view: "full" }, opts);
   assert.equal(full.response_navigation, undefined);
   assert.deepEqual(initial.main_rules, full.main_rules);
   for (const [index, row] of initial.command_evidence.entries()) {
     assert.equal(row.command_help.delivery, "catalog_only");
     assert.equal(row.command_help.content, null);
-    const original = fs.readFileSync(path.join(root, row.command_help.content_file), "utf8");
-    assert.equal(full.command_evidence[index].command_help.content, original);
+    assert.equal(full.command_evidence[index].command_help.content, content(row.help_topic));
   }
 });
 

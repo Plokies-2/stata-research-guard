@@ -33,7 +33,7 @@ Use variant 2 for merge and construction when sources have different observation
 
 Two cases show when a variant needs an argument or a stage needs its own master:
 
-- Variants as arguments: 191661 runs one bunching do-file several times, passing the bandwidths and an output suffix (`do regs_bunching 40 25 5 "" "_check1"`), so each call shows what changed and where its results go.
+- In 191661, each call to the same do-file specifies its bandwidths and a distinct output suffix. The caller can see what changes across runs and where each result goes.
 - Restricted data in three stages: 193945 prepares public data, estimates inside the secure facility, then builds tables and figures only from disclosed results, each stage with its own master.
 
 ## Master contents

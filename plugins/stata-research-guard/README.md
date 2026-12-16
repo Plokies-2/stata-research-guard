@@ -36,15 +36,15 @@
 | 자료 | 내용 |
 | --- | --- |
 | Command index | 115개 명령의 이름, family, 단계와 역할 |
-| Command help | Stata가 렌더링한 공식·maintainer 도움말: 기본 topic 5개를 포함해 118개 available, 2개 unavailable |
-| Live exact help | 저장된 도움말이 없는 exact topic 또는 명시한 installed 조회를 선택된 Stata 설치에서 수행 |
-| Expanded documentation | 69개 공식 Stata 18 PDF entry와 1개 저자 보충문서 |
+| Command help | 기본 주제 5개를 포함해 118개 주제에 로컬 원문 연결 정보가 있습니다. 2개는 확인한 기본 도움말이 없습니다. |
+| Live exact help | 사전 밖의 주제도 설치본에서 조회합니다. 실제 제공 범위는 설치 버전과 패키지에 따라 달라집니다. |
+| Expanded documentation | 설치된 PDF에서 명령 69개의 항목을 찾아 읽습니다. 저자 보충 자료 1개는 별도로 제공합니다. |
 | Paper example | 명령 78개의 논문 원문 블록 167개. 이 중 68개 명령에 기본 흐름 제공 |
 | Raw log/artifact | 직접 연결된 12개 원문 실행 기록 또는 산출물 정보 |
 
 명령별 블록과 별개로 [workflow 읽기 안내](skills/stata-replication-workflow/references/paper-workflow-reading.md)에서 원문 파일을 직접 따라갈 수 있습니다. *Revealing Stereotypes*의 코드 3개와 README는 학교 단위 재배정부터 분포 그림까지 읽는 선택 자료이며, 전체 코드의 모범 인증이나 자동 선택 기준은 아닙니다. 개별 명령의 도움말·출처·설치 버전 차이는 해당 응답에서 확인합니다.
 
-`estimates_save`, `post`, `macro`, `estimates`, `estimates_store`는 115개 명령 사전을 늘리지 않고 기존 guide에 연결한 기본 도움말입니다. `estimates use`, `postfile`, `local` 같은 기존 alias도 같은 원문을 사용합니다. 설치 버전의 원문이 필요하면 `help_source: "installed"`를 명시합니다.
+`estimates_save`, `post`, `macro`, `estimates`, `estimates_store`는 115개 명령 사전 밖에서도 바로 조회할 수 있습니다. `estimates use`, `postfile`, `local` 같은 별칭도 같은 원문을 사용합니다.
 
 ## 필요한 만큼 읽기
 
@@ -58,7 +58,7 @@
 
 다른 논문 사례가 필요하면 모델이 Phase 2에서 `include_paper_catalog: "brief"`로 사례명과 원문 ID만 받아 선택합니다. 제목이 비슷해 구분하기 어려울 때는 `true`로 상세 설명을 읽습니다. 여러 명령의 도움말을 함께 읽을 때는 Phase 2와 3에서 `deduplicate_help: true`를 사용하면 동일한 본문을 한 번만 전달하고, 나머지 항목의 `content_ref`가 같은 응답 안의 본문을 가리킵니다. 명령별 출처와 구획 정보는 유지합니다.
 
-원문 24,000자(Unicode 문자)를 초과하는 모든 도움말은 먼저 구획 목록을 제공합니다. 일반 도움말·설치된 live help·확장 매뉴얼에 같은 기준을 적용합니다. 작은 도움말은 전체 본문이 기본입니다. 이 값은 토큰 수나 본문 절단 길이가 아니라 먼저 선택할지 정하는 기준입니다. 모델이 원문 제목과 연구 문맥을 보고 필요한 구획을 선택하며 서버가 관련성을 판단하지 않습니다.
+도움말과 확장 매뉴얼이 24,000자(Unicode 문자)를 넘으면 먼저 목차를 제공합니다. 작은 도움말은 기본적으로 전문을 보냅니다. 여러 자료를 합쳐 48,000자를 넘으면 선택하지 않은 전문을 목차로 바꿉니다. 모델은 제목과 연구 문맥을 보고 필요한 구간을 고릅니다. 선택한 구간은 길이에 맞춰 자르지 않습니다.
 
 ```json
 {
@@ -75,7 +75,7 @@ Phase 2는 `help_sections`, Phase 3 확장 매뉴얼은 `expanded_sections`로 �
 
 공통 규칙은 기본적으로 서버 세션의 첫 응답에서 한 번 받습니다. 모델이 규칙 전문을 여전히 읽을 수 있으면 새 연결에서 `known_rules_sha256`에 이전 응답의 `main_rules.sha256`을 보내 같은 본문의 재전송을 줄일 수 있습니다. 문맥이 압축되어 전문이 사라졌으면 `include_rules: true`로 다시 받습니다. 규칙 분량은 도움말 크기 기준(48000자)에서 제외합니다. 선택한 논문 원문에는 제목, DOI, 원본 파일과 줄 위치가 표시됩니다. 자료별 라이선스는 THIRD_PARTY_NOTICES.md에서 확인합니다.
 
-Live help는 성공한 설치 시점의 snapshot을 재사용합니다. 이 live 조회는 `refresh_live_help: true`로 다시 읽을 수 있습니다. 등록된 명령과 기본 topic 5개는 기본적으로 bundled 문서를 반환하며, Phase 2 `help_source: "installed"`를 명시한 경우만 설치 도움말을 읽습니다. 실패와 partial 응답은 캐시하지 않고, 누락·순환 INCLUDE를 명시합니다. 조회 작업은 대기를 포함해 55초로 제한하고 다른 bundled 요청을 막지 않습니다.
+도움말은 설치된 Stata에서 읽습니다. 성공한 조회는 메모리에 보관하고 사용한 파일의 해시가 달라지면 다시 읽습니다. 패키지 설치나 검색 경로 변경 후에는 `refresh_live_help: true`로 갱신합니다. `help_source: "installed"`는 별도 폴더의 자료를 쓰지 않고 Stata 검색 경로로 제한합니다. 파일 누락과 순환 참조를 표시하고 불완전한 응답은 저장하지 않습니다. Stata 조회 제한은 대기 시간을 포함해 55초입니다.
 
 `execution_sources`로 실행 기록에서 확인한 ADO의 경로·hash와 선택 원문 구간을 함께 읽을 수 있습니다. 설치 도움말과 ADO가 서로 다를 수 있으므로 모델이 사용 옵션의 근거를 대조합니다. 파일 hash 일치는 동일성 정보이며 실행 성공이나 문법·연구 결과의 타당성 판정이 아닙니다. `workflow_notes`는 요청한 경우에만 import 후 실제 변수명·32자 제한·원래 이름 매핑, 통제 학습표본, 비교 표본의 관측단위와 해석 안내를 제공합니다. 출력 단계 실패에는 반복문 매크로의 수명·확장된 경로와 완료된 추정을 구분해 읽고, 적절한 저장 결과로 출력만 복구하도록 안내합니다. 기존 호출·기본 응답은 유지하며 자동 rename·rank gate·DID 재구현은 추가하지 않습니다. 입력과 exact ID는 [command-evidence.md](skills/stata-replication-workflow/references/command-evidence.md)를 따릅니다.
 
@@ -133,7 +133,17 @@ Codex의 훅 설정에 신뢰가 필요하다고 표시되면 해당 훅을 확�
 
 도표는 연구 맥락 안에서 읽습니다. 변수·사양·축·통계량·집단을 구분하는 짧은 표지만 남기고, 정의와 상세한 방법은 본문이나 README에 둡니다. 구체적인 오독을 막을 때만 짧은 주석을 쓰며 중복 제목과 과대한 글자를 피합니다.
 
-Node.js가 필요하며 Stata 18에서 개발했습니다. `CODEX_MCP_NODE_PATH`로 Node 실행 파일을, `STATA_PATH`로 live help용 Stata 실행 파일을 지정할 수 있습니다. 분석 실행에는 현재 환경에서 허용된 기존 실행 스크립트, Stata 배치 실행 또는 공식 Python 연동 등을 사용합니다. 실행 수단 자체가 없으면 가능한 코드 작성·검토를 진행하고 실제 실행하지 못한 범위를 명확히 보고합니다.
+Node.js가 필요하며 Stata 18에서 개발했습니다. Windows용 Codex 실행기는 `CODEX_MCP_NODE_PATH`로 Node를 지정할 수 있습니다. 도움말은 Stata 실행 파일을 자동으로 찾거나 `STATA_PATH`에 지정한 절대경로를 씁니다. 설치된 Stata가 없어도 명령 색인과 작성 지침, 논문 용례를 사용할 수 있습니다.
+
+공식 매뉴얼을 요청하면 설치 폴더의 `docs`와 Poppler의 `pdftotext`를 사용합니다. 자동으로 찾지 못하면 `STATA_DOCS`에 폴더를, `STATA_PDFTOTEXT`에 실행 파일을 절대경로로 지정하세요. 판본이 다르면 제목을 다시 확인하며, 원문이 달라졌을 때 이전 줄 번호를 쓰지 않습니다. 수식과 복잡한 표는 표시된 PDF 페이지에서 확인하세요.
+
+패키지의 도움말이 Stata 검색 경로에 없으면 `~/.stata-research-guard/help` 또는 `STATA_HELP_DIR`로 지정한 별도 폴더에서 `명령.sthlp`나 `명령.hlp`를 찾습니다. 참고 자료를 읽어도 패키지가 설치되지는 않습니다. 조회 서버는 외부에서 파일을 받지 않습니다. 응답은 AI 호스트로 전달되므로 원문을 보낼 때 해당 자료의 이용 조건과 호스트의 데이터 처리 설정을 확인하세요.
+
+필요한 패키지 도움말만 미리 받으려면 이 플러그인 폴더에서 다음 선택 명령을 실행하세요. 저자 저장소와 SSC에서 검토한 해시에 맞는 도움말과 포함 파일만 받습니다. SSC는 HTTP를 사용합니다. 기존 파일은 덮어쓰지 않습니다. `--help`로 지원 목록을 확인할 수 있습니다.
+
+```sh
+node scripts/prepare_package_help.cjs rangestat asdoc
+```
 
 Live help는 작업 폴더 기준의 상대경로로 do-file을 실행하므로 Windows TEMP 경로에 중괄호나 공백이 있어도 경로 설정을 바꿀 필요가 없습니다.
 
@@ -150,7 +160,7 @@ Live help는 작업 폴더 기준의 상대경로로 do-file을 실행하므로 
 현재 번들 빌드는 `0.7.2+codex.2026121701`입니다.
 
 ```powershell
-node --test tests/server.test.cjs tests/live-help.test.cjs tests/help-sections.test.cjs tests/optional-evidence.test.cjs tests/plugin_bundle_manifest.test.cjs tests/stata-diff.test.cjs
+node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
@@ -158,4 +168,4 @@ node scripts/verify_plugin_bundle.cjs
 
 ## 라이선스
 
-자체 작성한 플러그인 소프트웨어에는 [MIT 라이선스](LICENSE)를 적용합니다. 수록 논문 코드·Stata 문서·maintainer 도움말 등 제3자 자료는 비상업적 이용 제한을 포함한 각 원래 조건을 따르며, MIT로 재허가하지 않습니다. 자료별 조건과 출처는 [제3자 고지](THIRD_PARTY_NOTICES.md)에서 확인합니다.
+자체 작성한 플러그인 소프트웨어에는 [MIT 라이선스](LICENSE)를 적용합니다. Stata 매뉴얼과 Stata 및 패키지 도움말 본문은 배포하지 않습니다. 논문 코드와 별도 보충 자료에는 자료별 조건이 적용됩니다. 두 출처의 비상업 조건을 포함한 내역은 [제3자 고지](THIRD_PARTY_NOTICES.md)에서 확인합니다.

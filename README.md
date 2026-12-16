@@ -118,7 +118,7 @@ foreach round in 3 5 7 8 {
 **Stata Research Guard** helps **Codex**, **Claude Code** and **Google Antigravity** write Stata code you can read, revise and rerun.
 
 - **See the research choices.** Loop over outcomes. Put the regressions you want to compare side by side, with the sample restrictions, controls and fixed effects in view.
-- **Give your assistant the actual help file.** For a choice like `nformat()` in `collect style cell`, Guard directs the assistant to open the relevant section of Stata’s help and check the syntax, defaults and caveats. Long entries have a searchable outline that leads back to the original text. Guard also provides package authors’ help, manual entries and examples from published replication code.
+- **Give your assistant the actual help file.** For a choice like `nformat()` in `collect style cell`, Guard directs the assistant to open the relevant section of your installed Stata help and check syntax, defaults and caveats. Search long entries by option, follow a reading hint to its source, or consult package help, a local manual and published replication code.
 - **Keep working in the same do-file.** For a change in presentation, the assistant reuses saved estimates when they still fit the analysis. If a cleanup exposes a choice about the sample or model, it flags the choice for you.
 
 ## See the difference
@@ -333,9 +333,9 @@ The assistant reviews the code. You decide which research choices to keep.
 | Resource | Contents |
 | --- | --- |
 | Command index | Names, families, stages, and roles for 115 commands |
-| Command help | 118 Stata-rendered official and maintainer help topics, including 5 base topics; 2 unavailable |
-| Live help | Requests an exact topic from your Stata installation when needed. Availability depends on the installed version and packages. |
-| Expanded documentation | 69 command entries extracted from official Stata 18 PDF manuals and 1 author supplement |
+| Command help | Lookup information for 118 topics, including 5 base topics. Two other commands have no verified help file. |
+| Local lookup | Reads the exact topic from your Stata installation, including topics outside the index. Availability varies by version and installed packages. |
+| Expanded documentation | On-demand lookup for 69 commands in local Stata PDF manuals and one separately licensed author supplement |
 | Paper examples | 167 original code blocks with selected-command context |
 | Raw logs/artifacts | 12 directly attached original run logs or artifact records |
 
@@ -414,7 +414,17 @@ Enabling Guard does not grant permission to install Stata packages. The assistan
 
 If an established `esttab` or `outreg2` export requires a missing command, the assistant reports the dependency and leaves that export pending. It preserves the estimator and inference.
 
-For the Windows Codex launcher, `CODEX_MCP_NODE_PATH` selects Node.js. Claude Code and Antigravity call `node` directly. `STATA_PATH` can specify the executable for live help.
+For the Windows Codex launcher, `CODEX_MCP_NODE_PATH` selects Node.js. Claude Code and Antigravity call `node` directly.
+
+**Local help.** Guard looks for Stata automatically. Set `STATA_PATH` to the absolute path of your executable to choose an installation. Manual lookup also needs [Poppler](https://poppler.freedesktop.org/)’s `pdftotext` and the installed PDF manuals. To override discovery, set `STATA_PDFTOTEXT` to the tool and `STATA_DOCS` to the manuals directory. Guard checks the source before reusing a section map. If the edition differs, use the new catalog and check equations against the indicated pages.
+
+**Optional package references.** If Stata cannot find a package’s help, Guard can read a local reference from `~/.stata-research-guard/help` or the directory in `STATA_HELP_DIR`. From a checkout, this optional command fetches just the named help files and their package includes. It checks each file against a pinned SHA-256 and leaves existing files alone. Sources are the maintainers’ repositories and SSC, which serves files over HTTP. No package is installed.
+
+```sh
+node plugins/stata-research-guard/scripts/prepare_package_help.cjs rangestat asdoc
+```
+
+Use `--help` for supported commands. Ordinary lookups do not download files. Requests with `help_source: "installed"` use only Stata’s own search path.
 
 </details>
 
@@ -500,7 +510,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Build `0.7.2+codex.2026121701` passed all 268 Node.js tests. Bundle verification covered 379 listed files plus the manifest itself, 380 files in total.
+Build `0.7.2+codex.2026121701` passed all 270 Node.js tests. Bundle verification covered 141 listed files and the manifest, 142 files in total.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. Judge research validity from the actual code, logs, tables, and figures.
 
@@ -512,4 +522,4 @@ Stata Research Guard’s own code is available under the [MIT License](LICENSE).
 
 **All 167 replication code excerpts come from sources that permit redistribution under their licenses.** Of the 32 sources, 26 use CC BY 4.0, two use MIT, two use BSD 3-Clause and two use [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The noncommercial condition applies to code from those last two sources. [Third-party notices](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md) list authors, original sources and licenses.
 
-Stata manuals and help files supplied by package authors retain their own terms.
+Stata manuals and Stata or package help files are read locally and excluded from the distribution. The host receives the requested text. Check your license terms and host data settings before sharing it with a model.

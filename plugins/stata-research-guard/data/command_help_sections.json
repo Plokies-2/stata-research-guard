@@ -1,8 +1,8 @@
 {
+  "reference_runtime": "Stata 18",
   "guides": [
     {
       "command": "stackedev",
-      "content_file": "command_help_guides/stackedev.txt",
       "content_sha256": "20fc3a06a1540969ddf9ad7497c9c7090125777d830c14cb17c3d53d7ef7f063",
       "sections": [
         {
@@ -24,7 +24,6 @@
     },
     {
       "command": "acreg",
-      "content_file": "command_help_guides/acreg.txt",
       "content_sha256": "2abf3d78389cb4bc9f20d716aa38f8cd84b8127b330f691fbc705548c92419e1",
       "sections": [
         {
@@ -98,7 +97,6 @@
     },
     {
       "command": "append",
-      "content_file": "command_help_guides/append.txt",
       "content_sha256": "94bbcd6be86b49b0d03835e6128c01d9edc55d4193708c1521d0f42fb5a82d55",
       "sections": [
         {
@@ -127,7 +125,6 @@
     },
     {
       "command": "areg",
-      "content_file": "command_help_guides/areg.txt",
       "content_sha256": "9ecf81c21f694f5b120058b43231b62d3f67309938606fa92b00343c7cbaf15d",
       "sections": [
         {
@@ -192,7 +189,6 @@
     },
     {
       "command": "cgmreg",
-      "content_file": "command_help_guides/cgmreg.txt",
       "content_sha256": "b7b8b4b2c7f89d8b63fcee05527fc05a4533155ae9ca167c4609f2f4b27d8ae2",
       "sections": [
         {
@@ -220,7 +216,6 @@
     },
     {
       "command": "codebook",
-      "content_file": "command_help_guides/codebook.txt",
       "content_sha256": "0a2dc522de0e964976d22749405581427718c7c38d2bb1d5330d9efb7852215e",
       "sections": [
         {
@@ -266,7 +261,6 @@
     },
     {
       "command": "describe",
-      "content_file": "command_help_guides/describe.txt",
       "content_sha256": "2dbc37c9fc63f7cf290f4c1db3b6854a37b672df8d1a77460d7bd96ad5d7f2d1",
       "sections": [
         {
@@ -334,7 +328,6 @@
     },
     {
       "command": "ds",
-      "content_file": "command_help_guides/ds.txt",
       "content_sha256": "216a055e3f0d8304348eb68f5fe50dcb2881b46854b307454f620cafa96e5b94",
       "sections": [
         {
@@ -381,7 +374,6 @@
     },
     {
       "command": "levelsof",
-      "content_file": "command_help_guides/levelsof.txt",
       "content_sha256": "c067a48f293d26acfc51683f3728a04fcee5640deb4aa9527cb3400c7aced78b",
       "sections": [
         {
@@ -429,7 +421,6 @@
     },
     {
       "command": "list",
-      "content_file": "command_help_guides/list.txt",
       "content_sha256": "e1732a99b7a4091f9acfee6096cb98146aa95cfbb91b91e5e453be32734199ee",
       "sections": [
         {
@@ -487,7 +478,6 @@
     },
     {
       "command": "collect_get",
-      "content_file": "command_help_guides/collect_get.txt",
       "content_sha256": "c158d8b3514f04c56c9708dd8149646d232e2b8f20868aa045a452c2ba01099a",
       "sections": [
         {
@@ -521,7 +511,6 @@
     },
     {
       "command": "collapse",
-      "content_file": "command_help_guides/collapse.txt",
       "content_sha256": "793366be701e11b5f8c69ad469c3288efb94760a6bf01fc5ff94bcf9f23cc2f7",
       "sections": [
         {
@@ -557,7 +546,6 @@
     },
     {
       "command": "contract",
-      "content_file": "command_help_guides/contract.txt",
       "content_sha256": "9bcb2d533ded94e9f6499b0d4b9bdf4498f6fae0f0acd32f1c7b5e01e0547aaf",
       "sections": [
         {
@@ -586,7 +574,6 @@
     },
     {
       "command": "crossfit",
-      "content_file": "command_help_guides/crossfit.txt",
       "content_sha256": "dae981bfcdbe6e4bdef920288e2f86c36ad8468185a2358f27f5fd3c6232e199",
       "sections": [
         {
@@ -627,8 +614,7 @@
     },
     {
       "command": "csdid",
-      "content_file": "command_help_guides/csdid.txt",
-      "content_sha256": "5852b6535b19d99248a56d2c857d45fdf0881fd76815424302efbcfff37f1adb",
+      "content_sha256": "6f7324ff8c1d38fc4ebec4784ec0d6a7c9c4676f81ce9dd383a1d2ae2b437f0a",
       "sections": [
         {
           "id": "model",
@@ -688,7 +674,6 @@
     },
     {
       "command": "csdid_estat",
-      "content_file": "command_help_guides/csdid_estat.txt",
       "content_sha256": "da0e5bb224e7eea28f88109582a21b5fe082466d2deae3c1ab0532a6a87eb6f2",
       "sections": [
         {
@@ -782,7 +767,6 @@
     },
     {
       "command": "ddml",
-      "content_file": "command_help_guides/ddml.txt",
       "content_sha256": "c1c5b52c63550c0b821a85936f36685378eb63fe4e288dfef2155212c334bf55",
       "sections": [
         {
@@ -836,7 +820,6 @@
     },
     {
       "command": "duplicates",
-      "content_file": "command_help_guides/duplicates.txt",
       "content_sha256": "44b0f148b349bb26ebcdfe7b95a877132a6f6d126da3573c0a435dccb021840b",
       "sections": [
         {
@@ -892,7 +875,6 @@
     },
     {
       "command": "encode",
-      "content_file": "command_help_guides/encode.txt",
       "content_sha256": "c81cec1e3cdcf32ab01bf8d5a73a325df8aa79af407fc2d70117e90892b5bafb",
       "sections": [
         {
@@ -933,7 +915,6 @@
     },
     {
       "command": "decode",
-      "content_file": "command_help_guides/decode.txt",
       "content_sha256": "c81cec1e3cdcf32ab01bf8d5a73a325df8aa79af407fc2d70117e90892b5bafb",
       "sections": [
         {
@@ -974,7 +955,6 @@
     },
     {
       "command": "destring",
-      "content_file": "command_help_guides/destring.txt",
       "content_sha256": "2d52afa3d4750b892965a766c413ce7f80c3541e77eb156e3eb158199ae2539d",
       "sections": [
         {
@@ -1015,7 +995,6 @@
     },
     {
       "command": "eststo",
-      "content_file": "command_help_guides/eststo.txt",
       "content_sha256": "d94505a4692960e97a6f51b5ab8580aced8dc2199efbc321b676368fae4a884d",
       "sections": [
         {
@@ -1050,7 +1029,6 @@
     },
     {
       "command": "event_plot",
-      "content_file": "command_help_guides/event_plot.txt",
       "content_sha256": "9c568c84344fb11276e8f5b813a01f62c12521378f5e57bc77e23c554a3f9298",
       "sections": [
         {
@@ -1122,7 +1100,6 @@
     },
     {
       "command": "eventstudyinteract",
-      "content_file": "command_help_guides/eventstudyinteract.txt",
       "content_sha256": "bb29006049a92e33725b0e4c539cbbe1b10886ebfd9998557d70a8a73aa82dfa",
       "sections": [
         {
@@ -1187,7 +1164,6 @@
     },
     {
       "command": "export_excel",
-      "content_file": "command_help_guides/export_excel.txt",
       "content_sha256": "7980fb3ee7d920917aad5da3d83154d8dc7de1b290610f440ca7121aa13ea5df",
       "sections": [
         {
@@ -1242,7 +1218,6 @@
     },
     {
       "command": "export_delimited",
-      "content_file": "command_help_guides/export_delimited.txt",
       "content_sha256": "8c113462c1cd4941e7de9e674bca04043275eb3bf15980457314bdbdb12c59f7",
       "sections": [
         {
@@ -1289,7 +1264,6 @@
     },
     {
       "command": "gcollapse",
-      "content_file": "command_help_guides/gcollapse.txt",
       "content_sha256": "442365db35e36a90269926b47e75fc579104b55ab14f4863272f1e3531bc6a3b",
       "sections": [
         {
@@ -1348,7 +1322,6 @@
     },
     {
       "command": "gegen",
-      "content_file": "command_help_guides/gegen.txt",
       "content_sha256": "1e86efc35ff84a73e75cf9e0eb52b817966c373205104525445e46f450f5f9fb",
       "sections": [
         {
@@ -1383,7 +1356,6 @@
     },
     {
       "command": "generate",
-      "content_file": "command_help_guides/generate.txt",
       "content_sha256": "e51d24729efbaf30efbf3f7121ad7ee7f4e605dda54cb1e4829718061701a3e1",
       "sections": [
         {
@@ -1412,8 +1384,7 @@
     },
     {
       "command": "greshape",
-      "content_file": "command_help_guides/greshape.txt",
-      "content_sha256": "35ef9663a2e6a5d9059de5ce4031b2d9ec332dbf11d4135c7373a821e5598489",
+      "content_sha256": "499837c791f42005b1c1ad2325be0463499cf5d731597bc3543cb45dc7d983e7",
       "sections": [
         {
           "id": "syntax",
@@ -1453,8 +1424,7 @@
     },
     {
       "command": "gquantiles",
-      "content_file": "command_help_guides/gquantiles.txt",
-      "content_sha256": "52bd4bfb36e5ca17e637cbcab95001ad4a284e435a20ca61d375cfd119c89108",
+      "content_sha256": "bc84e1c0f518646cce706fd915b72fc84286580ba061decd9372d2b02f6318f0",
       "sections": [
         {
           "id": "syntax",
@@ -1518,7 +1488,6 @@
     },
     {
       "command": "histogram",
-      "content_file": "command_help_guides/histogram.txt",
       "content_sha256": "7d263c931dd6c8dc1afb2a05756ee52b05d03c12715995be111503e76b3084df",
       "sections": [
         {
@@ -1579,7 +1548,6 @@
     },
     {
       "command": "import",
-      "content_file": "command_help_guides/import.txt",
       "content_sha256": "0d2ed87d7cc765d2f15c1ce92ca64602b302cdf97539e8641c7f3f5117dd1c54",
       "sections": [
         {
@@ -1625,7 +1593,6 @@
     },
     {
       "command": "import_delimited",
-      "content_file": "command_help_guides/import_delimited.txt",
       "content_sha256": "8c113462c1cd4941e7de9e674bca04043275eb3bf15980457314bdbdb12c59f7",
       "sections": [
         {
@@ -1672,7 +1639,6 @@
     },
     {
       "command": "import_excel",
-      "content_file": "command_help_guides/import_excel.txt",
       "content_sha256": "7980fb3ee7d920917aad5da3d83154d8dc7de1b290610f440ca7121aa13ea5df",
       "sections": [
         {
@@ -1727,7 +1693,6 @@
     },
     {
       "command": "ivregress",
-      "content_file": "command_help_guides/ivregress.txt",
       "content_sha256": "2a3a64db29f9af1d1ecb66bd7235e61d21ca48ff3fbda7e4d06d8e6c09544d98",
       "sections": [
         {
@@ -1797,7 +1762,6 @@
     },
     {
       "command": "jwdid",
-      "content_file": "command_help_guides/jwdid.txt",
       "content_sha256": "1a2fff50c461d4fdfed1a0f57757962da4786e1926038f13b3b6027aadaf9bb7",
       "sections": [
         {
@@ -1845,7 +1809,6 @@
     },
     {
       "command": "label",
-      "content_file": "command_help_guides/label.txt",
       "content_sha256": "47bd939e8fd9d1ef44b83eeaa64d70b1d56b0815cd28dd5a199ffd33afa00eb1",
       "sections": [
         {
@@ -1893,7 +1856,6 @@
     },
     {
       "command": "lincom",
-      "content_file": "command_help_guides/lincom.txt",
       "content_sha256": "9f99d2280ab37719d2ca7f3c63cc9c8dd70b568d826aa5396340daac4b181087",
       "sections": [
         {
@@ -1928,7 +1890,6 @@
     },
     {
       "command": "logit",
-      "content_file": "command_help_guides/logit.txt",
       "content_sha256": "0f37e640b7a580e15ea768486fe0a99da1c4c15fddeb2943ed815d7573e66203",
       "sections": [
         {
@@ -1987,7 +1948,6 @@
     },
     {
       "command": "logistic",
-      "content_file": "command_help_guides/logistic.txt",
       "content_sha256": "e0b493c4398427fd810001daab8b22ac39ae80dcb97d3d7f26fbbe2917b95938",
       "sections": [
         {
@@ -2046,7 +2006,6 @@
     },
     {
       "command": "misstable",
-      "content_file": "command_help_guides/misstable.txt",
       "content_sha256": "ac223a3400a2a68207071bbcbab2e8ae179325f52ab2bd4828bdbdd6a794bc73",
       "sections": [
         {
@@ -2108,7 +2067,6 @@
     },
     {
       "command": "nbreg",
-      "content_file": "command_help_guides/nbreg.txt",
       "content_sha256": "a285ac4bccec820c2c5c4ab1abd0ab97fa43c9e18c00cfd2b8a5296030994906",
       "sections": [
         {
@@ -2161,7 +2119,6 @@
     },
     {
       "command": "poisson",
-      "content_file": "command_help_guides/poisson.txt",
       "content_sha256": "df69cd171eaa6a02c94ce3ee4fabbcc57a8acaca19a6ea64347eec49cd7d09b7",
       "sections": [
         {
@@ -2220,7 +2177,6 @@
     },
     {
       "command": "ppmlhdfe",
-      "content_file": "command_help_guides/ppmlhdfe.txt",
       "content_sha256": "c317bc1e97a486df5635b4f14ab8396714ea1c54e505b6f966bebb474f346b20",
       "sections": [
         {
@@ -2285,7 +2241,6 @@
     },
     {
       "command": "predict",
-      "content_file": "command_help_guides/predict.txt",
       "content_sha256": "4d5870ce7f78ec04d2b4613070e7663263ca7aa547251295111ee0be7f4ae9e4",
       "sections": [
         {
@@ -2314,7 +2269,6 @@
     },
     {
       "command": "pstest",
-      "content_file": "command_help_guides/pstest.txt",
       "content_sha256": "1aa7fb7aa2c450c31b31f9151efca9098ddd3c8d93e536d490f3db2f90d115d3",
       "sections": [
         {
@@ -2390,7 +2344,6 @@
     },
     {
       "command": "probit",
-      "content_file": "command_help_guides/probit.txt",
       "content_sha256": "51eb2876fd3b31119692e47435fae178c84c45a05f68ffd6fccda23c67670111",
       "sections": [
         {
@@ -2449,7 +2402,6 @@
     },
     {
       "command": "qddml",
-      "content_file": "command_help_guides/qddml.txt",
       "content_sha256": "98c1822f2e89a6835763369e433488ab83d0d10a8268a288bb43aaca02b23f5f",
       "sections": [
         {
@@ -2521,7 +2473,6 @@
     },
     {
       "command": "rdbwselect",
-      "content_file": "command_help_guides/rdbwselect.txt",
       "content_sha256": "547ee1fdb26198a4ac11814725359c396aa61ec5cd161169f642b12e46e31de7",
       "sections": [
         {
@@ -2602,7 +2553,6 @@
     },
     {
       "command": "rdplot",
-      "content_file": "command_help_guides/rdplot.txt",
       "content_sha256": "fde55cbafd3be9b4f78adc8840cb03a30bac9ff95b6bbcb4b3c191f03246d619",
       "sections": [
         {
@@ -2675,7 +2625,6 @@
     },
     {
       "command": "rdrobust",
-      "content_file": "command_help_guides/rdrobust.txt",
       "content_sha256": "5c274b3db07531239d8d1469ee60a95e043dd34a9abdcf150f733fb3933aacfa",
       "sections": [
         {
@@ -2762,7 +2711,6 @@
     },
     {
       "command": "recode",
-      "content_file": "command_help_guides/recode.txt",
       "content_sha256": "e0585997b5177aa129cbd130844f0a0dad87559e8fac4e859217fdc81c62013b",
       "sections": [
         {
@@ -2791,7 +2739,6 @@
     },
     {
       "command": "replace",
-      "content_file": "command_help_guides/replace.txt",
       "content_sha256": "e51d24729efbaf30efbf3f7121ad7ee7f4e605dda54cb1e4829718061701a3e1",
       "sections": [
         {
@@ -2820,7 +2767,6 @@
     },
     {
       "command": "reshape",
-      "content_file": "command_help_guides/reshape.txt",
       "content_sha256": "e2eece7903c8b4196fd453cdfc358b97ddabf19948f9e9f1f77441294c296511",
       "sections": [
         {
@@ -2868,7 +2814,6 @@
     },
     {
       "command": "ritest",
-      "content_file": "command_help_guides/ritest.txt",
       "content_sha256": "3f359feeff9874ad01e53e02d875796f7a308a9fd440782f57028e5bd6a34a81",
       "sections": [
         {
@@ -2969,7 +2914,6 @@
     },
     {
       "command": "save",
-      "content_file": "command_help_guides/save.txt",
       "content_sha256": "7bf3382cebe3577a9875b08acd0d9464b6d24a88b20aaebe8045ba200f61c2cb",
       "sections": [
         {
@@ -3010,7 +2954,6 @@
     },
     {
       "command": "sdid",
-      "content_file": "command_help_guides/sdid.txt",
       "content_sha256": "dc635c363d08b36db9df46c50da89b28d30fc8b31573141eda28954b4045c8fd",
       "sections": [
         {
@@ -3056,7 +2999,6 @@
     },
     {
       "command": "stcox",
-      "content_file": "command_help_guides/stcox.txt",
       "content_sha256": "5167af9a4f9f8d753faad219ec7588d7c4a0c2308f9ba625e845efb752e84231",
       "sections": [
         {
@@ -3121,7 +3063,6 @@
     },
     {
       "command": "stset",
-      "content_file": "command_help_guides/stset.txt",
       "content_sha256": "b88493e18aa4387e47ae27d5391f386473536c2f8de6e32af3fc89fc068e9c70",
       "sections": [
         {
@@ -3174,7 +3115,6 @@
     },
     {
       "command": "summarize",
-      "content_file": "command_help_guides/summarize.txt",
       "content_sha256": "854d633967b8728ee9369f5cb5d7112ba64682b7e05c290bbd2363adde3cba2e",
       "sections": [
         {
@@ -3209,7 +3149,6 @@
     },
     {
       "command": "tabstat",
-      "content_file": "command_help_guides/tabstat.txt",
       "content_sha256": "6599a5ee347081b40f345f51ddd4f9322c31b467635ca08879c438d2b08be2ba",
       "sections": [
         {
@@ -3251,7 +3190,6 @@
     },
     {
       "command": "testparm",
-      "content_file": "command_help_guides/testparm.txt",
       "content_sha256": "96f0cdcdbcbf9760596b7c587e0a330210cd24fadbfb15325560dea4a09a134e",
       "sections": [
         {
@@ -3309,7 +3247,6 @@
     },
     {
       "command": "test",
-      "content_file": "command_help_guides/test.txt",
       "content_sha256": "96f0cdcdbcbf9760596b7c587e0a330210cd24fadbfb15325560dea4a09a134e",
       "sections": [
         {
@@ -3367,7 +3304,6 @@
     },
     {
       "command": "tostring",
-      "content_file": "command_help_guides/tostring.txt",
       "content_sha256": "2d52afa3d4750b892965a766c413ce7f80c3541e77eb156e3eb158199ae2539d",
       "sections": [
         {
@@ -3408,7 +3344,6 @@
     },
     {
       "command": "tsset",
-      "content_file": "command_help_guides/tsset.txt",
       "content_sha256": "03a7d150a691736c055ced1ecc5d4d9ecd4de2b96ed76521878006abfce137ec",
       "sections": [
         {
@@ -3455,7 +3390,6 @@
     },
     {
       "command": "twoway",
-      "content_file": "command_help_guides/twoway.txt",
       "content_sha256": "75658c54cd8897160a009b2cc55e083e7689f5eb7b04bcf2a8787257ed9058cf",
       "sections": [
         {
@@ -3496,7 +3430,6 @@
     },
     {
       "command": "ttest",
-      "content_file": "command_help_guides/ttest.txt",
       "content_sha256": "f7bbd0fa038726ef48a9423cac0d3ff0c473940471afab0b1601d392e3dafd9f",
       "sections": [
         {
@@ -3537,7 +3470,6 @@
     },
     {
       "command": "winsor2",
-      "content_file": "command_help_guides/winsor2.txt",
       "content_sha256": "44e1831e080e7f9d078054995740193490e9220a0a10728ba3d2ea6bbe084db3",
       "sections": [
         {
@@ -3572,7 +3504,6 @@
     },
     {
       "command": "xtset",
-      "content_file": "command_help_guides/xtset.txt",
       "content_sha256": "dcaba5a35075bdac62796496f36a92033694668a9ea2378d8969fa88b026b844",
       "sections": [
         {
@@ -3612,8 +3543,7 @@
     },
     {
       "command": "fcollapse",
-      "content_file": "command_help_guides/fcollapse.txt",
-      "content_sha256": "0210c8d5c466811345b1cb1969a2c38bbf7b72c474707afe37ba07b665c9669b",
+      "content_sha256": "47c8b3c6b0c2e063e8e67529606984722055dab2b0630c0a16c4ac35006a5aa6",
       "sections": [
         {
           "id": "syntax",
@@ -3647,7 +3577,6 @@
     },
     {
       "command": "estimates",
-      "content_file": "command_help_guides/estimates.txt",
       "content_sha256": "33c0f13bc155bdc0b2d89d649aa40f06dee2aa14cdd2a1bb3162cf9c6e6d36b7",
       "sections": [
         {
@@ -3688,7 +3617,6 @@
     },
     {
       "command": "estimates_store",
-      "content_file": "command_help_guides/estimates_store.txt",
       "content_sha256": "0ea301f1d614b7605aa873ac625275e31d759662eec154c79ef4f6806b166634",
       "sections": [
         {
@@ -3723,7 +3651,6 @@
     },
     {
       "command": "regress",
-      "content_file": "command_help_guides/regress.txt",
       "content_sha256": "f4164a56a936af20e2fef914d023cb863b72c78bb9c6c5e002bbe8e80bf1618d",
       "sections": [
         {
@@ -3813,7 +3740,6 @@
     },
     {
       "command": "estimates_save",
-      "content_file": "command_help_guides/estimates_save.txt",
       "content_sha256": "d544c8e7843692958dc86db9c99c9a900ed37c677bbc649bcdd421757ee51c96",
       "sections": [
         {
@@ -3862,7 +3788,6 @@
     },
     {
       "command": "collect_export",
-      "content_file": "command_help_guides/collect_export.txt",
       "content_sha256": "cfaabaa4c5c82d5ca468101ca9635e3cea31451940e3322fea4cf1845587e3fb",
       "sections": [
         {
@@ -3967,7 +3892,6 @@
     },
     {
       "command": "asdoc",
-      "content_file": "command_help_guides/asdoc.txt",
       "content_sha256": "5b95913fa2d594c272a3c343cabe503dcabf8abe4845b60fc201aae1d0a957d0",
       "sections": [
         {
@@ -4105,7 +4029,6 @@
     },
     {
       "command": "boottest",
-      "content_file": "command_help_guides/boottest.txt",
       "content_sha256": "c21eb0117ea87843357ccd8b2185c5c8fc7ba9b5129d07db126d658447aea860",
       "sections": [
         {
@@ -4196,7 +4119,6 @@
     },
     {
       "command": "coefplot",
-      "content_file": "command_help_guides/coefplot.txt",
       "content_sha256": "6d3d95032c4fc45759f0193d4fc18353b3f5485852d494ea59c17b79a10e78db",
       "sections": [
         {
@@ -4300,7 +4222,6 @@
     },
     {
       "command": "collect_style",
-      "content_file": "command_help_guides/collect_style.txt",
       "detail": {
         "sections": [
           {
@@ -4710,7 +4631,6 @@
     },
     {
       "command": "did_imputation",
-      "content_file": "command_help_guides/did_imputation.txt",
       "content_sha256": "7d95341a4c7eaae1ed05edacb99d8f3823deb2e61af0372e639ae7f67ed0c060",
       "sections": [
         {
@@ -4805,7 +4725,6 @@
     },
     {
       "command": "did_multiplegt_dyn",
-      "content_file": "command_help_guides/did_multiplegt_dyn.txt",
       "content_sha256": "47113ec7c6ba8d4326eea37a2d0cab5ce8547fb8d13a77d10ea70d91b9c8d739",
       "sections": [
         {
@@ -4907,7 +4826,6 @@
     },
     {
       "command": "dtable",
-      "content_file": "command_help_guides/dtable.txt",
       "detail": {
         "sections": [
           {
@@ -5202,7 +5120,6 @@
     },
     {
       "command": "egen",
-      "content_file": "command_help_guides/egen.txt",
       "detail": {
         "sections": [
           {
@@ -5416,7 +5333,6 @@
     },
     {
       "command": "estadd",
-      "content_file": "command_help_guides/estadd.txt",
       "content_sha256": "d5ad7c9851616127ee6118d2e22e2b8bccea67cf387289825635a04dcbbd0be8",
       "sections": [
         {
@@ -5494,8 +5410,7 @@
     },
     {
       "command": "estout",
-      "content_file": "command_help_guides/estout.txt",
-      "content_sha256": "8bd75fe98e9f8d52c76e7b76827c8fba4410a452d9ab0a167ddf7d0ec23b6aed",
+      "content_sha256": "a9a25279741152e647d9cb61afe2fc6a51af1736c897fd46e79703040b592ad0",
       "sections": [
         {
           "id": "syntax",
@@ -5640,7 +5555,6 @@
     },
     {
       "command": "estpost",
-      "content_file": "command_help_guides/estpost.txt",
       "content_sha256": "e5b044ae6fc1689841c76e0dbc5acaa5600d42f3818b759d23ee55930898d39f",
       "sections": [
         {
@@ -5728,7 +5642,6 @@
     },
     {
       "command": "esttab",
-      "content_file": "command_help_guides/esttab.txt",
       "detail": {
         "sections": [
           {
@@ -5930,7 +5843,6 @@
     },
     {
       "command": "etable",
-      "content_file": "command_help_guides/etable.txt",
       "detail": {
         "sections": [
           {
@@ -6183,7 +6095,6 @@
     },
     {
       "command": "eventdd",
-      "content_file": "command_help_guides/eventdd.txt",
       "content_sha256": "3ed6b085158d6c68595b6eb62a6e93430a058a15d0238fefb96e9ab7f997f626",
       "sections": [
         {
@@ -6253,7 +6164,6 @@
     },
     {
       "command": "graph_bar",
-      "content_file": "command_help_guides/graph_bar.txt",
       "content_sha256": "36ca805b30fdbd3fa16ce6d17286c85f2a0c25b16660c5f85f6d7ffb577715c9",
       "sections": [
         {
@@ -6424,8 +6334,7 @@
     },
     {
       "command": "gstats",
-      "content_file": "command_help_guides/gstats.txt",
-      "content_sha256": "af761e7a8159faf956ecf6b386017e8c7424270416f867d0f1622393726c6ba2",
+      "content_sha256": "0537d250fa9359896a5e520e453522fbedebc47553d57dd959ce37a47bdc858a",
       "sections": [
         {
           "id": "gstats",
@@ -6464,7 +6373,6 @@
     },
     {
       "command": "ivreg2",
-      "content_file": "command_help_guides/ivreg2.txt",
       "content_sha256": "50b65f139c60c8cdaca78fd9c46901dda22dcbc1acda008c38d90385aa4361d9",
       "sections": [
         {
@@ -6627,7 +6535,6 @@
     },
     {
       "command": "margins",
-      "content_file": "command_help_guides/margins.txt",
       "content_sha256": "efe5c329456a535a89c47f41792783add4d90027d9d6da67e3b613ac7b10d830",
       "sections": [
         {
@@ -6677,7 +6584,6 @@
     },
     {
       "command": "marginsplot",
-      "content_file": "command_help_guides/marginsplot.txt",
       "content_sha256": "06458bb76f524ca950933432ba285729a2e53eecdb6670b936c3ce16c1f7903b",
       "sections": [
         {
@@ -6720,7 +6626,6 @@
     },
     {
       "command": "outreg2",
-      "content_file": "command_help_guides/outreg2.txt",
       "content_sha256": "0cbaea0a0fe28a0a5eef1d508f675ec576a2d3cf446fb63df3e4bb108a13d90e",
       "sections": [
         {
@@ -6973,7 +6878,6 @@
     },
     {
       "command": "psmatch2",
-      "content_file": "command_help_guides/psmatch2.txt",
       "content_sha256": "92688396d47bb07853dead280b04543cf9e51517ee8b77bd4014fea318b94cdf",
       "sections": [
         {
@@ -7054,7 +6958,6 @@
     },
     {
       "command": "putexcel",
-      "content_file": "command_help_guides/putexcel.txt",
       "detail": {
         "sections": [
           {
@@ -7392,7 +7295,6 @@
     },
     {
       "command": "rangestat",
-      "content_file": "command_help_guides/rangestat.txt",
       "content_sha256": "29dcbe96f6e6bc6a807b8ad6e60e269b63bf68c3b70ac8fc70afe99274b211f5",
       "sections": [
         {
@@ -7510,7 +7412,6 @@
     },
     {
       "command": "reghdfe",
-      "content_file": "command_help_guides/reghdfe.txt",
       "content_sha256": "ef491432c8d84b24bf2aa4d98500aba76e022368e07a0ded4a72b68047280c83",
       "sections": [
         {
@@ -7659,7 +7560,6 @@
     },
     {
       "command": "table",
-      "content_file": "command_help_guides/table.txt",
       "detail": {
         "sections": [
           {
@@ -7828,7 +7728,6 @@
     },
     {
       "command": "xtabond2",
-      "content_file": "command_help_guides/xtabond2.txt",
       "content_sha256": "b41921d1678ae1622d0eaafa9dfcfadcc78a492e19d3f70fe16bade11de6c737",
       "sections": [
         {
@@ -7892,7 +7791,6 @@
     },
     {
       "command": "xtivreg",
-      "content_file": "command_help_guides/xtivreg.txt",
       "content_sha256": "3312c04b5024593fdd1d1af9dfe2cb3c38766e92e5117cb3dc0130ce7358844d",
       "sections": [
         {
@@ -7984,7 +7882,6 @@
     },
     {
       "command": "xtreg",
-      "content_file": "command_help_guides/xtreg.txt",
       "content_sha256": "2b2f774c13fed6fb88e4ffb85e78da1d8ef040e3ff4cc66c17d00684052749a7",
       "sections": [
         {
@@ -8104,7 +8001,6 @@
     },
     {
       "command": "merge",
-      "content_file": "command_help_guides/merge.txt",
       "content_sha256": "5f0397ce475f76c7b5da231c397c7188b77f6980acb22ebf09c41dd185dbdf1d",
       "sections": [
         {
@@ -8146,7 +8042,6 @@
     },
     {
       "command": "macro",
-      "content_file": "command_help_guides/macro.txt",
       "detail": {
         "sections": [
           {

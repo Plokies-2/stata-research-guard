@@ -48,11 +48,21 @@ function walkFiles(root, current = root, output = []) {
 
 function inventoryFor(root) {
   return walkFiles(root).map((target) => {
+    const relative = relativePath(root, target);
     const bytes = fs.readFileSync(target);
+    const hash = sha256(bytes);
+    // Do not let a manifest refresh legitimize an old help cache. The only
+    // distributed PDF is the separately licensed replication README.
+    const paperReadme = relative === "data/source_archive/documents/197984-V1-Read_me.pdf"
+      && hash === "b0bcd7c2f31d2f63dc94f49348a22e05b55e68a1ec289d71a4644b63a3c94e1f";
+    if (/\.(?:sthlp|ihlp|hlp|pdf)$/i.test(relative) && !paperReadme
+        || /^data\/(?:command_help|expanded_command|full_command)_(?:guides|sources)\//i.test(relative)) {
+      throw new Error(`Local documentation cannot be bundled: ${relative}`);
+    }
     return {
-      path: relativePath(root, target),
+      path: relative,
       bytes: bytes.length,
-      sha256: sha256(bytes),
+      sha256: hash,
     };
   });
 }

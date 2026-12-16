@@ -7,7 +7,7 @@ const path = require("node:path");
 const childProcess = require("node:child_process");
 const { EventEmitter } = require("node:events");
 const test = require("node:test");
-const { lookupLiveStataHelp, expandHelpIncludes, smclForText, runStataBatch } = require("../mcp/live-help.cjs");
+const { lookupLiveStataHelp, expandHelpIncludes, smclForText, cleanHelpText, runStataBatch } = require("../mcp/live-help.cjs");
 
 function workspace(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "guard-live-help-test-"));
@@ -47,6 +47,12 @@ test("cyclic and missing help references retain the original directive and repor
   const result = expandHelpIncludes(root);
   assert.equal(result.content, "Start\nFragment\n.h topic\nINCLUDE help absent\nEnd");
   assert.deepEqual(result.unresolved, ["cyclic help alias: topic", "unresolved INCLUDE help: absent"]);
+});
+
+test("leftover SMCL is cleaned without rewriting examples, unrelated braces or help about SMCL", () => {
+  const text = "Use {cmd one} or {opt al:pha[(str)]} in {group}.\r\n{p_end}\r\n. display \"{cmd text}\"";
+  assert.equal(cleanHelpText("csdid", text), "Use one or alpha[(str)] in {group}.\r\n\r\n. display \"{cmd text}\"");
+  assert.equal(cleanHelpText("smcl", text), text);
 });
 
 test("help expansion preserves a source chain longer than eight includes", (t) => {
@@ -180,6 +186,54 @@ test("failed and partial help retries recover; success is cached, refreshed, and
   assert.equal((await next).status, "available");
   assert.equal(launches, 13);
   assert.equal(maximumActive, 1);
+
+  // A missing topic can use a local text file. The same simultaneous request
+  // restricted to Stata's own search path must remain a miss.
+  const referenceDir = path.join(directory, "references");
+  fs.mkdirSync(path.join(referenceDir, "g"), { recursive: true });
+  const local = path.join(referenceDir, "g", "guardabsent.hlp");
+  fs.writeFileSync(local, "Supplied locally");
+  const [fallback, strict] = await Promise.all([
+    lookupLiveStataHelp("guardabsent", { referenceDir }), lookupLiveStataHelp("guardabsent"),
+  ]);
+  assert.equal(fallback.help.source_kind, "local_package_help");
+  assert.equal(fallback.help.content, "Supplied locally");
+  assert.equal(strict.status, "unavailable");
+  fs.writeFileSync(local, "New reference");
+  assert.equal((await lookupLiveStataHelp("guardabsent", { referenceDir })).help.content, "New reference");
+  fs.writeFileSync(local, Buffer.from([0, 1, 2]));
+  const bad = await lookupLiveStataHelp("guardabsent", { referenceDir });
+  assert.equal(bad.status, "unavailable");
+  assert.match(bad.limitations[0], /text help/);
+  fs.writeFileSync(path.join(referenceDir, "guardotherone.sthlp"), "Not installed");
+  assert.equal((await lookupLiveStataHelp("guardotherone", { referenceDir })).help.source_kind, "live_installed_help");
+});
+
+test("optional preparation downloads only pinned package text, never commands or Stata includes", async t => {
+  const { filesFor, prepareFile } = require("../scripts/prepare_package_help.cjs");
+  const guides = require("../data/command_help_guides.json").guides;
+  const files = filesFor(guides.filter(g => g.reference_url).map(g => g.command));
+  assert.ok(files.has("ddml_install_ref_auth.ihlp") && files.has("gstats_transform.sthlp"));
+  assert.ok(!files.has("displayopts_list.ihlp"));
+  assert.throws(() => filesFor(["regress"]), /No package/);
+  assert.throws(() => filesFor(["../external"]), /No package/);
+  for (const [name, { url, hash }] of files) {
+    assert.ok(url.endsWith("/" + name));
+    assert.match(url, /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[a-f0-9]{40}\/|^http:\/\/fmwww\.bc\.edu\/repec\/bocode\//);
+    assert.match(hash, /^[0-9a-f]{64}$/);
+  }
+  const dir = workspace(t);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response("Reviewed text"));
+  const file = path.join(dir, "item.sthlp");
+  const fixture = { url: "https://example.invalid/item.sthlp", hash: require("node:crypto").createHash("sha256").update("Reviewed text").digest("hex") };
+  await assert.rejects(prepareFile(dir, "item.sthlp", { ...fixture, hash: "0".repeat(64) }), /nothing saved/);
+  assert.ok(!fs.existsSync(file));
+  assert.equal(await prepareFile(dir, "item.sthlp", fixture), "prepared");
+  assert.equal(await prepareFile(dir, "item.sthlp", fixture), "present");
+  fs.writeFileSync(file, "My local version");
+  await assert.rejects(prepareFile(dir, "item.sthlp", fixture), /left unchanged/);
+  assert.equal(fs.readFileSync(file, "utf8"), "My local version");
+  assert.equal(fetch.mock.callCount(), 2);
 });
 
 test("installed help resolves Stata aliases and preserves the selected command", async (t) => {

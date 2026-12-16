@@ -4,7 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const readline = require("node:readline");
 const crypto = require("node:crypto");
-const { lookupLiveStataHelp } = require("./live-help.cjs");
+const { lookupLiveStataHelp, packageHelpDir } = require("./live-help.cjs");
+const { manualReader, manualSummary } = require("./local-manual.cjs");
 const { deliverHelp } = require("./help-sections.cjs");
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
@@ -415,7 +416,7 @@ function validateArguments(args) {
     throw new Error("known_rules_sha256 must be the SHA-256 of complete rules still visible in this context");
   }
   if (args.help_view !== undefined && !["catalog", "full"].includes(args.help_view)) throw new Error("help_view must be catalog or full");
-  if (args.help_source !== undefined && !["bundled", "installed"].includes(args.help_source)) throw new Error("help_source must be bundled or installed");
+  if (args.help_source !== undefined && args.help_source !== "installed") throw new Error("help_source must be installed. Bundled help is no longer distributed. Omit help_source to read the local installation.");
   if (args.refresh_live_help !== undefined && typeof args.refresh_live_help !== "boolean") throw new Error("refresh_live_help must be boolean");
   if (args.include_paper_catalog !== undefined && ![false, true, "brief"].includes(args.include_paper_catalog)) {
     throw new Error('include_paper_catalog must be boolean or "brief"');
@@ -512,30 +513,58 @@ function validateArguments(args) {
   };
 }
 
-function liveNavigation(help, status) {
+function liveNavigation(help, status, args, command) {
   const topic = help.help_topics?.[0];
   const reviewed = liveSectionsByTopic.get(topic);
-  if (!reviewed) return null;
-  // A known topic with changed or incomplete sources gets the stale-map catalog.
+  const reference = helpGuidesByCommand.get(help.command);
+  if (!reviewed && !reference) return null;
+  // Never apply even a visually identical map to incomplete or altered input.
+  if (status !== "available" || !["live_installed_help", "local_package_help"].includes(help.source_kind)
+      || !help.source_files?.length || sha256Text(help.content) !== help.content_sha256) return {};
+  const normalized = help.content.replaceAll("\r\n", "\n").trimEnd();
+  if (reference && reference.help_topics.length === help.help_topics?.length
+      && reference.help_topics.every((t, i) => help.help_topics[i] === t)
+      && reference.content_sha256 === sha256Text(normalized + "\n")) {
+    const hashes = [...new Set(help.source_files.map(f => f.source_sha256))];
+    const map = helpSectionsByCommand.get(help.command);
+    if (map?.content_sha256 === reference.content_sha256 && hashes.length === reference.source_hashes.length
+        && reference.source_hashes.every((sha, i) => sha === hashes[i])) {
+      return { ...map, content_sha256: help.content_sha256 };
+    }
+  }
+  // A group of complete help files has its own reliable boundaries even if
+  // the package has changed. Never reuse older intra-file line numbers.
+  if (help.topic_ranges) {
+    return { content_sha256: help.content_sha256, sections: help.topic_ranges,
+      required_sections: help.command === "gstats" ? ["gstats"] : [] };
+  }
+  if (!reviewed || help.help_topics.length !== 1) return {};
   const sources = Object.entries(reviewed.source_files);
-  if (status !== "available" || help.source_kind !== "live_installed_help"
-    || help.content_sha256 !== reviewed.content_sha256 || help.source_files?.length !== sources.length
-    || !sources.every(([name, sha], index) => {
-      const file = help.source_files[index];
-      return path.basename(file.source_path) === name && file.source_sha256 === sha;
-    })) return {};
-  if (!reviewed.bundled_content_sha256) return reviewed;
-  const bundled = helpSectionsByCommand.get(reviewed.bundled_command || topic);
-  // These reviewed renderings differ only in line endings and the final newline.
-  return bundled?.content_sha256 === reviewed.bundled_content_sha256
-    ? { ...bundled, content_sha256: reviewed.content_sha256 } : {};
-}
-
-function commandHelp(command, args) {
-  const entry = helpGuidesByCommand.get(command);
-  if (!entry || !entry.content_file) return null;
-  return deliverHelp({ ...entry, content: readUtf8(path.join(DATA_ROOT, entry.content_file)) },
-    helpSectionsByCommand.get(command), args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find);
+  if (sha256Text(normalized.replaceAll("\n", "\r\n")) !== reviewed.content_sha256
+      || help.source_files.length !== sources.length || !sources.every(([name, sha], index) => {
+        const file = help.source_files[index];
+        return path.basename(file.source_path) === name && file.source_sha256 === sha;
+      })) return {};
+  const map = reviewed.reference_content_sha256 ? helpSectionsByCommand.get(reviewed.reference_command || topic) : reviewed;
+  if (reviewed.reference_content_sha256 && map?.content_sha256 !== reviewed.reference_content_sha256) return {};
+  if (reviewed.reviewed_starts) {
+    // This exact installed edition was also reviewed against the original
+    // focused catalog. Keep older installed IDs for callers already using them.
+    const preferred = helpSectionsByCommand.get(topic);
+    const requested = args.help_sections?.[command];
+    const accepts = nav => requested?.every(id => nav.sections.some(s => s.id === id) || nav.detail?.sections.some(s => s.id === id));
+    if (args.help_source === "installed" ? !requested || accepts(map) : !accepts(preferred) && accepts(map)) {
+      return { ...map, content_sha256: help.content_sha256 };
+    }
+    const fine = preferred.detail || preferred;
+    const positions = new Map(fine.sections.map((s, i) => [s.start, reviewed.reviewed_starts[i]]));
+    positions.set(fine.sections.at(-1).end + 1, map.sections.at(-1).end + 1);
+    const align = nav => ({ ...nav, sections: nav.sections.map(s =>
+      ({ ...s, start: positions.get(s.start), end: positions.get(s.end + 1) - 1 })) });
+    return { ...align(preferred), content_sha256: help.content_sha256,
+      ...(preferred.detail && { detail: align(fine) }) };
+  }
+  return { ...map, content_sha256: help.content_sha256 };
 }
 
 function paperStepText([, command, fragment]) {
@@ -552,78 +581,65 @@ function paperCatalog(mode, profiles = []) {
   return { paper_example_catalog: profiles };
 }
 
-async function dynamicCommandEvidence(command, liveHelpLookup, args) {
-  const helpTopic = LIVE_HELP_TOPIC_ALIASES.get(command) || command;
-  const bundled = args.help_source !== "installed" && helpGuidesByCommand.get(helpTopic);
-  const source = bundled?.content_file
-    ? { status: bundled.help_status, limitations: bundled.limitations,
-      help: { ...bundled, command, content: readUtf8(path.join(DATA_ROOT, bundled.content_file)) } }
-    : await liveHelpLookup(helpTopic, { refresh: args.refresh_live_help === true });
+// collect style and gstats each document a family across multiple files.
+// Keep the installed order and never present a missing component as complete.
+function combineTopics(command, topics, results) {
+  const parts = results.filter(row => row.help).map(row => row.help);
+  const limitations = [...new Set(results.flatMap(row => row.limitations || []))];
+  if (!parts.length) return { status: "unavailable", help: null, limitations };
+  const ranges = [];
+  const index = helpSectionsByCommand.get(command);
+  let line = 1;
+  const content = parts.map((part, i) => {
+    const topic = part.help_topics[0];
+    const body = `===== Help topic: ${topic} =====\n\n${part.content.replaceAll("\r\n", "\n").trim()}\n`;
+    const start = line;
+    line += body.split("\n").length - (i === parts.length - 1 ? 1 : 0);
+    const section = index.sections[topics.indexOf(topic)];
+    ranges.push({ ...(section || { id: topic, title: topic }), start, end: line - 1 });
+    return body;
+  }).join("\n");
+  const files = new Map(parts.flatMap(h => h.source_files).map(f => [f.source_path, f]));
+  const missing = topics.filter((_, i) => !results[i].help);
+  if (missing.length) limitations.push("Missing installed topics: " + missing.join(", "));
   return {
-    command,
-    help_topic: bundled ? helpTopic : source.help?.help_topics?.[0] || helpTopic,
-    registry_status: "outside_dictionary",
-    help_status: source.status,
-    command_help: source.help ? deliverHelp(source.help, bundled ? helpSectionsByCommand.get(helpTopic) : liveNavigation(source.help, source.status),
-      args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find) : null,
-    limitations: source.limitations,
-    expanded_documentation: {
-      status: "unavailable",
-      authority: null,
-      source_kind: null,
-      source_version: null,
-      source_relation_to_help: null,
-      limitations: ["Out-of-dictionary exact help topics do not have bundled expanded documentation."],
+    status: results.every(row => row.status === "available") ? "available" : "partial",
+    limitations,
+    help: {
+      command, help_topics: parts.flatMap(p => p.help_topics), topic_ranges: ranges, content, content_sha256: sha256Text(content),
+      source_kind: parts.some(p => p.source_kind === "local_package_help") ? "local_package_help" : "live_installed_help",
+      source_version: [...new Set(parts.map(p => p.source_version))].join(", "),
+      authority: [...new Set(parts.map(p => p.authority))].join(", "),
+      source_files: [...files.values()], source_version_markers: parts.flatMap(p => p.source_version_markers || []),
+      retrieved_at: parts[0].retrieved_at,
     },
-    ...paperCatalog(args.include_paper_catalog),
   };
 }
 
 async function commandEvidence(command, liveHelpLookup, args) {
-  if (!commandsByName.has(command)) return dynamicCommandEvidence(command, liveHelpLookup, args);
-  const entry = helpGuidesByCommand.get(command);
-  if (!entry) throw new Error(`command help index is missing registry command: ${command}`);
+  const name = LIVE_HELP_TOPIC_ALIASES.get(command) || command;
+  const guide = helpGuidesByCommand.get(name);
+  const topics = guide?.help_topics || [name];
+  const lookup = { refresh: args.refresh_live_help === true };
+  if (guide?.reference_url && !args.help_source) lookup.referenceDir = packageHelpDir();
+  const results = await Promise.all(topics.map(t => liveHelpLookup(t, lookup)));
+  const source = topics.length === 1 ? results[0] : combineTopics(command, topics, results);
+  const { status, help } = source;
+  const limitations = [...(source.limitations || [])];
+  if (!help && guide?.reference_url && !args.help_source) limitations.push("No package installed by Guard. Check the maintainer reference or supply a local copy via STATA_HELP_DIR.");
+  if (help && ["areg", "xtreg"].includes(command)) limitations.push("Verify StataNow-only options against the running edition.");
+  if (help && command === "collect_style") limitations.push("This group covers the 19 indexed topics. Ask for later topics such as collect_style_smcl and collect_style_txt by their exact names.");
+  const entry = help && { ...help, command: name, limitations };
   return {
     command,
-    help_status: entry.help_status,
-    command_help: commandHelp(command, args),
-    expanded_documentation: expandedDocumentationSummary(command),
-    ...paperCatalog(args.include_paper_catalog, profilesByCommand.get(command)),
-  };
-}
-
-async function installedCommandEvidence(command, liveHelpLookup, args) {
-  if (!commandsByName.has(command)) return dynamicCommandEvidence(command, liveHelpLookup, args);
-  const guide = helpGuidesByCommand.get(command);
-  // A package's archived source label can include its repository or retrieval date.
-  // Only official installed help records identify Stata's shared help topics.
-  const topic = guide.source_kind === "installed official Stata help"
-    ? guide.help_topics[0] : LIVE_HELP_TOPIC_ALIASES.get(command) || command;
-  const live = await liveHelpLookup(topic, { refresh: args.refresh_live_help === true });
-  // The exact-topic helper also serves outside-dictionary calls. Its catalog
-  // limitation does not apply to a registered command's own bundled references.
-  const limitations = live.limitations.filter((line) => line !== "No bundled PDF expansion or paper example catalog is attached for an out-of-dictionary topic.");
-  const help = live.help ? deliverHelp({ ...live.help, limitations }, liveNavigation(live.help, live.status), args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find) : null;
-  if (help?.source_path) {
-    try {
-      help.source_version_markers = readUtf8(help.source_path).split(/\r?\n/)
-        .filter((line) => /^\s*(?:\{\*\s*)?\*!\s/.test(line));
-    } catch (error) {
-      limitations.push(`Installed help version markers could not be read: ${error.message}`);
-    }
-  }
-  const expansion = expandedDocumentationSummary(command);
-  if (expansion.status === "same_source_as_help") expansion.status = "same_source_as_bundled_help";
-  return {
-    command,
-    help_topic: live.help?.help_topics?.[0] || topic,
-    help_status: live.status,
-    command_help: help,
+    help_topic: topics.length === 1 ? help?.help_topics?.[0] || topics[0] : command,
+    ...(!commandsByName.has(command) ? { registry_status: "outside_dictionary" } : {}),
+    help_status: status,
+    command_help: entry ? deliverHelp(entry, liveNavigation(entry, status, args, command),
+      args.help_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find) : null,
     limitations,
-    expanded_documentation: {
-      ...expansion,
-      source_relation_to_help: "Bundled documentation; its version may differ from the selected installed help and execution source.",
-    },
+    ...((!entry || entry.source_kind === "local_package_help") && guide?.reference_url ? { maintainer_reference: guide.reference_url } : {}),
+    expanded_documentation: expandedDocumentationSummary(command),
     ...paperCatalog(args.include_paper_catalog, profilesByCommand.get(command)),
   };
 }
@@ -655,22 +671,34 @@ function executionSource(selection) {
 }
 
 function expandedDocumentationSummary(command) {
-  const entry = expandedGuidesByCommand.get(command);
-  if (!entry) throw new Error(`expanded documentation index is missing registry command: ${command}`);
-  return {
-    status: entry.expanded_documentation_status,
-    authority: entry.authority,
-    source_kind: entry.source_kind,
-    source_version: entry.source_version,
-    source_relation_to_help: entry.source_relation_to_help,
-    limitations: entry.limitations,
-  };
+  const guide = expandedGuidesByCommand.get(command);
+  if (guide) return { ...manualSummary(guide), status: "on_request" };
+  if (helpGuidesByCommand.get(command)?.supplement) {
+    return { status: "supplemental", source_kind: "author summary sheet",
+      limitations: ["This author supplement does not replace authoritative syntax help."] };
+  }
+  return { status: "unavailable", limitations: ["No separate manual entry indexed. Use this topic's installed help."] };
 }
 
-function expandedDocumentation(command, args) {
-  const entry = expandedGuidesByCommand.get(command);
-  const content = entry?.content_file ? readUtf8(path.join(DATA_ROOT, entry.content_file)) : null;
-  return deliverHelp({ ...entry, content }, expandedSectionsByCommand.get(command), args.expanded_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find);
+function manualNavigation(entry) {
+  const guide = expandedGuidesByCommand.get(entry.command);
+  return guide?.source_sha256 === entry.source_sha256
+    ? expandedSectionsByCommand.get(entry.command) : {};
+}
+
+async function expandedDocumentation(command, args, readManual) {
+  const guide = expandedGuidesByCommand.get(command);
+  const supplement = helpGuidesByCommand.get(command)?.supplement;
+  if (supplement) {
+    const content = readUtf8(path.join(DATA_ROOT, supplement.content_file));
+    if (sha256Text(content) !== supplement.content_sha256) throw new Error("Author supplement hash mismatch.");
+    return deliverHelp({ command, ...expandedDocumentationSummary(command), ...withPaperLicense(supplement),
+      expanded_documentation_status: "supplemental", content }, null, args.expanded_sections?.[command],
+      args.help_view, undefined, args.help_find);
+  }
+  if (!guide) return { command, ...expandedDocumentationSummary(command), expanded_documentation_status: "unavailable", content: null };
+  const entry = await readManual(guide);
+  return deliverHelp(entry, manualNavigation(entry), args.expanded_sections?.[command], args.help_view, args.known_help_foundations?.[command], args.help_find);
 }
 
 function sha256Text(text) {
@@ -724,7 +752,7 @@ function projectedExecutionContext(context) {
 
 function withPaperLicense(provenance) {
   const source = paperLicensesByDoi.get((provenance.repository_doi || "").toLowerCase());
-  if (!source) return provenance;
+  if (!source) throw new Error("Missing source license for the selected paper material.");
   const noticeFiles = [...source.notice_files];
   const thirdParty = source.third_party_notice;
   const usesThirdParty = thirdParty && (provenance.original_path || "").includes(thirdParty.source_path_contains);
@@ -732,6 +760,7 @@ function withPaperLicense(provenance) {
   return {
     ...provenance,
     paper_authors: source.paper_authors,
+    repository_url: source.repository_url,
     code_license: source.code_license,
     license_url: source.license_url,
     attribution_notice: "THIRD_PARTY_NOTICES.md",
@@ -799,7 +828,7 @@ function deduplicateHelp(result, rowsKey, helpKey) {
   }
 }
 
-function finishHelpDelivery(result, rowsKey, helpKey, args, navigationByCommand) {
+function finishHelpDelivery(result, rowsKey, helpKey, args) {
   const rows = result[rowsKey];
   const originals = rows.map((row) => row[helpKey]);
   if (args.deduplicate_help === true) deduplicateHelp(result, rowsKey, helpKey);
@@ -816,8 +845,7 @@ function finishHelpDelivery(result, rowsKey, helpKey, args, navigationByCommand)
   rows.forEach((row, index) => { row[helpKey] = originals[index]; });
   for (const row of deferred) {
     const help = row[helpKey];
-    const navigation = help.source_kind === "live_installed_help" ? liveNavigation(help, row.help_status)
-      : navigationByCommand.get(row.command) || navigationByCommand.get(row.help_topic);
+    const navigation = helpKey === "command_help" ? liveNavigation(help, row.help_status, args, row.command) : manualNavigation(help);
     row[helpKey] = deliverHelp(help, navigation, undefined, "catalog");
   }
   if (args.deduplicate_help === true) deduplicateHelp(result, rowsKey, helpKey);
@@ -855,9 +883,7 @@ async function buildCommandEvidence(input, options = {}) {
       phase: "selected_command_evidence",
       main_rules: mainRules(knownRulesSha256),
       selected_commands: selectedCommands,
-      command_evidence: await Promise.all(selectedCommands.map((command) => args.help_source === "installed"
-        ? installedCommandEvidence(command, liveHelpLookup, args)
-        : commandEvidence(command, liveHelpLookup, args))),
+      command_evidence: await Promise.all(selectedCommands.map(command => commandEvidence(command, liveHelpLookup, args))),
     };
     for (const evidence of result.command_evidence) {
       const command = evidence.command;
@@ -867,15 +893,19 @@ async function buildCommandEvidence(input, options = {}) {
       }));
     }
     if (topicNormalizations.length > 0) result.topic_normalizations = topicNormalizations;
-    finishHelpDelivery(result, "command_evidence", "command_help", args, helpSectionsByCommand);
+    finishHelpDelivery(result, "command_evidence", "command_help", args);
     // A paper example must never displace the help body requested by the caller.
     if (args.include_paper_flow !== false) {
       for (const row of result.command_evidence) {
         const flow = paperFlows.get(row.command);
         if (flow) {
+          loadPaperDetails();
+          const sources = sourceProvenanceForBlock(blocksById.get(flow.block_id));
           row.paper_flow = {
             block_id: flow.block_id,
             steps: flow.steps.map(paperStepText).join(" → "),
+            credits: sources.map(s => ({ authors: s.paper_authors, doi: s.repository_doi,
+              license: s.code_license, terms: s.license_url, notices: s.attribution_notice })),
           };
         }
       }
@@ -891,20 +921,21 @@ async function buildCommandEvidence(input, options = {}) {
       );
     }
   }
+  const readManual = options.readManual || (expandedCommands.length ? manualReader() : null);
   const result = {
     phase: "expanded_context",
     main_rules: mainRules(knownRulesSha256),
     selected_commands: selectedCommands,
     expanded_commands: expandedCommands,
     selected_block_ids: selectedBlockIds,
-    expanded_command_evidence: expandedCommands.map((command) => ({
+    expanded_command_evidence: await Promise.all(expandedCommands.map(async (command) => ({
       command,
-      expanded_documentation: expandedDocumentation(command, args),
-    })),
+      expanded_documentation: await expandedDocumentation(command, args, readManual),
+    }))),
     paper_usage_cards: selectedBlockIds.map(paperCard),
   };
   if (topicNormalizations.length > 0) result.topic_normalizations = topicNormalizations;
-  finishHelpDelivery(result, "expanded_command_evidence", "expanded_documentation", args, expandedSectionsByCommand);
+  finishHelpDelivery(result, "expanded_command_evidence", "expanded_documentation", args);
   return result;
 }
 
@@ -939,12 +970,12 @@ const line = { type: "integer", minimum: 1 };
 const PHASE_INPUT_SCHEMAS = [
   { ...closedObject, title: "Phase 1 compact command index", required: ["request"], properties: { request, ...rules } },
   {
-    ...closedObject, title: "Phase 2 bundled or live exact command help", required: ["request", "selected_commands"],
+    ...closedObject, title: "Phase 2 installed help for exact topics", required: ["request", "selected_commands"],
     properties: {
       ...help,
       help_sections: { ...selections, description: "Command to exact IDs from its catalog." },
       refresh_live_help: { type: "boolean" },
-      help_source: { type: "string", enum: ["bundled", "installed"] },
+      help_source: { type: "string", enum: ["installed"], description: "Restrict to the Stata ado-path. Omit to allow prepared local references when a package is missing." },
       execution_sources: {
         type: "object", minProperties: 1, description: "Command to caller-confirmed ADO source.",
         additionalProperties: {
@@ -993,7 +1024,7 @@ function advertisedInputSchema(phases) {
 const TOOL_DEFINITIONS = [
   {
     name: "get_stata_command_evidence",
-    description: "Stata help. Discovery needs only request. For syntax use selected_commands and include_paper_flow: false. Batch with deduplicate_help: true. Locate options via help_find, then request sections. Read main_rules separately.",
+    description: "Read installed Stata help or local manual entries. Discovery needs only request. For syntax use selected_commands and include_paper_flow: false. Batch with deduplicate_help: true. Locate options via help_find, then request sections. Read main_rules separately.",
     inputSchema: advertisedInputSchema(PHASE_INPUT_SCHEMAS),
   },
 ];
@@ -1004,8 +1035,8 @@ const PROVENANCE_KEYS = new Set([
   "record_type", "source_files", "source_sha256", "content_file", "content_sha256", "source_content_sha256",
   "renderer", "renderer_options", "source_url", "source_path", "source_file_sha256", "paper_code_sha256",
   "text_sha256", "source_span_sha256", "source_archive_provenance", "log_provenance", "occurrence_id",
-  "article_url", "repository_url", "version", "paper_authors", "code_license", "license_url",
-  "attribution_notice", "license_notices", "third_party_notice", "source_version_markers",
+  "article_url", "version",
+  "topic_ranges",
 ]);
 
 function withoutProvenance(value) {
@@ -1028,12 +1059,12 @@ function textResult(value) {
 // include_rules resends them after the caller lost its context.
 let deliveredRulesSha256 = null;
 
-async function evidenceForSession(rawArgs) {
+async function evidenceForSession(rawArgs, sources) {
   const { include_rules: includeRules, ...args } = rawArgs;
   if (includeRules !== undefined && typeof includeRules !== "boolean") throw new Error("include_rules must be a boolean");
   const reuse = !includeRules && deliveredRulesSha256 && args.known_rules_sha256 === undefined;
   if (reuse) args.known_rules_sha256 = deliveredRulesSha256;
-  const result = await buildCommandEvidence(args, { forceRules: includeRules });
+  const result = await buildCommandEvidence(args, { ...sources, forceRules: includeRules });
   if (typeof result.main_rules?.content === "string") deliveredRulesSha256 = result.main_rules.sha256;
   // A host may share one server across conversations, so a caller without the rules can ask again.
   else if (reuse) result.main_rules.note = "Sent earlier in this session. If they are not in your context, call again with include_rules: true.";
@@ -1044,7 +1075,7 @@ function errorResult(message) {
   return { isError: true, content: [{ type: "text", text: String(message) }] };
 }
 
-async function dispatch(message) {
+async function dispatch(message, sources) {
   if (!message || typeof message !== "object") return null;
   if (message.id === undefined || message.id === null) return null;
   if (message.method === "initialize") {
@@ -1067,7 +1098,7 @@ async function dispatch(message) {
       return { jsonrpc: "2.0", id: message.id, result: errorResult(`unknown tool: ${name}`) };
     }
     try {
-      return { jsonrpc: "2.0", id: message.id, result: textResult(await evidenceForSession(message.params?.arguments || {})) };
+      return { jsonrpc: "2.0", id: message.id, result: textResult(await evidenceForSession(message.params?.arguments || {}, sources)) };
     } catch (error) {
       return { jsonrpc: "2.0", id: message.id, result: errorResult(error.message) };
     }

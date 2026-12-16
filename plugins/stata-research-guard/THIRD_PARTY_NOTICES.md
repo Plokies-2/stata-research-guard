@@ -2,7 +2,9 @@
 
 Paper excerpts retain their original authorship and source license. Any `editorial_adaptation` is explicitly prepared by Stata Research Guard and lists its changes and assumptions; it is not presented as the authors original code, endorsement, or observed paper results.
 
-The original plugin software is licensed under [MIT](LICENSE). Third-party material is outside that grant and retains its original terms. MIT, BSD and CC BY source material keeps the rights granted by its source license; CC BY-NC material keeps its noncommercial restrictions. The plugin's MIT license does not license or relicense Stata manuals, maintainer help, third-party ado code or restricted data.
+The original plugin software is licensed under [MIT](LICENSE). Third-party material retains its original terms. The plugin does not distribute StataCorp manuals, installed help files, or package help text. Guard reads these locally. Check the applicable licenses and your host's data policy before sending excerpts to a model. An installed package's license does not extend to other sources it quotes or includes.
+
+The code excerpts from **160101** and **z14968164** are for **noncommercial use only** under CC BY-NC 4.0. This includes their fragments in workflow examples. The original code-specific terms apply even where a repository lists broader terms for the deposit. No license to restricted data is implied.
 
 For CC BY and CC BY-NC material, preserve the attribution, source and license links, existing notices, and indication of modifications. For MIT/BSD material, retain the corresponding copyright, permission, conditions and disclaimer in LICENSES/.
 
@@ -144,6 +146,8 @@ Code license: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
 Paper authors: Bruce E. Hansen.
 Replication source: [10.5281/zenodo.17712099](https://zenodo.org/records/17712099).
 Code license: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Bruce E. Hansen's [jregress summary sheet](data/source_archive/documents/jregress.md) comes from `jregress/jregress.pdf` in the same [CC BY 4.0 deposit](https://zenodo.org/records/17712099). Guard transcribed the one-page sheet into Markdown and reformatted the option table. The original PDF is not included. This is a paper supplement, separate from installed Stata help.
 
 ### z18399359 — College, Cognitive Ability, and Socioeconomic Disadvantage: Policy Lessons from the U.K. in 1960-2004
 

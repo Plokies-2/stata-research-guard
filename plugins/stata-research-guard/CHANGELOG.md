@@ -8,8 +8,10 @@ Build `0.7.2+codex.2026121701`.
 - Keep model choices visible and use Stata's table commands for new tables. Check saved models and workbook displays when extending results.
 - Find options in command help and open the relevant source sections. Use the read-only review workflow for a second opinion.
 - Narrow shell tracking, improve continuation alignment and consolidate overlapping regression tests.
+- Read installed Stata help and local PDF entries on demand. Keep section search, reading hints and prerequisites. Restore command punctuation and remove PDF page artifacts.
+- Check source credits and licenses when delivering paper excerpts. Remove Stata manuals and package help files from the distribution and its history.
 
-All 268 Node.js tests passed. Bundle verification covered 379 listed files and the manifest itself.
+All 270 Node.js tests passed. Bundle verification covered 141 listed files and the manifest itself.
 
 ## 0.7.1 (2026-12-11)
 

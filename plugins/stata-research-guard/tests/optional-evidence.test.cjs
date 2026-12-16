@@ -6,7 +6,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { buildCommandEvidence, dispatch, TOOL_DEFINITIONS } = require("../mcp/server.cjs");
+const { TOOL_DEFINITIONS } = require("../mcp/server.cjs");
+const { buildCommandEvidence, dispatch } = require("./fixtures/local-sources.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const notes = JSON.parse(fs.readFileSync(path.join(ROOT, "data/command_workflow_notes.json"), "utf8"));
@@ -24,45 +25,26 @@ function ado(t, content = "** This version: January 17th, 2026\r\nprogram did_mu
   return { path: file, content, sha256: crypto.createHash("sha256").update(content).digest("hex") };
 }
 
-test("existing Phase 2 arguments and explicit bundled source produce identical JSON", async () => {
-  let calls = 0;
-  const options = { liveHelpLookup: async () => { calls++; throw new Error("Bundled requests must not launch live help"); } };
-  for (const command of ["did_multiplegt_dyn", "import_delimited", "jregress"]) {
-    const request = { ...args, selected_commands: [command] };
-    const original = await buildCommandEvidence(request, options);
-    const explicit = await buildCommandEvidence({ ...request, help_source: "bundled" }, options);
-    assert.equal(JSON.stringify(explicit), JSON.stringify(original));
-    assert.equal("execution_source" in original.command_evidence[0], false);
-    assert.equal("workflow_notes" in original.command_evidence[0], false);
-  }
-  assert.equal(calls, 0);
-});
-
-test("registered installed help uses its exact topic, forwards refresh and retains raw version markers", async (t) => {
-  const directory = workspace(t);
-  const source = path.join(directory, "did_multiplegt_dyn.sthlp");
+test("defaults and explicit installed help agree, and an old bundle request never starts Stata", async () => {
+  const calls = [];
   const marker = "{* *! version 1  2026-06-26}{...}";
-  fs.writeFileSync(source, `{smcl}\n${marker}\n{title:Syntax}\nreset(#)`);
-  const lookedUp = [];
-  const liveHelpLookup = async (topic, options) => {
-    lookedUp.push({ topic, ...options });
-    return { status: "available", limitations: ["No bundled PDF expansion or paper example catalog is attached for an out-of-dictionary topic."], help: { command: topic, source_path: source, source_kind: "live_installed_help", source_version: "selected Stata installation snapshot", content: "Syntax\nreset(#)" } };
-  };
-  const response = await buildCommandEvidence({ ...args, help_source: "installed", refresh_live_help: true, help_view: "full" }, { liveHelpLookup });
-  const evidence = response.command_evidence[0];
-  assert.deepEqual(lookedUp, [{ topic: "did_multiplegt_dyn", refresh: true }]);
-  assert.equal(evidence.command, "did_multiplegt_dyn");
-  assert.equal(evidence.help_topic, "did_multiplegt_dyn");
-  assert.equal(evidence.command_help.content, "Syntax\nreset(#)");
-  assert.deepEqual(evidence.command_help.source_version_markers, [marker]);
-  assert.deepEqual(evidence.limitations, []);
-  assert.deepEqual(evidence.command_help.limitations, []);
-  assert.equal(evidence.expanded_documentation.status, "same_source_as_bundled_help");
-  assert.equal(evidence.paper_example_catalog_omitted, true);
-  assert.equal(evidence.expanded_documentation.source_relation_to_help, "Bundled documentation; its version may differ from the selected installed help and execution source.");
+  const options = { liveHelpLookup: async (topic, opts) => {
+    calls.push([topic, opts.refresh]);
+    return { status: "available", limitations: [], help: { content: "Syntax", source_version_markers: [marker] } };
+  } };
+  await assert.rejects(buildCommandEvidence({ ...args, help_source: "bundled" }, options), /no longer distributed/);
+  const first = await buildCommandEvidence(args, options);
+  const other = await buildCommandEvidence({ ...args, help_source: "installed", refresh_live_help: true }, options);
+  assert.deepEqual(calls, [["did_multiplegt_dyn", false], ["did_multiplegt_dyn", true]]);
+  assert.deepEqual(first, other);
+  const row = first.command_evidence[0];
+  assert.deepEqual(row.command_help.source_version_markers, [marker]);
+  assert.equal(row.expanded_documentation.status, "unavailable");
+  assert.equal("execution_source" in row, false);
+  assert.equal("workflow_notes" in row, false);
 });
 
-test("installed selection resolves shared registered topics and commands without a bundled help topic", async () => {
+test("installed selection resolves shared topics and tries registered names with no previous text", async () => {
   const topics = [];
   const response = await buildCommandEvidence({ ...args, selected_commands: ["export excel", "jregress"], help_source: "installed", help_view: "full" }, {
     liveHelpLookup: async (topic) => {
@@ -81,7 +63,8 @@ test("unavailable installed help is reported without silently substituting bundl
   });
   assert.equal(response.command_evidence[0].help_status, "unavailable");
   assert.equal(response.command_evidence[0].command_help, null);
-  assert.deepEqual(response.command_evidence[0].limitations, ["Selected help is unavailable"]);
+  assert.ok(response.command_evidence[0].limitations.includes("Selected help is unavailable"));
+  assert.match(response.command_evidence[0].maintainer_reference, /^https:\/\//);
 });
 
 test("large installed help retains whole-source navigation rather than applying a bundled section map", async () => {
@@ -93,7 +76,8 @@ test("large installed help retains whole-source navigation rather than applying 
   assert.deepEqual(help.section_catalog.map((row) => row.id), ["whole-source"]);
   const selected = await buildCommandEvidence({ ...args, help_view: undefined, help_source: "installed", help_sections: { did_multiplegt_dyn: ["whole-source"] } }, { liveHelpLookup });
   assert.equal(selected.command_evidence[0].command_help.content, original);
-  await assert.rejects(buildCommandEvidence({ ...args, help_view: undefined, help_source: "installed", help_sections: { did_multiplegt_dyn: ["syntax"] } }, { liveHelpLookup }), /invalid exact help section/);
+  const stale = await buildCommandEvidence({ ...args, help_view: undefined, help_sections: { did_multiplegt_dyn: ["syntax"] } }, { liveHelpLookup });
+  assert.equal(stale.command_evidence[0].command_help.delivery, "catalog_only");
 });
 
 test("ADO metadata and exact CRLF spans are retained even when the execution-record hash differs", async (t) => {
@@ -120,7 +104,7 @@ test("ADO metadata-only requests omit the source body and preserve UTF-8 BOM in 
   assert.equal(selected.command_evidence[0].execution_source.excerpts[0].content, "\ufeff* Source header\n");
 });
 
-test("missing ADO files and out-of-range spans leave bundled help available", async (t) => {
+test("missing ADO files and out-of-range spans leave local help available", async (t) => {
   const source = ado(t);
   for (const selection of [{ path: path.join(workspace(t), "did_multiplegt_dyn.ado") }, { path: source.path, line_spans: [{ start: 1, end: 999 }] }]) {
     const response = await buildCommandEvidence({ ...args, execution_sources: { did_multiplegt_dyn: selection } });
@@ -178,10 +162,10 @@ test("MCP transport delivers mismatched ADO/help raw evidence without an option 
   const response = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_stata_command_evidence", arguments: { ...args, execution_sources: { did_multiplegt_dyn: { path: source.path, line_spans: [{ start: 1, end: 3 }] } }, workflow_notes: { did_multiplegt_dyn: ["control-learning-sample"] } } } });
   assert.equal(response.result.isError, undefined);
   const delivered = JSON.parse(response.result.content[0].text).command_evidence[0];
-  assert.equal(delivered.command_help.source_version, "1 2026-06-26");
+  assert.equal(delivered.command_help.source_version, "test installation");
   assert.equal(delivered.execution_source.excerpts[0].content, source.content.split("end\r\n")[0]);
   assert.equal("version_match" in delivered, false);
   assert.equal("option_verdict" in delivered, false);
   const schema = TOOL_DEFINITIONS[0].inputSchema.properties;
-  assert.deepEqual(schema.help_source.enum, ["bundled", "installed"]);
+  assert.deepEqual(schema.help_source.enum, ["installed"]);
 });

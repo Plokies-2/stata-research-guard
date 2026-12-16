@@ -12,8 +12,11 @@ const inFlight = new Map();
 const pending = new Map();
 let queue = Promise.resolve();
 
-function readHelpText(file) {
-  const bytes = fs.readFileSync(file);
+function packageHelpDir() {
+  return process.env.STATA_HELP_DIR || path.join(os.homedir(), ".stata-research-guard", "help");
+}
+
+function decodeHelp(bytes) {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
@@ -21,27 +24,43 @@ function readHelpText(file) {
   }
 }
 
-function discoverStataPath() {
-  const candidates = process.env.STATA_PATH ? [process.env.STATA_PATH] : [];
-  if (process.platform === "win32") {
-    for (const name of ["StataMP-64.exe", "StataSE-64.exe", "StataBE-64.exe", "Stata-64.exe"]) {
-      candidates.push(path.join("C:\\Program Files\\Stata18", name));
-    }
-  } else {
-    for (const name of ["stata-mp", "stata-se", "stata"]) {
-      for (const directory of (process.env.PATH || "").split(path.delimiter)) {
-        if (directory) candidates.push(path.join(directory, name));
-      }
-    }
-  }
-  return candidates.map((candidate) => path.resolve(candidate)).find((candidate) => {
+// An explicit path selects one installation. Do not silently fall through to
+// a different version or pick an executable from the research directory.
+function findExecutable(configured, names, defaults = []) {
+  const candidates = configured ? [configured] : (process.env.PATH || "").split(path.delimiter)
+    .filter(dir => path.isAbsolute(dir) && path.resolve(dir) !== process.cwd())
+    .flatMap(dir => names.map(name => path.join(dir, name))).concat(defaults);
+  const file = candidates.find((candidate) => {
+    if (!path.isAbsolute(candidate)) return false;
     try {
       fs.accessSync(candidate, process.platform === "win32" ? fs.constants.F_OK : fs.constants.X_OK);
       return fs.statSync(candidate).isFile();
     } catch {
       return false;
     }
-  }) || null;
+  });
+  return file ? fs.realpathSync(file) : null;
+}
+
+function discoverStataPath() {
+  if (process.platform === "win32") {
+    const names = ["StataMP-64.exe", "StataSE-64.exe", "StataBE-64.exe", "Stata-64.exe"];
+    const base = process.env.ProgramFiles || "C:\\Program Files";
+    return findExecutable(process.env.STATA_PATH, names, ["Stata19", "Stata18", "StataNow", "Stata"]
+      .flatMap(dir => names.map(name => path.join(base, dir, name))));
+  }
+  if (process.platform === "darwin") {
+    const names = ["StataMP", "StataSE", "StataBE", "Stata"];
+    return findExecutable(process.env.STATA_PATH, names, names.map(name =>
+      `/Applications/Stata/${name}.app/Contents/MacOS/${name}`));
+  }
+  return findExecutable(process.env.STATA_PATH, ["stata-mp", "stata-se", "stata"]);
+}
+
+function stataRoot(stata) {
+  const bin = path.dirname(stata);
+  return process.platform === "darwin" && path.basename(bin) === "MacOS"
+    ? path.resolve(bin, "../../..") : bin;
 }
 
 function timeoutError() {
@@ -122,7 +141,7 @@ async function runHelpStep(stata, workspace, deadline, step, commands) {
   ].join("\n"), "utf8");
   await runStataBatch(stata, doFile, workspace, path.join(workspace, done), deadline);
   const rows = new Map();
-  for (const line of readHelpText(path.join(workspace, status)).split(/\r?\n/)) {
+  for (const line of decodeHelp(fs.readFileSync(path.join(workspace, status))).split(/\r?\n/)) {
     const separator = line.indexOf("\t");
     if (separator > 0) rows.set(line.slice(0, separator), line.slice(separator + 1).trim());
   }
@@ -131,6 +150,8 @@ async function runHelpStep(stata, workspace, deadline, step, commands) {
 
 function locateInstalledHelp(stata, topics, workspace, deadline) {
   return runHelpStep(stata, workspace, deadline, "locate", [
+    'file write guard_status "@version" _tab (c(stata_version)) _n',
+    'file write guard_status "@root" _tab (c(sysdir_stata)) _n',
     "foreach topic in " + topics.join(" ") + " {",
     // Retain Stata's installation-specific alias and ado-path precedence.
     "    local help_file `topic'",
@@ -172,13 +193,17 @@ function expandHelpIncludes(sourceFile, searchRoots = [], stack = new Set()) {
   const output = [];
   const unresolved = [];
   const sourceFiles = new Map();
-  sourceFiles.set(resolved, crypto.createHash("sha256").update(fs.readFileSync(resolved)).digest("hex"));
+  const bytes = fs.readFileSync(resolved);
+  if (bytes.includes(0)) throw new Error("Expected a Stata text help file.");
+  sourceFiles.set(resolved, crypto.createHash("sha256").update(bytes).digest("hex"));
+  const source = decodeHelp(bytes);
   try {
-    for (const line of readHelpText(resolved).split(/\r?\n/)) {
+    for (const line of source.split(/\r?\n/)) {
       const include = line.match(/^\s*INCLUDE\s+help\s+([A-Za-z0-9_.-]+)\s*$/i);
       const alias = line.match(/^\s*\.h\s+([A-Za-z0-9_.-]+)\s*$/i);
       const name = include?.[1] || alias?.[1];
       if (!name) {
+        if (/^\s*(?:INCLUDE\s+help|\.h)\s+/i.test(line)) unresolved.push("Unrecognized local help reference");
         output.push(line);
         continue;
       }
@@ -197,7 +222,8 @@ function expandHelpIncludes(sourceFile, searchRoots = [], stack = new Set()) {
   } finally {
     stack.delete(resolved);
   }
-  return { content: output.join("\n"), unresolved: [...new Set(unresolved)], sourceFiles: [...sourceFiles] };
+  return { content: output.join("\n"), unresolved: [...new Set(unresolved)], sourceFiles: [...sourceFiles],
+    markers: source.split(/\r?\n/).filter(line => /^\s*(?:\{\*\s*)?\*!\s/.test(line)) };
 }
 
 // smcl2txt drops underlining. On an isolated inequality sign it denotes equality.
@@ -205,27 +231,37 @@ function smclForText(source) {
   return source.replaceAll("{ul:<}", "<=").replaceAll("{ul:>}", ">=");
 }
 
+// A few maintainer files contain plain-text SMCL directives which smcl2txt
+// leaves visible. Keep example output, literal braces and line positions.
+function cleanHelpText(topic, text) {
+  if (!["csdid", "fcollapse", "greshape", "gquantiles", "estout"].includes(topic)) return text;
+  return text.replace(/^[^\r\n]+/gm, line => {
+    if (/^\s*[.>]\s/.test(line)) return line;
+    return line.replace(/\{cmd (\w+)\}/g, "$1")
+      .replace(/\{opt (\w+):?(\w*(?:\[\(str\)\]|\(\d+\))?)\}/g, "$1$2")
+      .replace(/\{help (\w+##\w+):([^{}]+)\}/g, "$2 (help $1)")
+      .replace(/^\s*\{p_end\}\s*$/, "");
+  });
+}
+
 function unavailable(message) {
   return { status: "unavailable", help: null, limitations: [message] };
 }
 
-function helpResult(stata, topic, sourceFile, rendered) {
-  const limitations = [
-    "This exact-topic fallback is a snapshot from the selected Stata installation, not a bundled registry entry. Refresh after changing the installation or ado-path.",
-    "No bundled PDF expansion or paper example catalog is attached for an out-of-dictionary topic.",
-    ...rendered.unresolved,
-  ];
-  const officialRoot = path.resolve(path.dirname(stata), "ado");
+function helpResult(officialRoot, version, topic, sourceFile, rendered, reference) {
+  const limitations = [...rendered.unresolved];
+  if (reference) limitations.push("Local package reference only. Check the installed version before relying on its syntax.");
   const relative = path.relative(officialRoot, sourceFile).replaceAll("\\", "/");
   return {
     status: rendered.unresolved.length ? "partial" : "available",
     help: {
       command: topic,
-      authority: /^(?:base|updates)\//i.test(relative)
+      authority: reference ? "user-supplied package reference" : /^(?:base|updates)\//i.test(relative)
         ? "StataCorp official help from selected Stata installation"
         : "installed package help from selected Stata ado-path",
-      source_kind: "live_installed_help",
-      source_version: "selected Stata installation snapshot",
+      source_kind: reference ? "local_package_help" : "live_installed_help",
+      source_version: reference ? "local reference file" : version ? `Stata ${version} ado-path` : "selected Stata installation snapshot",
+      source_version_markers: rendered.markers,
       source_path: sourceFile,
       source_files: rendered.sourceFiles.map(([source_path, source_sha256]) => ({ source_path, source_sha256 })),
       content_sha256: crypto.createHash("sha256").update(rendered.content, "utf8").digest("hex"),
@@ -238,20 +274,42 @@ function helpResult(stata, topic, sourceFile, rendered) {
   };
 }
 
-async function loadHelp(stata, topics, deadline) {
+// An optional directory of lawfully obtained help files is not an ado-path.
+// Do not install or run package code, or replace a local hit with a newer file.
+function packageReference(dir, topic) {
+  if (!dir || !path.isAbsolute(dir)) return null;
+  for (const ext of [".sthlp", ".hlp"]) {
+    for (const folder of [dir, path.join(dir, topic[0].toLowerCase())]) {
+      const file = path.join(folder, topic + ext);
+      if (fs.existsSync(file) && fs.lstatSync(file).isFile()) return file;
+    }
+  }
+  return null;
+}
+
+async function loadHelp(stata, topics, deadline, referenceDirs) {
   if (Date.now() >= deadline) throw timeoutError();
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "stata-guard-help-"));
   const results = new Map();
   try {
     const locations = await locateInstalledHelp(stata, topics, workspace, deadline);
-    const ado = path.join(path.dirname(stata), "ado");
+    const ado = path.join(locations.get("@root") || stataRoot(stata), "ado");
     const roots = [path.join(ado, "updates"), path.join(ado, "base")];
     const sources = new Map();
+    const references = new Set();
     for (const topic of topics) {
-      const source = locations.get(topic);
+      let source = locations.get(topic);
+      if (source === "NOT_FOUND" && referenceDirs.has(topic)) {
+        const reference = packageReference(referenceDirs.get(topic), topic);
+        if (reference) {
+          source = reference;
+          locations.set(topic, source);
+          references.add(topic);
+        }
+      }
       if (!source) {
         results.set(topic, unavailable("Live Stata help lookup returned an incomplete result."));
-      } else if (source === "NOT_FOUND" || !fs.existsSync(source)) {
+      } else if (source === "NOT_FOUND" || !path.isAbsolute(source) || !/\.(?:sthlp|hlp)$/i.test(source) || !fs.existsSync(source)) {
         results.set(topic, unavailable(`help ${topic} was not found on the active Stata ado-path.`));
       } else if (!sources.has(source)) {
         // Aliases can resolve to one source. Stage it once under a safe numeric name.
@@ -284,8 +342,12 @@ async function loadHelp(stata, topics, deadline) {
         continue;
       }
       try {
-        const content = readHelpText(file).trim();
-        results.set(topic, helpResult(stata, topic, source, { ...expanded, content }));
+        const raw = decodeHelp(fs.readFileSync(file)).trim();
+        const content = cleanHelpText(path.parse(source).name, raw).trim();
+        if (!content) throw new Error("The installed help renderer returned empty text.");
+        const result = helpResult(ado, locations.get("@version"), topic, source, { ...expanded, content }, references.has(topic));
+        if (content !== raw) result.help.extraction_note = "Residual SMCL formatting normalized. Source file unchanged.";
+        results.set(topic, result);
       } catch (error) {
         results.set(topic, unavailable(error.message));
       }
@@ -293,7 +355,7 @@ async function loadHelp(stata, topics, deadline) {
     return results;
   } finally {
     try {
-      fs.rmSync(workspace, { recursive: true, force: true });
+      fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     } catch {
       // Stata can briefly retain its own batch-log handle on Windows.
     }
@@ -302,36 +364,55 @@ async function loadHelp(stata, topics, deadline) {
 
 // Collect only requests made together. No batching delay for a single topic.
 // Jobs retain the original deadline and stay serialized through process close.
-function enqueueHelp(stata, topic, deadline) {
+function enqueueHelp(stata, topic, deadline, referenceDir) {
   let batch = pending.get(stata);
+  // Simultaneous strict and reference-enabled calls must keep their own result.
+  if (batch && batch.topics.includes(topic)) batch = null;
   if (!batch) {
     const topics = [];
+    const references = new Map();
     queueMicrotask(() => pending.delete(stata));
-    const job = queue.then(() => loadHelp(stata, topics, deadline));
+    const job = queue.then(() => loadHelp(stata, topics, deadline, references));
     queue = job.catch(() => {});
-    batch = { topics, job };
+    batch = { topics, job, references };
     pending.set(stata, batch);
   }
   batch.topics.push(topic);
+  if (referenceDir) batch.references.set(topic, referenceDir);
   return batch.job.then((results) => results.get(topic));
 }
 
-async function lookupLiveStataHelp(command, { refresh = false } = {}) {
+let batchStata;
+async function lookupLiveStataHelp(command, { refresh = false, referenceDir } = {}) {
   const deadline = Date.now() + TIMEOUT_MS;
   if (typeof command !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(command)) {
     throw new Error(`ABORT invalid_help_topic: ${JSON.stringify(command)}`);
   }
-  const stata = discoverStataPath();
-  if (!stata) return unavailable("No Stata executable was found through STATA_PATH or the supported Stata installation paths.");
-  const key = `${stata}\0${command}`;
+  // Resolve PATH once for the topics issued together, including a failed lookup.
+  if (!batchStata || batchStata.config !== process.env.STATA_PATH) {
+    batchStata = { config: process.env.STATA_PATH, executable: discoverStataPath() };
+    queueMicrotask(() => { batchStata = undefined; });
+  }
+  const stata = batchStata.executable;
+  if (!stata) return unavailable("Stata not found. Set STATA_PATH to the absolute path of your Stata executable.");
+  const key = `${stata}\0${command}\0${referenceDir || ""}`;
   if (refresh) cache.delete(key);
   if (inFlight.has(key)) return inFlight.get(key);
-  if (cache.has(key)) return cache.get(key);
+  const snapshot = cache.get(key);
+  if (snapshot) {
+    try {
+      if (snapshot.help.source_files.every(f =>
+        crypto.createHash("sha256").update(fs.readFileSync(f.source_path)).digest("hex") === f.source_sha256)) return snapshot;
+    } catch {
+      // A removed or replaced file requires a new ado-path lookup.
+    }
+    cache.delete(key);
+  }
   let timer;
   const expired = new Promise((resolve) => {
     timer = setTimeout(() => resolve(unavailable(timeoutError().message)), Math.max(0, deadline - Date.now()));
   });
-  const job = enqueueHelp(stata, command, deadline).catch((error) => unavailable(error.message)).then((result) => {
+  const job = enqueueHelp(stata, command, deadline, referenceDir).catch((error) => unavailable(error.message)).then((result) => {
     if (Date.now() < deadline && result.status === "available") cache.set(key, result);
     return result;
   });
@@ -343,4 +424,5 @@ async function lookupLiveStataHelp(command, { refresh = false } = {}) {
   return response;
 }
 
-module.exports = { lookupLiveStataHelp, expandHelpIncludes, smclForText, runStataBatch };
+module.exports = { lookupLiveStataHelp, expandHelpIncludes, smclForText, runStataBatch,
+  discoverStataPath, findExecutable, stataRoot, packageHelpDir, cleanHelpText };
