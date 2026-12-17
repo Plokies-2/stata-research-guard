@@ -71,7 +71,7 @@ foreach section of local sections {
 
 When do the controls switch to `z1 z2`? Which models include the outcome’s baseline value?
 
-**With Guard** &nbsp; · &nbsp; *Same data, same requests.*
+**With Guard** &nbsp; · &nbsp; *Same data, same requests. Across all 48 regressions, the samples matched and the coefficients agreed to rounding.*
 
 The final analysis changes both the regressor and the sample rule. The assistant gave it its own loop.
 

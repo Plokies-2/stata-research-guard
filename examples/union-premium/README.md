@@ -14,7 +14,7 @@ The After session received `$stata-replication-workflow` on a separate line abov
 
 > Show college graduates separately too. Add tenure squared to the models that include tenure.
 
-With only the short prompts to go on, the model in each session chose the detailed regression specifications and designed the Excel workbook.
+Both runs used the requested outcomes. The estimates differ because the two sessions chose different additional controls and missing-data rules.
 
 *The prompts on this page are translated into English. The linked do-files contain the generated code, including its original display labels.*
 
