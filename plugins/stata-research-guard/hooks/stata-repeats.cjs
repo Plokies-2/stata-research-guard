@@ -210,34 +210,37 @@ const expressionOperators = new Set(["+", "-", "*", "/", "&", "|", "==", "!=", "
 function repeatedMacroValues(lines) {
   const findings = [];
   const definitions = macroDefinitions(lines);
+  let commands, constructedPrefixes;
   const ref = (d) => (d.type === "global" ? `$${d.name}` : `\`${d.name}'`);
   for (const a of definitions) {
     const renamed = a.value.match(/^(\$\w+|`\w+')$/);
     if (renamed) {
+      // Build these only for files with macro copies, once across all copies.
+      commands ??= lines.map(({ text }) => estimateCommand(text));
       const assigns = assignment(a.type, a.name);
-      const assigned = lines.filter(({ text }) => assigns.test(estimateCommand(text)));
+      if (commands.filter(command => assigns.test(command)).length !== 1) continue;
       // A copy can preserve the value that preceded a later assignment.
       const global = renamed[1].startsWith("$");
       const name = global ? renamed[1].slice(1) : renamed[1].slice(1, -1);
       const reassigns = assignment(global ? "global" : "local", name);
       const loop = new RegExp(`^(?:foreach|forval\\w*)\\s+${name}\\b`);
-      if (lines.some(({ text, line }) => line > a.line &&
-          (reassigns.test(estimateCommand(text)) || !global && loop.test(estimateCommand(text))))) continue;
-      const constructed = lines.some(({ text }) => [...text.matchAll(/(?:`|\$\{?)(\w+)`\w+'/g)]
-        .some(([, prefix]) => a.name.startsWith(prefix)));
-      if (assigned.length === 1 && !constructed) {
+      if (commands.some((command, i) => lines[i].line > a.line &&
+          (reassigns.test(command) || !global && loop.test(command)))) continue;
+      constructedPrefixes ??= lines.flatMap(({ text }) =>
+        Array.from(text.matchAll(/(?:`|\$\{?)(\w+)`\w+'/g), match => match[1]));
+      if (!constructedPrefixes.some(prefix => a.name.startsWith(prefix))) {
         findings.push({ kind: "second name for a macro", text: `${ref(a)} takes its value from ${renamed[1]}`, lines: [a.line] });
       }
     }
     if (a.items.length < 2) continue;
     for (const b of definitions) {
       if (a === b || a.name === b.name || b.items.length < a.items.length) continue;
-      if (!a.items.every((item) => b.items.includes(item))) continue;
       const equal = a.items.length === b.items.length;
+      if (equal && (b.line < a.line || a.value !== b.value)) continue;
+      if (!equal && !a.items.every((item) => b.items.includes(item))) continue;
       // A formula can repeat a whole condition. Its separate operands do not form a variable list.
       if (!equal && b.items.some(item => expressionOperators.has(item)) &&
           !(" " + b.value + " ").includes(" " + a.value + " ")) continue;
-      if (equal && (b.line < a.line || a.value !== b.value)) continue;
       findings.push({ kind: equal ? "same macro value" : "macro value contained in another",
         ...(!equal && { advisory: true }),
         text: `${ref(a)} (${a.items.join(" ")}) ${equal ? "equals" : "is inside"} ${ref(b)}`, lines: [a.line, b.line] });

@@ -70,8 +70,8 @@ function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],v
   const styles=read("xl/styles.xml",true);
   const formats={1:"0",2:"0.00",3:"#,##0",4:"#,##0.00",9:"0%",10:"0.00%"};
   for(const [f] of tags(styles,"numFmt")) formats[f.numFmtId]=f.formatCode;
-  const codes=[...tags(body(styles,"cellXfs"),"xf")].map(([f])=>formats[f.numFmtId]);
-  const strings=[...tags(read("xl/sharedStrings.xml",true),"si")].map(([,v])=>stringValue(v));
+  const codes=Array.from(tags(body(styles,"cellXfs"),"xf"), ([f])=>formats[f.numFmtId]);
+  const strings=Array.from(tags(read("xl/sharedStrings.xml",true),"si"), ([,v])=>stringValue(v));
   const paths=new Map();
   for(const [rel] of tags(read("xl/_rels/workbook.xml.rels"),"Relationship")){
     if(rel.TargetMode!=="External") paths.set(rel.Id,path.normalize(rel.Target.replace(/^\/?(?:xl\/)?/,"xl/")));
@@ -98,7 +98,7 @@ function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],v
     for(const [c,v] of tags(sheetData,"c")){
       const raw=body(v,"v");
       // Worksheet rows may omit r even when the cell has a complete address.
-      const rowNumber=Number(c.r?.match(/\d+$/)?.[0]);
+      const rowNumber=checkHeaders && Number(c.r?.match(/\d+$/)?.[0]);
       const header=checkHeaders&&rows.has(rowNumber);
       if(header) seenRows.add(rowNumber);
       if(c.t && c.t!=="n"){

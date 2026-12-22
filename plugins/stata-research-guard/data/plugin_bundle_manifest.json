@@ -382,8 +382,8 @@
     },
     {
       "path": "hooks/stata-repeats.cjs",
-      "bytes": 36549,
-      "sha256": "0e82cd3e0f78be3c9b7f06408b1c854724d0a020c9a71aec40c0418d8cd75fed"
+      "bytes": 36727,
+      "sha256": "e6fd5cfe2ac65649a956190daa1ccdb0362f6c1414797221253331d9166eb9df"
     },
     {
       "path": "hooks/stata-result-changes.cjs",
@@ -497,8 +497,8 @@
     },
     {
       "path": "scripts/stata-excel.cjs",
-      "bytes": 8724,
-      "sha256": "61d8a4bf6b3672f172154d67ea647ad4782dafc2b5ae9268dc14f88a0889503b"
+      "bytes": 8746,
+      "sha256": "37feabb52b943155990f4da529298244798de212ad62e7f66bc80ae4adac3ceb"
     },
     {
       "path": "scripts/stata-model-counts.do",
