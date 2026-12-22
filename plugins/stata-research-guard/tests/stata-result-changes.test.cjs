@@ -409,3 +409,86 @@ test("Claude Edit fragments are interpreted in the actual command at their file 
   assert.equal(stopped.decision, undefined);
   assert.match(stopped.systemMessage, /collapse statistic/);
 });
+
+test("review model, control list, grouping, merge and expression edits", () => {
+  for (const [before, after, category] of [
+    ["regress y x i.strata", "regress y x", "model"],
+    ["global controls age edu", "global controls age", "global list"],
+    ["regress y x", "logit y x", "model"],
+    ["xtreg y x, fe", "xtreg y x, re", "panel model"],
+    ["regress y x, r", "regress y x", "VCE"],
+    ["reg y x, cl(id)", "reg y x, cl(zone)", "VCE"],
+    ["reghdfe y x, a(fe)", "reghdfe y x, a(year)", "fixed effects"],
+    ["bysort id (year): gen z = x[_n-1]", "bysort id: gen z = x[_n-1]", "by group/order"],
+    ["merge 1:1 id using d", "merge m:1 id using d", "merge keys"],
+    ["gen z = a*b", "gen z = a+b", "expression"],
+    ["g float z = x", "g double z = x", "storage type"],
+  ]) {
+    const changes = findResultChanges(before, after);
+    assert.deepEqual(changes.map(c => [c.oldLine, c.newLine, ...c.differences.map(d => d.category)]),
+      [[1, 1, category]], before);
+  }
+});
+
+test("equivalent command, prefix and option spellings and unrelated text stay quiet", () => {
+  for (const [before, after] of [
+    ["capt quie reg y x if s, r", "capture quietly regress y x if s, robust"],
+    ["reg y x, cl(id)", "regress y x, cluster(id)"],
+    ["bys id (t): g double z = a*b", "bysort id (t): generate double z=a * b"],
+    ["by id (t), sort: gen z = x", "bysort id (t): gen z = x"],
+    ["areg y x, a(id)", "areg y x, absorb(id)"],
+    ["reghdfe y x, a(id) cl(g)", "reghdfe y x, absorb(id) cluster(g)"],
+    ["reg y x, r", "regress y x, vce(robust)"],
+    ["reg y x, cl(id)", "regress y x, vce(cluster id)"],
+    ["reg y x, vce(r)", "regress y x, vce(robust)"],
+    ["reghdfe y x, vce(cl g)", "reghdfe y x, vce(cluster g)"],
+    ["reghdfe y x, r", "reghdfe y x"],
+    ["reg y r cl a, r(foo)", "regress y r cl a, r(bar)"],
+    ['scatter y x, a(id) cl(id) title("reg y, r")', "scatter y x, r"],
+    ["local label old\nlocal n = r(foo)", "local label new\nlocal n = r(k)"],
+    ["* reg y, r", 'display "reg y, cl(x)"'],
+  ]) assert.deepEqual(findResultChanges(before, after), [], before);
+});
+
+test("pair unique outcomes or stored fits after matching relocated aliases", () => {
+  const lines = (a, b) => findResultChanges(a, b).map(c => [c.oldLine, c.newLine]);
+  assert.deepEqual(lines("reg y x if s\nreg z t", "reg u v\nregress z t\nreg y x if q"),
+    [[1, 3], [undefined, 1]]);
+  assert.deepEqual(lines("eststo a: reg y x\neststo b: reg y t", "eststo b: reg y u\neststo a: reg y v"),
+    [[1, 2], [2, 1]]);
+  assert.deepEqual(lines("reg y x\nreg y t", "reg y u\nreg y v"),
+    [[1, undefined], [2, undefined], [undefined, 1], [undefined, 2]]);
+});
+
+test("shell snapshots require a visible target", t => {
+  const { model, run } = project(t);
+  const command = { tool_name: "exec_command", tool_input: { cmd: "python fix.py" } };
+  fs.writeFileSync(model, "reg y x if s\n");
+  run({ hook_event_name: "PreToolUse", ...command });
+  fs.writeFileSync(model, "reg y x if q\n");
+  const posted = run({ hook_event_name: "PostToolUse", ...command });
+  assert.doesNotMatch(JSON.stringify(posted), /sample if/);
+});
+
+test("literal control lists, estimator arguments and specification options", () => {
+  for (const [before, after, category] of [
+    ["local controls age edu", "local controls age", "local list"],
+    ['global controls "age edu"', 'global controls "age"', "global list"],
+    ["regress y x, noconstant", "regress y x", "model options"],
+    ["stcox x i.g", "stcox x", "model"],
+    ["didregress (y x) (treat), group(id) time(year)", "didregress (y) (treat), group(id) time(year)", "model"],
+    ["xtdidregress (y) (d), group(id) time(t)", "xtdidregress (y) (d), group(g) time(t)", "model options"],
+    ["glm y x, family(binomial) link(logit)", "glm y x, family(binomial) link(probit)", "model options"],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(c => c.differences.map(d => d.category)), [category], before);
+
+  for (const [before, after] of [
+    ['local controls "age  i.edu"', "local controls age i.edu"],
+    ['global controls "age edu"', "global controls age edu"],
+    ['local title "Old results"', 'local title "New results"'],
+    ["global controls $base age", "global controls $base edu"],
+    ["reg y x, nocons noheader", "regress y x, coeflegend noconstant"],
+    ["glm y x, link(logit) family(binomial)", "glm y x, family(binomial) link(logit) nolog"],
+  ]) assert.deepEqual(findResultChanges(before, after), [], before);
+  assert.deepEqual(findResultChanges("reg y x if s, r noconstant", "reg y x if t, cl(id)")
+    [0].differences.map(d => d.category).sort(), ["VCE", "model options", "sample"]);
+});

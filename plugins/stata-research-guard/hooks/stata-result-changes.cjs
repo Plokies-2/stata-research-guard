@@ -3,9 +3,9 @@
 const fs = require("node:fs");
 
 // A text comparison of selected Stata syntax. Macros are kept as written, without expansion.
-const { statements } = require("./stata-statements.cjs");
-const prefixes = /^(?:cap(?:ture)?|qui(?:etly)?|noi(?:sily)?|xi)$/i;
-const commandAliases = new Map([["chdir", "cd"], ["run", "do"], ["generate", "gen"]]);
+const { statements, estimators } = require("./stata-statements.cjs");
+const prefixes = /^(?:cap(?:t(?:u(?:r(?:e)?)?)?)?|qui(?:e(?:t(?:l(?:y)?)?)?)?|noi(?:s(?:i(?:l(?:y)?)?)?)?|xi)$/i;
+const commandAliases = new Map([["chdir", "cd"], ["run", "do"], ["g", "gen"], ["ge", "gen"], ["generate", "gen"]]);
 const missingValue = /^\.[a-z]?$/;
 const comparator = /^(?:==|!=|~=|<=|>=|<|>)$/;
 const rewrite = /^(?:gen(?:erate)?|replace|egen|recode)$/;
@@ -49,29 +49,66 @@ function sampleTerms(pieces, level) {
 }
 
 function resultTerms(command) {
-  let start = 0;
-  while (prefixes.test(command[start]?.text)) {
-    start += 1;
-    if (command[start]?.text === ":") start += 1;
-  }
-  if (/^(?:eststo|by|bys|bysort)$/.test(command[start]?.text)) {
+  let start = 0, group, store;
+  while (start < command.length) {
+    const prefix = command[start].text;
+    if (prefixes.test(prefix)) {
+      start += 1;
+      if (command[start]?.text === ":") start += 1;
+      continue;
+    }
+    if (!/^(?:eststo|by|bys|byso|bysor|bysort)$/.test(prefix)) break;
     const colon = command.findIndex(({ text }, i) => i > start && text === ":");
-    if (colon > start) start = colon + 1;
-  }
-  while (prefixes.test(command[start]?.text)) {
-    start += 1;
-    if (command[start]?.text === ":") start += 1;
+    if (colon < 0) break;
+    const body = show(command.slice(start + 1, colon));
+    if (prefix === "eststo") store = body;
+    else if (prefix === "by" && / , sort$/.test(body)) group = "bysort " + body.replace(/ , sort$/, "");
+    else group = (prefix === "by" ? "by " : "bysort ") + body;
+    start = colon + 1;
   }
   const pieces = command.slice(start);
   if (!pieces.length) return null;
   const verb = pieces[0].text.toLowerCase();
-  const kind = commandAliases.get(verb) ?? verb;
+  const kind = /^(?:reg|regr|regre|regres)$/.test(verb) ? "regress" : commandAliases.get(verb) ?? verb;
+  pieces[0] = { ...pieces[0], text: kind };
   const { ends, level } = syntax(pieces);
   const comma = pieces.findIndex(({ text }, i) => text === "," && level[i] === 0);
   const argumentsEnd = comma < 0 ? pieces.length : comma;
   const args = pieces.slice(0, argumentsEnd);
   const terms = {};
   const keepDrop = /^(?:keep|drop)$/.test(kind);
+
+  // Keep model arguments separate from sample, weight and option diagnostics.
+  const end = args.findIndex(({ text }, i) => i > 0 && !level[i]
+    && (/^(?:if|in)$/.test(text) || startsWeight(args, i)));
+  const body = args.slice(1, end < 0 ? args.length : end);
+  let identity, expression, macroList;
+  if (estimators.includes(kind) && body.length) {
+    terms.model = [kind + " " + show(body)];
+    identity = store ? "eststo " + store : "outcome " + body[kind === "ivregress" || body[0].text === "(" ? 1 : 0]?.text;
+  }
+  if (kind === "merge" && body.length) {
+    const using = body.findIndex(({ text }) => text === "using");
+    terms["merge keys"] = [show(body.slice(0, using < 0 ? body.length : using))];
+  }
+  if (/^(?:local|global)$/.test(kind) && args.length > 2 && comma < 0 && literalName.test(args[1].text)
+      && !/^(?:title|subtitle|label|labels|note|caption|format|path|file|output)$/i.test(args[1].text)) {
+    // Compare literal names and factor terms only. Do not expand macros or evaluate assignments.
+    const value = show(args.slice(2)).replace(/^"([^"]*)"$/, "$1").trim()
+      .replace(/\s*([.#])\s*/g, "$1").replace(/\s+/g, " ");
+    if (value.split(" ").every(word => /^[A-Za-z_]\w*(?:(?:\.|##?)[A-Za-z_]\w*)*$/.test(word))) {
+      identity = kind + " " + args[1].text;
+      macroList = value;
+    }
+  }
+  if (/^(?:gen|replace|egen)$/.test(kind)) {
+    const equals = body.findIndex(p => p.text === "=");
+    if (equals > 0) {
+      identity = kind + " " + body[equals - 1].text;
+      expression = show(body.slice(equals + 1));
+    }
+  }
+  if (group) terms["by group/order"] = [group];
 
   if (keepDrop && comma < 0 && args.length > 1 && args.slice(1).every(({ text }) =>
     literalName.test(text) && !/^(?:_all|if|in)$/i.test(text))) {
@@ -157,16 +194,44 @@ function resultTerms(command) {
     if (kind === "collapse" && text === "by" && pieces[i + 1]?.text === "(" && ends.has(i + 1)) {
       terms["collapse groups"] = [show(pieces.slice(i, ends.get(i + 1) + 1))];
     }
-    if (text === "absorb" && pieces[i + 1]?.text === "(" && ends.has(i + 1)) {
-      terms["fixed effects"] = [show(pieces.slice(i, ends.get(i + 1) + 1))];
+    // Only expand documented top-level option names on commands that accept them.
+    const call = pieces[i + 1]?.text === "(" && ends.has(i + 1);
+    let option = text;
+    if (call && /^(?:areg|reghdfe|ivreghdfe)$/.test(kind) && "absorb".startsWith(text)) option = "absorb";
+    if (call && /^(?:regress|areg|reghdfe|ivreghdfe|ivreg2)$/.test(kind)
+        && text.length >= 2 && "cluster".startsWith(text)) option = "cluster";
+    if (!call && /^(?:regress|xtreg|ivreg2)$/.test(kind) && "robust".startsWith(text)) option = "robust";
+    if (option === "vce" && call) {
+      const type = pieces[i + 2];
+      if (kind === "regress" && ends.get(i + 1) === i + 3 && "robust".startsWith(type.text)) {
+        pieces[i + 2] = { ...type, text: "robust" };
+      }
+      if (/^(?:regress|reghdfe)$/.test(kind) && type.text.length >= 2 && "cluster".startsWith(type.text)) {
+        pieces[i + 2] = { ...type, text: "cluster" };
+      }
     }
-    if (text === "robust" || /^(?:vce|cluster)$/.test(text) && pieces[i + 1]?.text === "(" && ends.has(i + 1)) {
-      vce.push(show(pieces.slice(i, text === "robust" ? i + 1 : ends.get(i + 1) + 1)));
+    if (kind === "regress" && !call && text.length >= 6 && "noconstant".startsWith(text)) option = "noconstant";
+    if (option !== text) pieces[i] = { ...pieces[i], text: option };
+    // Keep display options out of the model and leave VCE and fixed effects to their own rows.
+    if (terms.model && (call
+        ? /^(?:family|link|offset|exposure|group|time|ivar|gvar|tvar|method|select|strata|shared|frailty|constraints|quantile|ll|ul|covs|kernel|bwselect|h|p|q|c)$/.test(text)
+        : /^(?:noconstant|hascons|asis|twostep|firstdiff|efron|breslow|exactm|exactp|keepsingletons)$/.test(option))) {
+      (terms["model options"] ??= []).push(show(pieces.slice(i, call ? ends.get(i + 1) + 1 : i + 1)));
+    }
+    if (kind === "xtreg" && /^(?:fe|re|be|pa|mle)$/.test(text)) terms["panel model"] = [text];
+    if (option === "absorb" && call) terms["fixed effects"] = [show(pieces.slice(i, ends.get(i + 1) + 1))];
+    if (option === "robust" && !call || /^(?:vce|cluster)$/.test(option) && call) {
+      const value = show(pieces.slice(i, call ? ends.get(i + 1) + 1 : i + 1));
+      if (option === "robust" && /^(?:regress|xtreg)$/.test(kind)) vce.push("vce ( robust )");
+      else if (option === "cluster" && /^(?:regress|areg|reghdfe)$/.test(kind)) {
+        vce.push("vce ( cluster " + show(pieces.slice(i + 2, ends.get(i + 1))) + " )");
+      } else vce.push(value);
     }
     if (/^(?:merge|joinby)$/.test(kind) && /^(?:keep|unmatched)$/.test(text) && pieces[i + 1]?.text === "(" && ends.has(i + 1)) {
       (terms.sample ??= []).push(show(pieces.slice(i, ends.get(i + 1) + 1)));
     }
   }
+  terms["model options"]?.sort();
   if (summaries.length) terms["summary statistic"] = summaries;
   if (missing.length) terms["missing-value handling"] = missing;
   if (weights.length) terms.weights = weights;
@@ -199,6 +264,7 @@ function resultTerms(command) {
   return {
     kind: terms[dataProjection] ? dataProjection : keepDrop ? "sample edit" : kind,
     list: loop ? show(args.slice(3, -1)) : undefined,
+    identity, expression, macroList, normalized: JSON.stringify([group, store, show(pieces)]),
     terms, openFile, loop, profile, loadClear, directory, logClose, storageType, storageTarget,
   };
 }
@@ -264,7 +330,7 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
   const newCommands = read(after, newLine);
   // Match unchanged or relocated commands first, then the remaining commands of the same kind.
   // The profile flag distinguishes a filename from the same tokens passed as separate arguments.
-  const matchKey = (command) => command.profile ? `profile: ${command.code}` : command.code;
+  const matchKey = (command) => command.profile ? `profile: ${command.code}` : command.normalized ?? command.code;
   const byCode = new Map();
   for (const command of newCommands) {
     const key = matchKey(command);
@@ -282,7 +348,7 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
     if (command.profile) return "call profile";
     if (command.directory) return "change directory";
     if (command.logClose !== undefined) return "close log";
-    return command.kind;
+    return command.identity ?? command.kind;
   };
   const byKind = new Map();
   for (const command of newUnmatched) {
@@ -290,7 +356,14 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
     if (!byKind.has(key)) byKind.set(key, []);
     byKind.get(key).push(command);
   }
-  const pairs = oldUnmatched.map((command) => [command, byKind.get(pairingKind(command))?.shift()]);
+  // Ambiguous repeated outcomes have no reliable order after an insertion.
+  const counts = new Map();
+  for (const { identity } of oldUnmatched) if (identity) counts.set(identity, (counts.get(identity) ?? 0) + 1);
+  const pairs = oldUnmatched.map(command => {
+    const candidates = byKind.get(pairingKind(command));
+    if (command.terms.model && (counts.get(command.identity) > 1 || candidates?.length > 1)) return [command];
+    return [command, candidates?.shift()];
+  });
   for (const commands of byKind.values()) for (const command of commands) pairs.push([undefined, command]);
 
   const changes = pairs.flatMap(([old, current]) => {
@@ -305,6 +378,13 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       const before = old?.terms[category]?.join(" / ") ?? "";
       const after = current?.terms[category]?.join(" / ") ?? "";
       if (before !== after) differences.push({ category, before, after });
+    }
+    if (old?.macroList && current?.macroList && old.macroList !== current.macroList) {
+      differences.push({ category: old.kind + " list", before: old.code, after: current.code });
+    }
+    if (old?.expression && current?.expression && old.expression !== current.expression
+        && !differences.some(d => d.before.includes(old.expression) && d.after.includes(current.expression))) {
+      differences.push({ category: "expression", before: old.expression, after: current.expression });
     }
     const narrowedClose = (old?.logClose === "" || old?.logClose === "_all") &&
       current?.logClose && current.logClose !== "_all";

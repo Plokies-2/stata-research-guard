@@ -382,18 +382,18 @@
     },
     {
       "path": "hooks/stata-repeats.cjs",
-      "bytes": 36756,
-      "sha256": "e7006de0340a2159271f93340521b35a894c923bf5a50afac868a91d7d5f13b7"
+      "bytes": 36549,
+      "sha256": "0e82cd3e0f78be3c9b7f06408b1c854724d0a020c9a71aec40c0418d8cd75fed"
     },
     {
       "path": "hooks/stata-result-changes.cjs",
-      "bytes": 22526,
-      "sha256": "38b24d1c0e983e934f9e0b0da1e27ee7af2e9c903a1da8986048073b8caee388"
+      "bytes": 27583,
+      "sha256": "52b0051d30774ac3e9c6a3cb4ff46b713fec1d4ed06e59859bd5ac1fa1cef6f0"
     },
     {
       "path": "hooks/stata-statements.cjs",
-      "bytes": 2495,
-      "sha256": "9e60b126610d62cf3a20d6eb5e8c33f5e36473da718293051af51172a587880c"
+      "bytes": 2792,
+      "sha256": "a4665fe23aa05276bd394441e9a14b6d3d58753d1e45d5ef9b9863b89ca9b50d"
     },
     {
       "path": "hooks.json",
@@ -677,8 +677,8 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 33889,
-      "sha256": "4356d28d413b856f6204031d7e271e6fcd7add7e816e35f40eb7f1aafd6628ed"
+      "bytes": 34094,
+      "sha256": "b206f7b2114a7a7b3a1a21b19a025a8bea273589ae342a3a29802be6f2559a73"
     },
     {
       "path": "tests/stata-equivalence.test.cjs",
@@ -692,13 +692,13 @@
     },
     {
       "path": "tests/stata-repeats.test.cjs",
-      "bytes": 40698,
-      "sha256": "6d1626e2e188dac0b5f48da5826bf2c1715f89c548f9c048d492e4fb4a7c387c"
+      "bytes": 41044,
+      "sha256": "f57d9857b245fa2c65547270d25d90671b8f51236133f4398fbbe509f8bff77e"
     },
     {
       "path": "tests/stata-result-changes.test.cjs",
-      "bytes": 26234,
-      "sha256": "a6b038b9e60e57454371311594ce1f029d5b79d5e5eee94b0ffd950d22f9e720"
+      "bytes": 30892,
+      "sha256": "b40a1328898ef679dd19a0c77e1e4e6f5e9607130918531ece0d7100b6b2b1e9"
     },
     {
       "path": "tests/stata-source-paths.test.cjs",

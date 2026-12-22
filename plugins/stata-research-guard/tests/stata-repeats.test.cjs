@@ -819,3 +819,10 @@ test("with changed lines, only repeats that touch them are reported", () => {
   const wrapped = `${base}\nlocal base = subinstr("\`y'", ///\n    "raw_", "", 1)\n`;
   assert.equal(findRepeats(wrapped, changedLineNumbers(wrapped, ['    "raw_", "", 1)'])).length, 1);
 });
+
+test("review additional stored fits and respect explicit saves", () => {
+  for (const fit of ["glm y x", "stcox x", "heckman y x, select(s = z)", "xtivreg y (x = z), fe"]) {
+    assert.deepEqual(storageLines(fit + "\nestimates store fit"), [[1]], fit);
+    assert.deepEqual(storageLines(fit + "\nestimates save fit, replace"), [], fit);
+  }
+});

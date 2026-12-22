@@ -60,4 +60,8 @@ function statements(text, firstLine = 1, markers, comments) {
   return commands;
 }
 
-module.exports = { statements };
+const estimators = ("regress areg reghdfe xtreg ivreg2 ivregress ivreghdfe xtivreg glm stcox heckman " +
+  "logit logistic probit mlogit ologit oprobit tobit poisson nbreg ppmlhdfe qreg xtlogit xtprobit xtpoisson " +
+  "didregress xtdidregress csdid jwdid sdid rdrobust").split(" ");
+
+module.exports = { statements, estimators };

@@ -366,7 +366,11 @@ test("long runs of repeated text trigger no writing advice", t => {
     "+quietly regress wage age", "@@", "-* last", "+quietly regress hours age", "+* end", "*** End Patch"];
   const post = run({ hook_event_name: "PostToolUse", tool_name: "apply_patch", tool_input: patch.join("\n"),
     tool_response: "Success. Updated the following files:\nM model.do\n" });
-  assert.deepEqual(post, {});
+  assert.deepEqual(post.hookSpecificOutput.additionalContext.split("\n"), [
+    "Stata source changes to check",
+    "- model.do (added line 1) model regress wage age",
+    "- model.do (added line 2204) model regress hours age",
+  ]);
   assert.equal(fs.readFileSync(file, "utf8"), source);
 });
 

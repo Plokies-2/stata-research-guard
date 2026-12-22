@@ -12,7 +12,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { statements } = require("./stata-statements.cjs");
+const { statements, estimators } = require("./stata-statements.cjs");
 
 const minGroupLength = 25;
 const minCommandLength = 12;
@@ -352,9 +352,7 @@ function checkFitChoices(command, line, choices, conditional, findings) {
 // Follow visible commands and literal names within a block. Runtime branches, macro expansions and
 // arbitrary e-class commands can change the active result, so this does not establish what was saved.
 const prefixes = String.raw`^(?:(?:cap\w*|qui\w*|noi\w*|xi|svy|by\w*\s[^:]*)\s*:?\s+)*`;
-const estimation = new RegExp(prefixes + String.raw`(?:reg|regr|regre|regres|regress|reghdfe|areg|xtreg|ivreg2|ivregress|ivreghdfe|` +
-  String.raw`logit|logistic|probit|mlogit|ologit|oprobit|tobit|poisson|nbreg|ppmlhdfe|qreg|xtlogit|xtprobit|xtpoisson|` +
-  String.raw`didregress|xtdidregress|csdid|jwdid|sdid|rdrobust)(?=\s+[^\s,])`);
+const estimation = new RegExp(prefixes + String.raw`(?:reg|regr|regre|regres|${estimators.join("|")})(?=\s+[^\s,])`);
 const estimatePrefix = /^(?:(?:cap\w*|qui\w*|noi\w*)\s*:?\s+)+/;
 const estimatesAbbreviation = /^(?:est|esti|estim|estima|estimat|estimate)(?=\s)/;
 const eststoFit = /^eststo(?:\s+([^\s:,]+))?\s*:\s*(.+)$/;
