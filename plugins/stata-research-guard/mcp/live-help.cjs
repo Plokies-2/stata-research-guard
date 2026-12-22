@@ -42,19 +42,23 @@ function findExecutable(configured, names, defaults = []) {
   return file ? fs.realpathSync(file) : null;
 }
 
+function configuredStata() {
+  return process.env.STATA_EXE || process.env.STATA_PATH;
+}
+
 function discoverStataPath() {
   if (process.platform === "win32") {
     const names = ["StataMP-64.exe", "StataSE-64.exe", "StataBE-64.exe", "Stata-64.exe"];
     const base = process.env.ProgramFiles || "C:\\Program Files";
-    return findExecutable(process.env.STATA_PATH, names, ["Stata19", "Stata18", "StataNow", "Stata"]
+    return findExecutable(configuredStata(), names, ["Stata19", "Stata18", "StataNow", "Stata", "Stata17"]
       .flatMap(dir => names.map(name => path.join(base, dir, name))));
   }
   if (process.platform === "darwin") {
     const names = ["StataMP", "StataSE", "StataBE", "Stata"];
-    return findExecutable(process.env.STATA_PATH, names, names.map(name =>
+    return findExecutable(configuredStata(), names, names.map(name =>
       `/Applications/Stata/${name}.app/Contents/MacOS/${name}`));
   }
-  return findExecutable(process.env.STATA_PATH, ["stata-mp", "stata-se", "stata"]);
+  return findExecutable(configuredStata(), ["stata-mp", "stata-se", "stata-be", "stata"]);
 }
 
 function stataRoot(stata) {
@@ -129,7 +133,7 @@ async function runHelpStep(stata, workspace, deadline, step, commands) {
   const status = step + ".status";
   const done = step + ".done";
   fs.writeFileSync(doFile, [
-    "version 18",
+    // Use the installed Stata version for help lookup.
     "set more off",
     'file open guard_status using "' + status + '", write text replace',
     ...commands,
@@ -389,8 +393,8 @@ async function lookupLiveStataHelp(command, { refresh = false, referenceDir } = 
     throw new Error(`ABORT invalid_help_topic: ${JSON.stringify(command)}`);
   }
   // Resolve PATH once for the topics issued together, including a failed lookup.
-  if (!batchStata || batchStata.config !== process.env.STATA_PATH) {
-    batchStata = { config: process.env.STATA_PATH, executable: discoverStataPath() };
+  if (!batchStata || batchStata.config !== configuredStata()) {
+    batchStata = { config: configuredStata(), executable: discoverStataPath() };
     queueMicrotask(() => { batchStata = undefined; });
   }
   const stata = batchStata.executable;

@@ -9,6 +9,15 @@ const { EventEmitter } = require("node:events");
 const test = require("node:test");
 const { lookupLiveStataHelp, expandHelpIncludes, smclForText, cleanHelpText, runStataBatch } = require("../mcp/live-help.cjs");
 
+test("live help honors STATA_EXE ahead of STATA_PATH in a fresh process", () => {
+  const file = require.resolve("../mcp/live-help.cjs");
+  const actual = childProcess.execFileSync(process.execPath, ["-e",
+    "process.stdout.write(require(process.argv[1]).discoverStataPath())", file], {
+    encoding: "utf8", env: { ...process.env, STATA_EXE: process.execPath, STATA_PATH: "missing" },
+  });
+  assert.equal(actual, fs.realpathSync(process.execPath));
+});
+
 function workspace(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "guard-live-help-test-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));

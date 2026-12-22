@@ -415,7 +415,7 @@ Guard를 켜는 것만으로 Stata 패키지 설치 권한이 생기지 않습�
 
 Windows용 Codex 실행기는 `CODEX_MCP_NODE_PATH`로 Node.js 경로를 지정할 수 있습니다. Claude Code와 Antigravity는 `node`를 직접 호출합니다.
 
-**로컬 도움말**은 자동으로 찾은 Stata에서 읽습니다. 설치본을 직접 고르려면 `STATA_PATH`에 실행 파일의 절대경로를 지정하세요. 매뉴얼을 읽을 때는 설치된 PDF와 [Poppler](https://poppler.freedesktop.org/)의 `pdftotext`가 필요합니다. 별도 경로를 쓴다면 `STATA_PDFTOTEXT`에 실행 파일을, `STATA_DOCS`에 매뉴얼 폴더를 지정하세요. Guard는 구간을 재사용하기 전에 원문이 일치하는지 확인합니다. 판본이 다르면 새로 받은 목차를 사용하고 수식은 표시된 페이지에서 확인하세요.
+**로컬 도움말**은 자동으로 찾은 Stata에서 읽습니다. 설치본을 직접 고르려면 `STATA_EXE` 또는 `STATA_PATH`에 실행 파일의 절대경로를 지정하세요. 둘 다 지정하면 `STATA_EXE`가 우선합니다. 매뉴얼을 읽을 때는 설치된 PDF와 [Poppler](https://poppler.freedesktop.org/)의 `pdftotext`가 필요합니다. 별도 경로를 쓴다면 `STATA_PDFTOTEXT`에 실행 파일을, `STATA_DOCS`에 매뉴얼 폴더를 지정하세요. Guard는 구간을 재사용하기 전에 원문이 일치하는지 확인합니다. 판본이 다르면 새로 받은 목차를 사용하고 수식은 표시된 페이지에서 확인하세요.
 
 **패키지 도움말을 따로 준비할 수도 있습니다.** Stata 검색 경로에 없을 때만 `~/.stata-research-guard/help` 또는 `STATA_HELP_DIR`로 지정한 폴더를 확인합니다. 아래 명령을 저장소 루트에서 실행하면 저자 저장소나 SSC에서 지정한 도움말과 본문에 필요한 파일만 받습니다. SSC는 HTTP를 사용합니다. 검토한 SHA-256과 일치하는 파일만 저장하며 기존 파일은 덮어쓰지 않습니다. 패키지도 설치하지 않습니다.
 
@@ -473,11 +473,11 @@ Windows에서는 일반 PowerShell 터미널에서 설치하세요. Codex 기본
 <details>
 <summary>Claude Code: MCP 실행과 훅</summary>
 
-Claude Code는 `node`로 MCP 서버를 시작합니다. 훅은 `Edit`, `Write`, `MultiEdit`를 통한 do 파일 편집을 추적합니다. `Bash`와 `PowerShell`은 명령이 직접 지정한 do 파일과 파일명 패턴을 확인합니다. `STATA_PATH`로 실시간 도움말에 쓸 Stata를 지정할 수 있습니다. [Claude Code 플러그인](https://code.claude.com/docs/en/plugins)
+Claude Code는 `node`로 MCP 서버를 시작합니다. 훅은 `Edit`, `Write`, `MultiEdit`를 통한 do 파일 편집을 추적합니다. `Bash`와 `PowerShell`은 명령이 직접 지정한 do 파일과 파일명 패턴을 확인합니다. `STATA_EXE` 또는 `STATA_PATH`로 실시간 도움말에 쓸 Stata를 지정할 수 있습니다. [Claude Code 플러그인](https://code.claude.com/docs/en/plugins)
 
 </details>
 
-**Stata:** 분석 실행과 실시간 도움말은 사용자의 Stata를 씁니다(Stata 18로 개발). 특정 Stata 연동은 필요하지 않습니다. 에이전트는 기존 실행기, Stata batch mode, 공식 Python 연동처럼 쓸 수 있는 경로를 고릅니다. 실행 경로가 전혀 없어도 코드를 쓰고 검토할 수 있으며, 무엇을 실행하지 못했는지 밝힙니다. 설치와 MCP 실행기는 Windows에서 확인했고, macOS는 아직 확인하지 않았습니다.
+**Stata:** 분석 실행과 실시간 도움말은 사용자의 Stata를 씁니다(Stata 18로 개발). 특정 Stata 연동은 필요하지 않습니다. 에이전트는 기존 실행기, Stata batch mode, 공식 Python 연동처럼 쓸 수 있는 경로를 고릅니다. 실행 경로가 전혀 없어도 코드를 쓰고 검토할 수 있으며, 무엇을 실행하지 못했는지 밝힙니다. 설치와 MCP 실행기는 Windows에서 확인했습니다. 현재 Codex MCP 실행기는 Windows의 `cmd.exe`를 사용하므로 macOS에서 실행되지 않습니다. Node 기반 Claude Code 실행기와 다른 Mac 환경의 Stata 연동은 아직 검증하지 않았습니다.
 
 ## 문서
 
@@ -509,7 +509,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-빌드 `0.7.2+codex.2026121701`은 Node.js 테스트 270개를 모두 통과했습니다. 번들 목록에 기록된 141개 파일과 목록 파일 자체를 포함해 총 142개 파일을 확인했습니다.
+Windows의 Stata 18에서 현재 소스(빌드 식별자 `0.7.2+codex.2026121701` 유지)는 Node.js 테스트 281개를 통과했습니다(실패 0, 건너뜀 0). 번들 목록에 기록된 141개 파일과 목록 파일 자체를 포함해 총 142개 파일을 확인했습니다. Stata가 없는 환경에서는 해당 실행이 필요한 테스트를 건너뜁니다. Node 테스트만으로 macOS의 설치나 Stata 실행을 검증할 수는 없습니다.
 
 도구 호출, 원문 전달, 번들 무결성을 점검합니다. Stata를 쓸 수 있는 환경에서는 검증용 예제를 격리된 폴더에서 실행해 전후 결과도 비교합니다. 연구 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 

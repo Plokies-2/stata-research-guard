@@ -166,7 +166,7 @@ function analyzeArtifacts(producer, caller) {
           (isCaller ? callerWrites : writes).push(entry);
           if (!entry.path) note(row, "output path");
         } else if (isCaller && calls.length) {
-          reads.push({ ...entry, callerWriter: callerWrites.find(writer => sameFile(writer.path, entry.path)) });
+          reads.push({ ...entry, uncertain: unresolved.length > 0, callerWriter: callerWrites.find(writer => sameFile(writer.path, entry.path)) });
         } else if (!isCaller && !entry.path) note(row, "producer input path");
         continue;
       }
@@ -174,6 +174,9 @@ function analyzeArtifacts(producer, caller) {
         if (!filePath(argument(using(text) ?? "").token, scope, ".dta")) note(row, "merge input path");
         continue;
       }
+      // A known figure destination cannot overwrite the data paths tracked here.
+      const graph = /^graph\s+export\s+(.+)$/i.exec(text);
+      if (graph && /\.(?:pdf|png|svg|eps|jpg|jpeg|tif|tiff|emf)$/i.test(filePath(argument(graph[1]).token, scope))) continue;
       if (/^(?:saveold|append|copy|erase|file\s+open|postfile|outsheet|export|import|shell|python|graph\s+export|estimates\s+save)\b/i.test(text)) {
         note(row, "untracked file or execution command");
       }
@@ -183,7 +186,7 @@ function analyzeArtifacts(producer, caller) {
   scan(caller, state, true);
   return { root, calls, writes, unresolved, reads: reads.map(reader => {
     const matched = writes.filter(writer => sameFile(writer.path, reader.path));
-    const status = !reader.path || unresolved.length ? "unresolved"
+    const status = !reader.path || reader.uncertain ? "unresolved"
       : reader.callerWriter ? "caller writer"
       : matched.length ? "literal writer" : "no supported producer writer";
     return { ...reader, matched, status };

@@ -416,7 +416,7 @@ If an established `esttab` or `outreg2` export requires a missing command, the a
 
 For the Windows Codex launcher, `CODEX_MCP_NODE_PATH` selects Node.js. Claude Code and Antigravity call `node` directly.
 
-**Local help.** Guard looks for Stata automatically. Set `STATA_PATH` to the absolute path of your executable to choose an installation. Manual lookup also needs [Poppler](https://poppler.freedesktop.org/)’s `pdftotext` and the installed PDF manuals. To override discovery, set `STATA_PDFTOTEXT` to the tool and `STATA_DOCS` to the manuals directory. Guard checks the source before reusing a section map. If the edition differs, use the new catalog and check equations against the indicated pages.
+**Local help.** Guard looks for Stata automatically. Set `STATA_EXE` or `STATA_PATH` to the absolute executable path to choose an installation; `STATA_EXE` takes precedence. Manual lookup also needs [Poppler](https://poppler.freedesktop.org/)’s `pdftotext` and the installed PDF manuals. To override discovery, set `STATA_PDFTOTEXT` to the tool and `STATA_DOCS` to the manuals directory. Guard checks the source before reusing a section map. If the edition differs, use the new catalog and check equations against the indicated pages.
 
 **Optional package references.** If Stata cannot find a package’s help, Guard can read a local reference from `~/.stata-research-guard/help` or the directory in `STATA_HELP_DIR`. From a checkout, this optional command fetches just the named help files and their package includes. It checks each file against a pinned SHA-256 and leaves existing files alone. Sources are the maintainers’ repositories and SSC, which serves files over HTTP. No package is installed.
 
@@ -474,11 +474,11 @@ After updating the plugin, refresh Codex and call the tool in a new task. If the
 <details>
 <summary>Claude Code: MCP launch and hooks</summary>
 
-Claude Code starts the MCP server with `node`. The hooks track `Edit`, `Write` and `MultiEdit` on maintained do-files. For `Bash` and `PowerShell` they check explicitly named do-file targets and patterns. Setting `STATA_PATH` selects the Stata executable for live help. [Claude Code plugins](https://code.claude.com/docs/en/plugins)
+Claude Code starts the MCP server with `node`. The hooks track `Edit`, `Write` and `MultiEdit` on maintained do-files. For `Bash` and `PowerShell` they check explicitly named do-file targets and patterns. Setting `STATA_EXE` or `STATA_PATH` selects the Stata executable for live help. [Claude Code plugins](https://code.claude.com/docs/en/plugins)
 
 </details>
 
-**Stata:** running analyses and live help use your own Stata installation (developed with Stata 18). No particular Stata integration is required: the agent uses whatever route is available, such as an existing runner, Stata batch mode, or official Python integration. With no route at all, it can still write and review code and will say what it could not run. Installation and the MCP launcher are checked on Windows; macOS is not verified yet.
+**Stata:** running analyses and live help use your own Stata installation (developed with Stata 18). No particular Stata integration is required: the agent uses whatever route is available, such as an existing runner, Stata batch mode, or official Python integration. With no route at all, it can still write and review code and will say what it could not run. Installation and the MCP launcher are checked on Windows. The current Codex MCP launcher uses Windows `cmd.exe` and does not run on macOS; the Node-based Claude Code launcher and other Mac workflows are not yet verified with Stata.
 
 ## Documentation
 
@@ -510,7 +510,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Build `0.7.2+codex.2026121701` passed all 270 Node.js tests. Bundle verification covered 141 listed files and the manifest, 142 files in total.
+Windows with Stata 18: the current source (build identifier unchanged at `0.7.2+codex.2026121701`) passed 281 Node.js tests, with 0 failures and 0 skips. Bundle verification covered 141 listed files and the manifest, 142 files in total. On systems without Stata, tests requiring Stata are skipped; Node tests alone do not verify installation or Stata on macOS.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. Judge research validity from the actual code, logs, tables, and figures.
 

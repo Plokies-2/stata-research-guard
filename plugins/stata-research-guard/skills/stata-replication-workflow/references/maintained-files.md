@@ -20,6 +20,10 @@ Keep the code as written and propose a change when another interpretation is pla
 
 Read the [common rules](general-rules.md) and preserve estimates, saved data, tables and any final active results read by downstream code, including added scalars. Protect source data and baselines. Minor differences in rendered figures are acceptable.
 
+Review inputs before running the comparison. Staging copies does not isolate processes. Computed macro paths can access files outside the copies. Run only trusted code and check destinations first.
+
+For live estimates the comparison checks sample membership in the current row order when available. Verify stable IDs separately when order or underlying data can change. Saved `.ster` files cannot establish sample membership. XLSX comparison checks all package parts, including styles and images, ignoring ZIP packaging. Changes inside XML, including metadata, still count. PDFs are compared byte for byte.
+
 After editing, compare the original and revised code with `scripts/stata-equivalence.cjs` using the actual entry point and inputs. Check changed `r()` scalars in the notes against what the caller reads, even on an equivalent run. The tool handles project packages, root `profile.do` and rendered native graphs. Inspect graph differences before accepting them. For a repair, verify the intended correction and check unaffected outputs. Report what you verified and any limits. Keep verification copies and logs in OS temporary space and clean them up. For a narrow edit, align only the affected ranges. Use the manual repeat diagnostic when it helps trace affected logic.
 
 ## Editing and hook feedback

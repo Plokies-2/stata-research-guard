@@ -9,6 +9,8 @@ node scripts/stata-models.cjs snapshot turn2/ster after.json
 node scripts/stata-models.cjs compare before.json after.json table.xlsx coverage.json
 ```
 
+`TextZeroOrOne` and `TextExamples` flag text such as `0.000***` for inspection against the underlying fit. A string alone cannot establish rounding.
+
 The first command reports numeric fixed-decimal and percent cells that may display as zero or one, up to six examples per sheet and exact raw header matches. For different header rows per sheet replace --rows with --rows-by-sheet=rows.json using {"Results":[1,2],"Notes":[3]}. Use --allow-headers=age for explicitly requested names. With names and no row options the legacy default is row 1. Check HeaderRows against the actual workbook. Missing names or sheets omitted from a supplied map give RawHeaders null. Check HeaderCheck, UnverifiedHeaderRows and UnreadHeaderCells before interpreting an empty list. A match alone does not establish a defect. Inspect flags in context. General, scientific, conditional and text formats require direct inspection. The reader expects standard UTF-8 OOXML, stored or deflated ZIP entries up to 64 MiB each and 256 MiB of decompressed parts. It does not recalculate formulas.
 
 Use separate clean output directories. The snapshot identifies a model by relative filename without .ster. For a combined file supply an optional fourth argument after the snapshot name, a JSON file with {"members":{"fits.ster":["base","adjusted"]}} in saved order, after checking the count with Stata estimates describe using. Snapshot hashes identify bytes only. Cross-check coefficients and sample sizes separately.

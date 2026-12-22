@@ -4,7 +4,8 @@ const zlib = require("node:zlib");
 const path = require("node:path").posix;
 
 // 압축을 디스크에 풀지 않고 필요한 OOXML 항목만 읽는다.
-function parts(file) {
+function parts(file, compareAll=false) {
+  if(compareAll && fs.statSync(file).size>256*1024*1024) throw Error("Large workbook");
   const b = fs.readFileSync(file);
   let end = b.length - 22;
   while (end >= Math.max(0, b.length - 65557) &&
@@ -21,7 +22,7 @@ function parts(file) {
     entries.set(name,i);
     i+=46+n+b.readUInt16LE(i+30)+b.readUInt16LE(i+32);
   }
-  return (name,optional=false)=>{
+  function read(name,optional=false){
     const j=entries.get(name);
     if(j===undefined){
       if(optional) return "";
@@ -34,10 +35,20 @@ function parts(file) {
     const raw=b.subarray(start,start+b.readUInt32LE(j+20));
     const data=how===0?raw:zlib.inflateRawSync(raw,{maxOutputLength:size||1});
     if(data.length!==size || (zlib.crc32 && zlib.crc32(data)!==b.readUInt32LE(j+16))) throw Error("Damaged part "+name);
+    if(compareAll) return data;
     const xml=data.toString("utf8");
     if(/<!DOCTYPE|<!ENTITY|\x00/.test(xml)) throw Error("Unsupported workbook XML");
     return xml.replace(/<!--[\s\S]*?-->/g,"").replace(/(<\/?)[\w.-]+:/g,"$1");
-  };
+  }
+  if(!compareAll) return read;
+  if(!entries.has("xl/workbook.xml")) throw Error("Missing workbook");
+  // Hash every part, including images and styles, without ZIP timestamps or compression.
+  const hash=require("node:crypto").createHash("sha256");
+  for(const name of [...entries.keys()].sort()){
+    const data=read(name);
+    hash.update(JSON.stringify([name,data.length])).update(data);
+  }
+  return hash.digest("hex");
 }
 function decode(s){
   return s.replace(/&(amp|lt|gt|quot|apos|#x[\da-fA-F]+|#\d+);/g,(_,k)=>
@@ -76,11 +87,11 @@ function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],v
     const part=paths.get(sheet["r:id"]??sheet.id);
     if(!part) throw Error("Missing sheet relationship");
     if(!part.startsWith("xl/worksheets/")) continue;
-    const Sheet=sheet.name, examples=[], headers=[];
+    const Sheet=sheet.name, textExamples=[], examples=[], headers=[];
     const rows=new Set(rowsBySheet ? (Object.hasOwn(rowsBySheet,Sheet)?rowsBySheet[Sheet]:[]) : (headerRows ?? [1]));
     const checkHeaders=variables.length>0&&rows.size>0;
     const seenRows=new Set(), unreadHeaders=[];
-    let Checked=0, OtherFormats=0, RoundedToZeroOrOne=0;
+    let TextZeroOrOne=0, Checked=0, OtherFormats=0, RoundedToZeroOrOne=0;
     const xml=read(part);
     if(!/<sheetData[\s/>]/.test(xml)) throw Error("Missing worksheet data");
     const sheetData=body(xml,"sheetData");
@@ -94,6 +105,10 @@ function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],v
         const text=(c.t==="s"&&/^\d+$/.test(raw)?strings[Number(raw)]:
           c.t==="inlineStr"?stringValue(v):c.t==="str"&&raw?decode(raw):undefined)?.trim();
         if(text){
+          if(/^[+-]?[01]\.0+\**$/.test(text)){
+            TextZeroOrOne++;
+            if(textExamples.length<6) textExamples.push(c.r);
+          }
           visit?.({Sheet,cell:c.r,text});
           if(header&&names.has(text)) headers.push({cell:c.r,text});
         }
@@ -115,6 +130,7 @@ function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],v
     }
     const missingRows=[...rows].filter(n=>!seenRows.has(n));
     result.push({Workbook,Sheet,Checked,OtherFormats,RoundedToZeroOrOne,Examples:examples.join(", "),
+      TextZeroOrOne, TextExamples:textExamples.join(", "),
       RawHeaders:checkHeaders&&seenRows.size?headers:null,
       HeaderRows:[...rows], HeaderCheck:!checkHeaders||!seenRows.size?"unverified":missingRows.length||unreadHeaders.length?"partial":"checked",
       UnverifiedHeaderRows:checkHeaders?missingRows:[], UnreadHeaderCells:unreadHeaders});
@@ -125,7 +141,7 @@ function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],v
   }
   return result;
 }
-module.exports={inspect};
+module.exports={inspect, workbookDigest:file=>parts(file,true)};
 if(require.main===module){
   const args=process.argv.slice(2), files=[], options={};
   for(const a of args){

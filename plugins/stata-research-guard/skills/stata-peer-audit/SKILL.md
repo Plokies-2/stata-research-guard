@@ -5,6 +5,8 @@ description: Read-only review of Stata research code and outputs. Use for “검
 
 # Stata Peer Review
 
+Resolve any `scripts/` or `hooks/` example in the linked references against the installed plugin root. Keep the working directory in the research project.
+
 Act as a fresh-context, read-only peer researcher. For a focused result question, start with the producing code and observed output. Follow dependencies and consult only references needed to resolve the question. For a whole-file or broad readability review, use [the general rules](../stata-replication-workflow/references/general-rules.md) and [the edited-code examples](../stata-replication-workflow/references/after-editing.md). For descriptive table or figure construction, use [the descriptive output examples](../stata-replication-workflow/references/descriptive-outputs.md).
 
 ## Independent interpretation

@@ -7,6 +7,29 @@ const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
 
+test("compares live sample membership even with identical coefficients and N", t => {
+  const source = "clear\nset obs 8\ngen x = mod(_n-1,4)\ngen y = x^2\nreg y x if _n <= 4\nestimates store fit\n";
+  const { receipt } = run(fixture(t), source, source.replace("<=", ">"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "different", JSON.stringify(receipt));
+  // Stata can also include the stored sample indicator in returned data.
+  assert.deepEqual(receipt.differences.filter(line => line.startsWith("estimate ")).sort(), ["estimate active: e(sample) differs", "estimate memory:fit: e(sample) differs"]);
+});
+
+test("detects different live samples with no stored fit or other changed output", t => {
+  const source = "clear\nset obs 8\ngen x = mod(_n-1,4)\ngen y = x^2\nreg y x if _n <= 4\nassert e(sample)==(_n <= 4)\n";
+  const { receipt } = run(fixture(t), source, source.replaceAll("<=", ">"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.deepEqual(receipt.differences, ["estimate active: e(sample) differs"]);
+});
+
+test("compares model macros and ignores only XLSX packaging differences", t => {
+  const source = "clear\nset obs 8\ngen x = _n\ngen y = x^2\nclonevar z = y\nreg y x\nexport excel using out.xlsx, replace\n";
+  const { receipt } = run(fixture(t), source, source.replace("reg y", "reg z"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.deepEqual(receipt.differences, ["estimate active: e(depvar) differs"]);
+});
+
 const script = path.join(__dirname, "../scripts/stata-equivalence.cjs");
 
 function fixture(t) {

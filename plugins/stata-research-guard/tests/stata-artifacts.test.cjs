@@ -19,7 +19,7 @@ test("read the workbook's decimals, percent scale and raw values across sheets",
     "_rels/workbook.xml.rels": '<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/>' +
       '<Relationship Id="b" Target="/xl/worksheets/sheet2.xml"/></Relationships>',
     "worksheets/sheet1.xml": '<worksheet><sheetData><row><c r="A1"><v>-0.2</v></c><c r="B1"><v>0.8</v></c>' +
-      '<c r="C1"><v>1</v></c><c r="D1"><v>0</v></c><c r="E1" t="s"><v>4</v></c></row></sheetData></worksheet>',
+      '<c r="C1"><v>1</v></c><c r="D1"><v>0</v></c><c r="F1" t="inlineStr"><is><t>0.000***</t></is></c><c r="E1" t="s"><v>4</v></c></row></sheetData></worksheet>',
     "worksheets/sheet2.xml": '<worksheet><sheetData><row><c r="A1" s="1"><v>0.002</v></c>' +
       '<c r="B1" s="2"><v>0.01</v></c><c r="C1" s="2"><v>0.0002</v></c></row></sheetData></worksheet>',
   };
@@ -31,7 +31,23 @@ test("read the workbook's decimals, percent scale and raw values across sheets",
   const shell = (cmd) => execFileSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", cmd], { cwd, encoding: "utf8" });
   shell("Add-Type -AssemblyName System.IO.Compression.FileSystem; " +
     "[IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path book).Path, (Join-Path $pwd 'report.xlsx'))");
-  const rows = require("../scripts/stata-excel.cjs").inspect(path.join(cwd, "report.xlsx"));
+  const { inspect, workbookDigest } = require("../scripts/stata-excel.cjs");
+  const report = path.join(cwd, "report.xlsx");
+  const rows = inspect(report);
+  const originalDigest = workbookDigest(report);
+  const bytes = fs.readFileSync(report);
+  // Modify ZIP timestamps only, then add a binary part.
+  for (const [signature, offset] of [["504b0304", 10], ["504b0102", 12]]) {
+    const token = Buffer.from(signature, "hex");
+    for (let i = bytes.indexOf(token); i >= 0; i = bytes.indexOf(token, i + 4)) bytes[i + offset] ^= 1;
+  }
+  fs.writeFileSync(report, bytes);
+  assert.equal(workbookDigest(report), originalDigest);
+  fs.writeFileSync(path.join(cwd, "book/xl/image.bin"), Buffer.from([0, 255]));
+  shell("Add-Type -AssemblyName System.IO.Compression.FileSystem; " +
+    "[IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path book).Path, (Join-Path $pwd 'changed.xlsx'))");
+  assert.notEqual(workbookDigest(path.join(cwd, "changed.xlsx")), originalDigest);
+  assert.deepEqual([rows[0].TextZeroOrOne, rows[0].TextExamples], [1, "F1"]);
   assert.deepEqual(rows.map(r => [r.Sheet, r.Checked, r.RoundedToZeroOrOne, r.Examples]),
     [["First", 4, 2, "A1, B1"], ["Next", 3, 1, "C1"]]);
 });
@@ -90,6 +106,12 @@ test("compares full paths and preserves spaces and literal using in a continued 
   const differentScript = pair(writer, 'do "other/producer.do"\nuse "sample.dta"', "expected/producer.do");
   assert.match(differentScript.report, /No direct call to the supplied producer/);
   assert.equal(differentScript.calls.length, 0);
+});
+
+test("figure exports and later branches do not invalidate earlier data reads", () => {
+  const result = pair('save a\ngraph export "plot.pdf", replace',
+    'do producer.do\nuse a, clear\nif _N {\nuse b, clear\n}');
+  assert.deepEqual(result.reads.map(row => row.status), ["literal writer", "unresolved"]);
 });
 
 test("reports output macros, branches and extra scripts as unresolved", () => {

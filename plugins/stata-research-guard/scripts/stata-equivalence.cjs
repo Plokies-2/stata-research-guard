@@ -9,6 +9,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { prepareSource, normalizeRootAlias } = require("./stata-source-paths.cjs");
 
+const { workbookDigest } = require("./stata-excel.cjs");
+
 const usage = `Usage: node stata-equivalence.cjs --project DIR --entry master.do --target model.do < proposal.do
   --project DIR         Project root (default: current directory)
   --target FILE         Edited project-relative do-file (default: model.do)
@@ -36,7 +38,9 @@ files are installed packages and are copied to both sides unchanged.
 
 Set STATA_EXE or STATA_PATH if required. Successful entry points are compared
 on estimates, saved DTA contents, returned data and exports including PNG bytes
-and the rendered contents of native Stata graphs.
+and the rendered contents of native Stata graphs. XLSX checks compare all
+package parts without ZIP metadata. Live e(sample) uses row order when
+available. Saved .ster files alone cannot verify sample membership.
 Project logs are not compared. When the baseline fails, the receipt reports the
 original entry return codes and generated filenames. Confirm their research
 values separately. Exit 0 indicates equivalent or failure-cleared; exit 1 an
@@ -135,7 +139,7 @@ function findStata() {
   if (windows || process.platform === "darwin") {
     const root = windows ? process.env.ProgramFiles || "C:\\Program Files" : "/Applications";
     if (fs.existsSync(root)) {
-      const installs = fs.readdirSync(root).filter(name => /^Stata(?:\s*\d+)?$/i.test(name));
+      const installs = fs.readdirSync(root).filter(name => /^Stata(?:Now|\s*\d+)?$/i.test(name));
       installs.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
       for (const name of installs) {
         dirs.push(path.join(root, name));
@@ -190,7 +194,7 @@ function inventory(dir, excluded) {
 // Retain all stored matrices and their stripes, including equation and base-level names.
 function estimateProgram(probe) {
   return `program define ${probe}
-args destination
+args destination saved
 tempname report result_matrix
 local matrices : e(matrices)
 local scalars : e(scalars)
@@ -202,6 +206,18 @@ if "\`matrices'\`scalars'\`macros'\`functions'" == "" {
 }
 else {
     file write \`report' "estimate" _n
+    foreach key in cmd depvar vce vcetype clustvar wtype wexp {
+        if \`: list key in macros' {
+            file write \`report' "macro" _tab "\`key'" _tab (e(\`key')) _n
+        }
+    }
+    if "\`saved'" == "" & strpos(" \`functions' ", " sample ") & _N > 0 {
+        tempvar member
+        quietly generate byte \`member' = e(sample)
+        format \`member' %1.0f
+        quietly outfile \`member' using "\`destination'.sample", noquote
+        file write \`report' "sample" _n
+    }
     foreach scalar of local scalars {
         file write \`report' "scalar" _tab "\`scalar'" _tab %24.17g (e(\`scalar')) _n
     }
@@ -235,10 +251,20 @@ function readEstimate(file) {
   const lines = fs.readFileSync(file, "utf8").trimEnd().split(/\r?\n/);
   if (lines.length === 1 && lines[0] === "none") return null;
   assert(lines[0] === "estimate", "Missing stored estimate snapshot");
-  const model = { scalars: new Map(), matrices: new Map() };
+  const model = { macros: new Map(), scalars: new Map(), matrices: new Map() };
   for (let index = 1; index < lines.length;) {
     const fields = lines[index++].split("\t");
     const [kind, name, rows, cols, nr, nc] = fields;
+    if (kind === "sample") {
+      // Hash the ordered indicator vector. A one-column _datasignature can miss permutations.
+      model.macros.set("sample", sha(file + ".sample"));
+      continue;
+    }
+    if (kind === "macro") {
+      assert(fields.length === 3 && name && !model.macros.has(name), "Invalid estimate macro");
+      model.macros.set(name, rows);
+      continue;
+    }
     if (kind === "scalar") {
       assert(fields.length === 3 && name && !model.scalars.has(name), "Invalid stored scalar record");
       model.scalars.set(name, readNumber(rows.trim()));
@@ -341,7 +367,7 @@ if !_rc {
     local saved_stem ${stataPath(stem)}
     forvalues saved_position = 1/\`saved_count' {
         quietly estimates use ${saved}, number(\`saved_position')
-        ${probe} "\`saved_stem'-\`saved_position'.txt"
+        ${probe} "\`saved_stem'-\`saved_position'.txt" saved
     }
 }`);
     }
@@ -475,6 +501,11 @@ function compare(before, after) {
     const prior = before.exports.get(name);
     const next = after.exports.get(name);
     if (/\.ster$/i.test(name) || (/\.(?:dta|gph)$/i.test(name) && prior && next)) continue;
+    if (prior && next && prior !== next && /\.xlsx$/i.test(name)) {
+      try {
+        if (workbookDigest(path.join(before.project, name)) === workbookDigest(path.join(after.project, name))) continue;
+      } catch { /* Unsupported workbooks retain the byte difference. */ }
+    }
     if (prior !== next) differences.push(`export ${name}: ${prior && next ? "bytes differ" : "file set differs"}`);
   }
   if (JSON.stringify(before.removed.sort()) !== JSON.stringify(after.removed.sort())) {
@@ -486,6 +517,9 @@ function compare(before, after) {
     if (!old || !next) {
       differences.push(`estimate ${name}: estimate set differs`);
       continue;
+    }
+    for (const key of new Set([...old.macros.keys(), ...next.macros.keys()])) {
+      if (old.macros.get(key) !== next.macros.get(key)) differences.push(`estimate ${name}: e(${key}) differs`);
     }
     for (const scalar of [...new Set([...old.scalars.keys(), ...next.scalars.keys()])].sort()) {
       const prior = old.scalars.get(scalar);
@@ -513,6 +547,9 @@ function compare(before, after) {
   }
   // The caller may use r(), but the last diagnostic is not necessarily a requested result.
   const notes = [];
+  if ([...before.models.keys(), ...after.models.keys()].some(name => name.startsWith("file:"))) {
+    notes.push("Saved .ster files cannot verify e(sample) after estimates use. Live samples are compared by row position when available.");
+  }
   for (const name of new Set([...before.returned.keys(), ...after.returned.keys()])) {
     const a = before.returned.get(name) ?? "absent";
     const b = after.returned.get(name) ?? "absent";
