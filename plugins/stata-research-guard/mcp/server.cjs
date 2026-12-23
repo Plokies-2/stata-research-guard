@@ -1,5 +1,6 @@
 "use strict";
 
+const { commandName, subcommandName } = require("../hooks/stata-statements.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const readline = require("node:readline");
@@ -259,6 +260,19 @@ function compactCommandDictionary() {
 }
 
 function selectedHelpTopic(command) {
+  // Resolve only the command word. The normal topic validator still checks the
+  // subcommand and supplies the canonical key for help, manuals and paper flows.
+  if (typeof command === "string" && (EXACT_HELP_TOPIC.test(command) || STATA_COMMAND_WORDS.test(command))) {
+    const words = command.split(" ");
+    words[0] = commandName(words[0]);
+    if (words.length > 1) words[1] = subcommandName(words[0], words[1]);
+    const canonical = words.join(" ");
+    if (canonical !== command) {
+      const { resolved } = selectedHelpTopic(canonical);
+      return { requested: command, resolved,
+        normalization: { requested: command, resolved, reason: "stata_command_abbreviation" } };
+    }
+  }
   if (typeof command === "string" && EXACT_HELP_TOPIC.test(command)) {
     return { requested: command, resolved: command, normalization: null };
   }
@@ -430,7 +444,8 @@ function validateArguments(args) {
     if (!selections || typeof selections !== "object" || Array.isArray(selections) || !Object.keys(selections).length) {
       throw new Error(`${key} must map selected commands to nonempty selections`);
     }
-    for (const [command, selection] of Object.entries(selections)) {
+    normalized[key] = commandHelpMap(selections, key);
+    for (const [command, selection] of Object.entries(normalized[key])) {
       if (!selectedCommands.includes(command)) throw new Error(`${key} unavailable for selected command: ${command}`);
       if (key === "workflow_notes") {
         if (!Array.isArray(selection) || !selection.length || new Set(selection).size !== selection.length

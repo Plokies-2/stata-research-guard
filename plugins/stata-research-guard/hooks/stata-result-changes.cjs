@@ -3,9 +3,32 @@
 const fs = require("node:fs");
 
 // A text comparison of selected Stata syntax. Macros are kept as written, without expansion.
-const { statements, estimators } = require("./stata-statements.cjs");
-const prefixes = /^(?:cap(?:t(?:u(?:r(?:e)?)?)?)?|qui(?:e(?:t(?:l(?:y)?)?)?)?|noi(?:s(?:i(?:l(?:y)?)?)?)?|xi)$/i;
-const commandAliases = new Map([["chdir", "cd"], ["run", "do"], ["g", "gen"], ["ge", "gen"], ["generate", "gen"]]);
+const { statements, estimators, commandName, subcommandName } = require("./stata-statements.cjs");
+// Standalone r/cl and suboptions inside vce() have different acceptance sets.
+const directVce = new Set(("regress areg xtreg ivregress glm logit logistic probit mlogit ologit oprobit " +
+  "poisson nbreg heckman stcox").split(" "));
+const nestedVce = new Set([...directVce, "xtivreg", "tobit", "xtlogit", "xtprobit", "xtpoisson", "didregress", "xtdidregress"]);
+// Minimum spellings are specific to a command and to bare vs. parenthesized options.
+const optionNames = new Map();
+for (const [commands, full, min, call = true] of [
+  ["regress ivregress", "hascons", 1, false],
+  ["glm", "family", 1], ["glm", "link", 1],
+  ["glm poisson nbreg xtpoisson", "exposure", 3],
+  ["xtreg glm stcox heckman logit logistic probit ologit oprobit tobit poisson nbreg xtlogit xtprobit xtpoisson", "offset", 3],
+  ["glm heckman logit logistic probit mlogit ologit oprobit tobit poisson nbreg xtlogit xtprobit xtpoisson", "constraints", 5],
+  ["glm logit logistic probit mlogit tobit poisson nbreg xtivreg xtlogit xtprobit xtpoisson", "noconstant", 6, false],
+  ["stcox", "shared", 2], ["stcox", "breslow", 3, false], ["stcox", "efron", 3, false],
+  ["heckman", "select", 3], ["heckman", "twostep", 3, false],
+  ["qreg", "quantile", 1], ["didregress xtdidregress", "group", 1], ["didregress xtdidregress", "time", 1],
+  ["joinby", "unmatched", 3], ["tabstat", "statistics", 1], ["tabstat", "casewise", 4, false],
+]) {
+  for (const kind of commands.split(" ")) {
+    for (let n = min; n < full.length; n++) optionNames.set(kind + " " + full.slice(0, n) + (call ? "(" : ""), full);
+  }
+}
+optionNames.set("tabstat stats(", "statistics");
+
+const commandAliases = new Map([["chdir", "cd"], ["run", "do"], ["generate", "gen"]]);
 const missingValue = /^\.[a-z]?$/;
 const comparator = /^(?:==|!=|~=|<=|>=|<|>)$/;
 const rewrite = /^(?:gen(?:erate)?|replace|egen|recode)$/;
@@ -50,27 +73,51 @@ function sampleTerms(pieces, level) {
 
 function resultTerms(command) {
   let start = 0, group, store;
+  const design = [];
   while (start < command.length) {
-    const prefix = command[start].text;
-    if (prefixes.test(prefix)) {
+    const prefix = commandName(command[start].text.toLowerCase());
+    if (/^(?:capture|quietly|noisily|xi)$/.test(prefix)) {
       start += 1;
       if (command[start]?.text === ":") start += 1;
       continue;
     }
-    if (!/^(?:eststo|by|bys|byso|bysor|bysort)$/.test(prefix)) break;
+    if (!/^(?:eststo|by|bysort|svy|mi|bootstrap)$/.test(prefix)) break;
+    if (prefix === "mi" && command[start + 1]?.text !== "estimate") break;
     const colon = command.findIndex(({ text }, i) => i > start && text === ":");
     if (colon < 0) break;
     const body = show(command.slice(start + 1, colon));
     if (prefix === "eststo") store = body;
     else if (prefix === "by" && / , sort$/.test(body)) group = "bysort " + body.replace(/ , sort$/, "");
-    else group = (prefix === "by" ? "by " : "bysort ") + body;
+    else if (prefix === "by" || prefix === "bysort") group = prefix + " " + body;
+    else {
+      const options = command.slice(start + 1, colon);
+      const { level } = syntax(options);
+      const full = prefix === "svy" ? "subpop" : prefix === "bootstrap" ? "strata" : "";
+      for (let i = 0; i < options.length; i++) {
+        const word = options[i].text;
+        if (!level[i] && word.length >= 3 && full.startsWith(word) && options[i + 1]?.text === "(") {
+          options[i] = { ...options[i], text: full };
+        }
+      }
+      design.push((prefix + " " + show(options)).trim());
+    }
     start = colon + 1;
   }
   const pieces = command.slice(start);
   if (!pieces.length) return null;
-  const verb = pieces[0].text.toLowerCase();
-  const kind = /^(?:reg|regr|regre|regres)$/.test(verb) ? "regress" : commandAliases.get(verb) ?? verb;
+  const verb = commandName(pieces[0].text.toLowerCase());
+  const kind = commandAliases.get(verb) ?? verb;
   pieces[0] = { ...pieces[0], text: kind };
+  if (kind === "foreach" && pieces[2]?.text === "of" && pieces[3]) {
+    pieces[3] = { ...pieces[3], text: subcommandName(kind, pieces[3].text) };
+  }
+  for (let i = 1; i < pieces.length; i++) {
+    if (pieces[i].text === "~=") pieces[i] = { ...pieces[i], text: "!=" };
+    if (pieces[i].text === "[" && pieces[i + 2]?.text === "="
+        && /^[afip]w/.test(pieces[i + 1].text) && "weight".startsWith(pieces[i + 1].text.slice(1))) {
+      pieces[i + 1] = { ...pieces[i + 1], text: pieces[i + 1].text.slice(0, 2) };
+    }
+  }
   const { ends, level } = syntax(pieces);
   const comma = pieces.findIndex(({ text }, i) => text === "," && level[i] === 0);
   const argumentsEnd = comma < 0 ? pieces.length : comma;
@@ -84,19 +131,40 @@ function resultTerms(command) {
   const body = args.slice(1, end < 0 ? args.length : end);
   let identity, expression, macroList;
   if (estimators.includes(kind) && body.length) {
+    if (design.length) terms["estimation prefix"] = design;
     terms.model = [kind + " " + show(body)];
     identity = store ? "eststo " + store : "outcome " + body[kind === "ivregress" || body[0].text === "(" ? 1 : 0]?.text;
+  }
+  // Reassemble adjacent filename tokens, preserving boundaries between appended files.
+  let input;
+  if (/^(?:use|merge|joinby|append)$/.test(kind)) {
+    const using = args.findIndex(({ text }, i) => !level[i] && text === "using");
+    if (using > 0 || kind === "use") {
+      const paths = [];
+      for (let i = using > 0 ? using + 1 : 1; i < args.length; i++) {
+        if (paths.length && /^(?:if|in)$/.test(args[i].text)) break;
+        let path = args[i].text;
+        while (i + 1 < args.length && args[i + 1].offset === args[i].offset + args[i].text.length) {
+          path += args[++i].text;
+        }
+        paths.push(path.replace(/^"([^"]*)"$/, "$1"));
+        if (kind !== "append") break;
+      }
+      if (paths.length) input = paths.join(" / ");
+    }
+    if (kind === "joinby" && using > 1) terms["join keys"] = [show(args.slice(1, using))];
   }
   if (kind === "merge" && body.length) {
     const using = body.findIndex(({ text }) => text === "using");
     terms["merge keys"] = [show(body.slice(0, using < 0 ? body.length : using))];
   }
-  if (/^(?:local|global)$/.test(kind) && args.length > 2 && comma < 0 && literalName.test(args[1].text)
+  if (/^(?:local|global)$/.test(kind) && args.length > 1 && comma < 0 && literalName.test(args[1].text)
       && !/^(?:title|subtitle|label|labels|note|caption|format|path|file|output)$/i.test(args[1].text)) {
-    // Compare literal names and factor terms only. Do not expand macros or evaluate assignments.
+    // Compare literal lists, numbers and clears without expanding macros or evaluating expressions.
     const value = show(args.slice(2)).replace(/^"([^"]*)"$/, "$1").trim()
       .replace(/\s*([.#])\s*/g, "$1").replace(/\s+/g, " ");
-    if (value.split(" ").every(word => /^[A-Za-z_]\w*(?:(?:\.|##?)[A-Za-z_]\w*)*$/.test(word))) {
+    const numeric = /^(?:= )?[-+]?\s*(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(value);
+    if (!value || numeric || value.split(" ").every(word => /^[A-Za-z_]\w*(?:(?:\.|##?)[A-Za-z_]\w*)*$/.test(word))) {
       identity = kind + " " + args[1].text;
       macroList = value;
     }
@@ -187,34 +255,48 @@ function resultTerms(command) {
     const { text } = pieces[i];
     if (startsWeight(pieces, i) && ends.has(i)) weights.push(show(pieces.slice(i, ends.get(i) + 1)));
     if (i <= argumentsEnd) continue;
-    if (kind === "tabstat" && /^(?:stat|stats|statistics)$/.test(text) && ends.has(i + 1)) {
-      summaries.push(show(pieces.slice(i + 2, ends.get(i + 1))));
-    }
-    if (kind === "collapse" && text === "cw") missing.push("cw");
-    if (kind === "collapse" && text === "by" && pieces[i + 1]?.text === "(" && ends.has(i + 1)) {
-      terms["collapse groups"] = [show(pieces.slice(i, ends.get(i + 1) + 1))];
-    }
     // Only expand documented top-level option names on commands that accept them.
     const call = pieces[i + 1]?.text === "(" && ends.has(i + 1);
-    let option = text;
+    let option = optionNames.get(kind + " " + text + (call ? "(" : "")) ?? text;
+    if (kind === "tabstat" && option === "statistics" && call) {
+      summaries.push(show(pieces.slice(i + 2, ends.get(i + 1))));
+    }
+    if (kind === "tabstat" && option === "casewise" && !call) missing.push("casewise");
+    if (kind === "collapse" && option === "cw") missing.push("cw");
+    if (kind === "collapse" && option === "by" && call) {
+      terms["collapse groups"] = [show(pieces.slice(i, ends.get(i + 1) + 1))];
+    }
     if (call && /^(?:areg|reghdfe|ivreghdfe)$/.test(kind) && "absorb".startsWith(text)) option = "absorb";
-    if (call && /^(?:regress|areg|reghdfe|ivreghdfe|ivreg2)$/.test(kind)
+    if (call && (directVce.has(kind) || /^(?:reghdfe|ivreghdfe|ivreg2)$/.test(kind))
         && text.length >= 2 && "cluster".startsWith(text)) option = "cluster";
-    if (!call && /^(?:regress|xtreg|ivreg2)$/.test(kind) && "robust".startsWith(text)) option = "robust";
+    if (!call && (directVce.has(kind) || /^(?:xtpoisson|ivreg2)$/.test(kind)) && "robust".startsWith(text)) option = "robust";
     if (option === "vce" && call) {
       const type = pieces[i + 2];
-      if (kind === "regress" && ends.get(i + 1) === i + 3 && "robust".startsWith(type.text)) {
+      if (kind === "qreg") {
+        const end = ends.get(i + 1);
+        for (let j = i + 2; j < end; j++) {
+          const word = pieces[j].text;
+          if (level[j] === 1 && word.length >= 3 && "kernel".startsWith(word)
+              && j > i + 2 && pieces[j - 1].text !== "(") {
+            pieces[j] = { ...pieces[j], text: "kernel" };
+          }
+        }
+      }
+      if ((nestedVce.has(kind) || kind === "qreg") && (ends.get(i + 1) === i + 3 || pieces[i + 3]?.text === ",")
+          && "robust".startsWith(type.text)) {
         pieces[i + 2] = { ...type, text: "robust" };
       }
-      if (/^(?:regress|reghdfe)$/.test(kind) && type.text.length >= 2 && "cluster".startsWith(type.text)) {
+      if ((nestedVce.has(kind) || kind === "reghdfe") && type.text.length >= 2 && "cluster".startsWith(type.text)) {
         pieces[i + 2] = { ...type, text: "cluster" };
       }
     }
-    if (kind === "regress" && !call && text.length >= 6 && "noconstant".startsWith(text)) option = "noconstant";
+    if (/^(?:regress|ivregress|heckman)$/.test(kind) && !call && text.length >= 3 && "noconstant".startsWith(text)) option = "noconstant";
+    if (kind === "ivreg2" && text === "gmm2s") (terms["model options"] ??= []).push(text);
     if (option !== text) pieces[i] = { ...pieces[i], text: option };
     // Keep display options out of the model and leave VCE and fixed effects to their own rows.
-    if (terms.model && (call
-        ? /^(?:family|link|offset|exposure|group|time|ivar|gvar|tvar|method|select|strata|shared|frailty|constraints|quantile|ll|ul|covs|kernel|bwselect|h|p|q|c)$/.test(text)
+    if (terms.model && !(kind === "areg" && option === "noconstant")
+        && !(kind === "qreg" && option === "kernel") && (call
+        ? /^(?:family|link|offset|exposure|group|time|ivar|gvar|tvar|method|select|strata|shared|frailty|constraints|quantile|ll|ul|covs|kernel|bwselect|h|p|q|c)$/.test(option)
         : /^(?:noconstant|hascons|asis|twostep|firstdiff|efron|breslow|exactm|exactp|keepsingletons)$/.test(option))) {
       (terms["model options"] ??= []).push(show(pieces.slice(i, call ? ends.get(i + 1) + 1 : i + 1)));
     }
@@ -222,12 +304,12 @@ function resultTerms(command) {
     if (option === "absorb" && call) terms["fixed effects"] = [show(pieces.slice(i, ends.get(i + 1) + 1))];
     if (option === "robust" && !call || /^(?:vce|cluster)$/.test(option) && call) {
       const value = show(pieces.slice(i, call ? ends.get(i + 1) + 1 : i + 1));
-      if (option === "robust" && /^(?:regress|xtreg)$/.test(kind)) vce.push("vce ( robust )");
-      else if (option === "cluster" && /^(?:regress|areg|reghdfe)$/.test(kind)) {
+      if (option === "robust" && (directVce.has(kind) || kind === "xtpoisson")) vce.push("vce ( robust )");
+      else if (option === "cluster" && (directVce.has(kind) || kind === "reghdfe")) {
         vce.push("vce ( cluster " + show(pieces.slice(i + 2, ends.get(i + 1))) + " )");
       } else vce.push(value);
     }
-    if (/^(?:merge|joinby)$/.test(kind) && /^(?:keep|unmatched)$/.test(text) && pieces[i + 1]?.text === "(" && ends.has(i + 1)) {
+    if (/^(?:merge|joinby)$/.test(kind) && /^(?:keep|unmatched)$/.test(option) && call) {
       (terms.sample ??= []).push(show(pieces.slice(i, ends.get(i + 1) + 1)));
     }
   }
@@ -256,7 +338,7 @@ function resultTerms(command) {
   const logClose = kind === "log" && args[1]?.text === "close" && comma < 0 &&
     (args.length === 2 || args.length === 3 && literalName.test(args[2].text))
     ? args[2]?.text ?? "" : undefined;
-  const storageType = /^(?:gen|egen|recast)$/.test(kind) && /^(?:float|double)$/.test(args[1]?.text)
+  const storageType = /^(?:gen|egen|recast)$/.test(kind) && /^(?:byte|int|long|float|double)$/.test(args[1]?.text)
     ? args[1].text : undefined;
   const storageTarget = storageType && (kind === "recast"
     ? args.length > 2 && args.slice(2).every(({ text }) => literalName.test(text)) && show(args.slice(2))
@@ -264,7 +346,10 @@ function resultTerms(command) {
   return {
     kind: terms[dataProjection] ? dataProjection : keepDrop ? "sample edit" : kind,
     list: loop ? show(args.slice(3, -1)) : undefined,
-    identity, expression, macroList, normalized: JSON.stringify([group, store, show(pieces)]),
+    range: kind === "forvalues" && args.at(-1)?.text === "{" ? show(args.slice(2, -1)) : undefined,
+    collection: kind === "foreach" && args[2]?.text === "of" && args.at(-1)?.text === "{"
+      ? show(args.slice(3, -1)) : undefined,
+    identity, expression, macroList, input, normalized: JSON.stringify([group, store, design, input, show(pieces)]),
     terms, openFile, loop, profile, loadClear, directory, logClose, storageType, storageTarget,
   };
 }
@@ -311,11 +396,11 @@ function fileHandleChanges(oldCommands, newCommands) {
 // A formerly self-contained stage can now exit successfully without running its loop.
 function callerLists(commands) {
   const defined = new Set(), inputs = new Set(), lists = new Map();
-  for (const { code, line } of commands) {
+  for (const { code, line, collection } of commands) {
     if (code.startsWith("args ")) for (const name of code.split(" ").slice(1)) inputs.add(name);
-    const assignment = code.match(/^(?:if .+ )?((?:local|global) \w+) .+$/);
+    const assignment = code.replace(/^\w+/, commandName).match(/^(?:if .+ )?((?:local|global) \w+) .+$/);
     if (assignment) defined.add(assignment[1]);
-    const loop = code.match(/^foreach \w+ of ((local|global) (\w+)) \{$/);
+    const loop = collection?.match(/^((local|global) (\w+))$/);
     if (!loop || defined.has(loop[1]) || lists.has(loop[1])) continue;
     if (loop[2] === "global" || inputs.has(loop[3])) lists.set(loop[1], line);
   }
@@ -328,11 +413,20 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
   }));
   const oldCommands = read(before, oldLine);
   const newCommands = read(after, newLine);
+  // Only an adjacent literal definition can establish the same list across a scope change.
+  for (const commands of [oldCommands, newCommands]) {
+    for (let i = 1; i < commands.length; i++) {
+      const header = commands[i], previous = commands[i - 1];
+      if (header.collection && previous.identity === header.collection) header.literal = previous.macroList;
+    }
+  }
   // Match unchanged or relocated commands first, then the remaining commands of the same kind.
   // The profile flag distinguishes a filename from the same tokens passed as separate arguments.
   const matchKey = (command) => command.profile ? `profile: ${command.code}` : command.normalized ?? command.code;
   const byCode = new Map();
   for (const command of newCommands) {
+    // Replacements of the same variable execute in order, even when the text is merely moved.
+    if (command.kind === "replace" && command.expression) continue;
     const key = matchKey(command);
     if (!byCode.has(key)) byCode.set(key, []);
     byCode.get(key).push(command);
@@ -379,12 +473,25 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       const after = current?.terms[category]?.join(" / ") ?? "";
       if (before !== after) differences.push({ category, before, after });
     }
-    if (old?.macroList && current?.macroList && old.macroList !== current.macroList) {
+    if (old?.input && current?.input && old.input !== current.input) {
+      differences.push({ category: "input data", before: old.input, after: current.input });
+    }
+    if (old?.range && current?.range && old.range !== current.range) {
+      differences.push({ category: "forvalues range", before: old.range, after: current.range });
+    }
+    if (old?.collection && current?.collection && old.collection !== current.collection
+        && !(old.literal !== undefined && old.literal === current.literal)) {
+      differences.push({ category: "foreach list", before: old.collection, after: current.collection });
+    }
+    if (old?.macroList !== undefined && current?.macroList !== undefined && old.macroList !== current.macroList) {
       differences.push({ category: old.kind + " list", before: old.code, after: current.code });
     }
     if (old?.expression && current?.expression && old.expression !== current.expression
         && !differences.some(d => d.before.includes(old.expression) && d.after.includes(current.expression))) {
       differences.push({ category: "expression", before: old.expression, after: current.expression });
+    }
+    if (old?.kind === "replace" && old.expression && !current && !differences.length) {
+      differences.push({ category: "expression", before: old.code, after: "" });
     }
     const narrowedClose = (old?.logClose === "" || old?.logClose === "_all") &&
       current?.logClose && current.logClose !== "_all";

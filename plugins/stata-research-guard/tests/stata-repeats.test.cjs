@@ -826,3 +826,88 @@ test("review additional stored fits and respect explicit saves", () => {
     assert.deepEqual(storageLines(fit + "\nestimates save fit, replace"), [], fit);
   }
 });
+
+test("literal replace removes prior file coverage while append and independent copies survive", () => {
+  const pair = 'reg y x\nest store first\nest save "fit.ster", replace\nreg y z\nest store second\nest save fit, replace';
+  assert.deepEqual(storageLines(pair), [[1]]);
+  assert.deepEqual(storageLines(pair.replace("fit, replace", "fit, append")), []);
+  assert.deepEqual(storageLines(pair.replace("fit, replace", "other, replace")), []);
+  assert.deepEqual(storageLines(pair.replace("reg y z", "est save backup, replace\nreg y z")), []);
+  assert.deepEqual(storageLines(pair.replaceAll("fit", "$path/fit")), []);
+  assert.deepEqual(storageLines("reg y x\netable, keep(x)"), [[1]]);
+  assert.deepEqual(storageLines("reg y x\netable, keep(x) estimates(m1)"), []);
+  for (const prefix of ["svy, subpop(s): ", "mi estimate: ", "bs, reps(5): ", ""]) {
+    assert.deepEqual(storageLines(prefix + "logi y x\nest sto m\nest sa foo"), [[1]], prefix);
+  }
+});
+
+test("the storage review and source checks recognize the same command spellings", () => {
+  const { sourceChecks } = require("../hooks/stata-repeats.cjs");
+  const { estimators, spellings } = require("../hooks/stata-statements.cjs");
+  for (const word of spellings(estimators)) {
+    assert.deepEqual(storageLines(word + " y x\nest sto fit"), [[1]], word);
+  }
+  assert.deepEqual(storageLines('reg y x\nest save first, replace\nreg y z\nest save "first.ster", replace'), [[1]]);
+  assert.deepEqual(storageLines('reg y x\nest save first, replace\ncd other\nreg y z\nest save first, replace'), []);
+  assert.deepEqual(storageLines("reg y x\nest store a\nest save a, replace\nreg y z\nest store b\nest save a, append\nreg y w\nest save a, replace"), [[1, 4]]);
+  assert.deepEqual(sourceChecks("n mer m:m id using a").findings.map(f => f.kind), ["merge m:m"]);
+});
+
+test("an archive survives clear and estimates subcommands respect their own syntax", () => {
+  const base = "reg y x\nest sto m\nest   save   a.ster , replace\n";
+  const again = "reg y z\nestimates save a, replace";
+  assert.deepEqual(storageLines(base + "clear\n" + again), [[1]]);
+  for (const boundary of ["cd other", "do other.do", "if s {"]) {
+    assert.deepEqual(storageLines(base + boundary + "\n" + again), []);
+  }
+  for (const short of ["r", "rep", "replac", "ap", "app", "appen"]) {
+    assert.deepEqual(storageLines("reg y x\nest sto m\nest save f, " + short), [[1]], short);
+  }
+  const link = "reg y x\nest   stor   old\nreg y z\n";
+  assert.deepEqual(storageLines(link + "est   rest  old\nest  save  a, append"), []);
+  assert.deepEqual(storageLines(link + "est re old\nest save a, replace"), [[1]]);
+  assert.deepEqual(storageLines(link + "est res old\nest sav a, replace"), [[1]]);
+});
+
+test("shared subcommand resolution respects foreach, file and estimate positions", () => {
+  const { commandName, subcommandName } = require("../hooks/stata-statements.cjs");
+  const { sourceChecks } = require("../hooks/stata-repeats.cjs");
+  for (const [short, full, kind] of [
+    ["mer m:m id using d", "merge m:m id using d", "merge m:m"],
+    ["u x if s using d", "use x if s using d", "sample inside use"],
+    ["conf command reg", "confirm command reg", "installation probe"],
+    ["glo xs x if y==1", "global xs x if y==1", "condition in global"],
+    ["tempfile f\nsa `f'", "tempfile f\nsave `f'", "tempfile `f'"],
+    ["loc xs y z\nforeach y of loc xs {\nreg `y' x\n}", "local xs y z\nforeach y of local xs {\nreg `y' x\n}", "outcome list"],
+    ["glo xs y-z\nforeach y of glo xs {", "global xs y-z\nforeach y of global xs {", "unexpanded variable range"],
+    ["foreach y of var y z {\nreg `y' x\n}", "foreach y of varlist y z {\nreg `y' x\n}", "outcome list"],
+    ['import delim using "a/b.csv"', 'import delimited using "a/b.csv"', "literal project folder"],
+    ['export delim using "a/b.csv"', 'export delimited using "a/b.csv"', "literal project folder"],
+    ['import exc using "a/b.xlsx"', 'import excel using "a/b.xlsx"', "literal project folder"],
+  ]) {
+    const a = sourceChecks(short).findings;
+    assert.ok(a.some(f => f.kind === kind), short);
+    assert.deepEqual(a, sourceChecks(full).findings);
+  }
+  assert.equal(commandName("gl"), "global");
+  for (const word of ["lo", "gl", "va", "newv"]) assert.equal(subcommandName("foreach", word), word);
+  for (const word of ["ke", "dro"]) assert.equal(commandName(word), word);
+  assert.equal(subcommandName("import", "deli"), "deli");
+  assert.equal(subcommandName("export", "ex"), "ex");
+  assert.equal(subcommandName("est", "res"), "restore");
+  assert.equal(subcommandName("est", "re"), "replay");
+  assert.equal(subcommandName("est", "sa"), "sa");
+  assert.deepEqual(sourceChecks("global xs y-z\nforeach y of gl xs {").findings, []);
+});
+
+test("Stata 18 delimiter directives and star comments keep physical rows and suppress hidden commands", () => {
+  for (let n = 1; n <= 7; n++) {
+    const directive = "#" + "delimit".slice(0, n);
+    const source = [directive + " ;", 'di "OK 1"; di "OK 2";', '* note /// ;',
+      'di "hidden"; di "OK 3";', '* note /* ; */ ; di "OK 4";', directive + " cr",
+      '* note ///', 'di "hidden" ///', 'di "hidden"', '* note /*', 'di "hidden"', '*/ di "hidden"',
+      '* note "///"', 'di "OK 5"', '* note // ///', 'di "OK 6"', '* note///', 'di "OK 7"'].join("\r\n");
+    assert.deepEqual(logicalLines(source).map(({line, text}) => [line, text]),
+      [2, 2, 4, 5, 14, 16, 18].map((line, i) => [line, 'di "OK ' + (i + 1) + '"']), directive);
+  }
+});

@@ -12,7 +12,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { statements, estimators } = require("./stata-statements.cjs");
+const { statements, estimators, spellings, commandName, subcommandName } = require("./stata-statements.cjs");
 
 const minGroupLength = 25;
 const minCommandLength = 12;
@@ -53,7 +53,7 @@ function repeatedGroups(lines) {
   const seen = new Map();
   // Only commands that compute a value; options of estimation and output commands stay in place.
   const computes = /^(?:(?:local|global|scalar)\s+\w+\s*=|(?:gen|generate|replace|egen)\b)/;
-  for (const { line, text } of lines.filter(({ text }) => computes.test(text))) {
+  for (const { line, text } of lines.filter(({ text }) => computes.test(text.replace(/^\w+/, commandName)))) {
     for (const group of new Set(parenGroups(text))) {
       // Reusing a macro such as keep($event_coefficients) is the fix, not a repeat.
       if (group.replace(/\$\w+|`\w+'/g, "").length < minGroupLength) continue;
@@ -95,7 +95,7 @@ function fitBefore(lines, start) {
     const previous = estimateCommand(lines[--start].text);
     if (isPostEstimation(previous) || /^(?:di|display)\b/.test(previous)) continue;
     if (/^tempvar\b|^gen(?:erate)?\s+.+?=\s*e\(sample\)$/.test(previous)) continue;
-    if (estimation.test(previous) || estimateRestore.test(previous) || /^estimates use\b/.test(previous)) return previous;
+    if (estimation.test(previous) || estimateRestore.test(previous) || /^estimates\s+use\b/.test(previous)) return previous;
     break;
   }
 }
@@ -163,7 +163,7 @@ function isBlockSetup(text) {
 function macroDefinitions(lines) {
   const definitions = [];
   for (const { line, text } of lines) {
-    const match = text.match(/^(local|global)\s+(\w+)\s*(=)?\s*(.*)$/);
+    const match = text.replace(/^\w+/, commandName).match(/^(local|global)\s+(\w+)\s*(=)?\s*(.*)$/);
     if (!match || match[3] || /^:|[()]/.test(match[4])) continue;
     const value = match[4].replace(/^`?"/, "").replace(/"'?$/, "").trim();
     // Comparing only the literal fragments can turn distinct expansions into identical lists.
@@ -249,7 +249,7 @@ function repeatedMacroValues(lines) {
     const escaped = literal.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
     const standalone = new RegExp("(?:^| )" + escaped + "(?=$|[ ,])", "g");
     const elsewhere = lines.flatMap(({ line, text }) => {
-      if (line === a.line || /^(local|global)\s/.test(text)) return [];
+      if (line === a.line || /^(local|global)\s/.test(text.replace(/^\w+/, commandName))) return [];
       const match = literalInCommand(text, literal, standalone);
       return match ? [{ line, ...match }] : [];
     });
@@ -284,8 +284,8 @@ const forbidden = [
 function forbiddenCommands(lines) {
   // A global can hold a quoted varlist. Elsewhere, examples in titles or labels
   // are not executable options or commands.
-  const globals = lines.filter(({ text }) => /^(?:global|gl)\s+\w+\s+.*\bif\b/.test(text));
-  const syntax = lines.map(({ text }) => text.replace(/`"[\s\S]*?"'|"[^"]*"/g, '""'));
+  const globals = lines.filter(({ text }) => /^global\s+\w+\s+.*\bif\b/.test(estimateCommand(text)));
+  const syntax = lines.map(({ text }) => estimateCommand(text).replace(/`"[\s\S]*?"'|"[^"]*"/g, '""'));
   const findings = forbidden.flatMap(([pattern, kind, advisory]) => {
     const hits = lines.filter((_, index) => pattern.test(syntax[index]));
     return hits.length ? [{ kind, perCommand: true, ...(advisory && { advisory }), text: hits[0].text, lines: hits.map(({ line }) => line) }] : [];
@@ -354,19 +354,29 @@ function checkFitChoices(command, line, choices, conditional, findings) {
 // A source review hint for fits linked to stored estimates or an explicit active-result consumer.
 // Follow visible commands and literal names within a block. Runtime branches, macro expansions and
 // arbitrary e-class commands can change the active result, so this does not establish what was saved.
-const prefixes = String.raw`^(?:(?:cap\w*|qui\w*|noi\w*|xi|svy|by\w*\s[^:]*)\s*:?\s+)*`;
-const estimation = new RegExp(prefixes + String.raw`(?:reg|regr|regre|regres|${estimators.join("|")})(?=\s+[^\s,])`);
-const estimatePrefix = /^(?:(?:cap\w*|qui\w*|noi\w*)\s*:?\s+)+/;
-const estimatesAbbreviation = /^(?:est|esti|estim|estima|estimat|estimate)(?=\s)/;
+const quietPrefixes = spellings(["capture", "quietly", "noisily"]).join("|");
+const groupedPrefixes = spellings(["by", "bysort"]).join("|");
+const estimatePrefix = new RegExp(String.raw`^(?:(?:${quietPrefixes})\s*:?\s+)+`);
+const prefixes = String.raw`^(?:(?:${quietPrefixes}|xi)\s*:?\s+|(?:svy\b|mi\s+estimate\b|bootstrap\b|bs\b|(?:${groupedPrefixes})\s)[^:]*:\s*)*`;
+const estimation = new RegExp(prefixes + String.raw`(?:${spellings(estimators).join("|")})(?=\s+[^\s,])`);
 const eststoFit = /^eststo(?:\s+([^\s:,]+))?\s*:\s*(.+)$/;
-const estimateStore = /^(?:estimates\s+(?:sto|stor|store)|eststo)(?:\s+([^\s,]+))?\s*(?=,|$)/;
-const estimateRestore = /^estimates\s+(?:res|rest|resto|restor|restore)\s+([^\s,]+)/;
+const estimateStore = /^(?:estimates\s+store|eststo)(?:\s+([^\s,]+))?\s*(?=,|$)/;
+const estimateRestore = /^estimates\s+restore\s+([^\s,]+)/;
 const estimateSave = /^estimates\s+save\s+[^\s,]/;
-const activeConsumer = /^(?:(?:coefplot|esttab|estout)\s+\.(?=\s|,|$)|coefplot(?=,|$)|etable$)/;
+const archiveSave = /^estimates\s+save\s+("[^"]+"|[^\s,]+)\s*(?:,\s*(.*))?$/;
+function archiveCommand(command) {
+  const save = command.match(archiveSave);
+  // The save subcommand requires complete literal option names. Leave dynamic modes unresolved.
+  if (!save || save[2] && !/[\x60$]/.test(save[2]) && !/^(?:append|replace)$/.test(save[2])) return null;
+  return save;
+}
+const activeConsumer = /^(?:(?:coefplot|esttab|estout)\s+\.(?=\s|,|$)|coefplot(?=,|$))/;
 const literalEstimateName = /^[A-Za-z_]\w*$/;
 
 function estimateCommand(text) {
-  return text.replace(estimatePrefix, "").replace(estimatesAbbreviation, "estimates");
+  const command = text.replace(estimatePrefix, "").replace(/^\w+/, commandName);
+  return command.replace(/^(import|export|estimates)\s+(\w+)\b/, (_, head, word) =>
+    head + " " + subcommandName(head, word));
 }
 
 // Distinct fits can share the same storage and result checks. A prefix fit runs the estimator.
@@ -396,8 +406,8 @@ function markArchivedFits(lines, index, namedFits) {
   const indirect = restore === "`" + item + "'";
   if (!indirect && restore !== item) return;
   let next = index + 2;
-  if (/^estimates title\s*:/.test(estimateCommand(lines[next]?.text ?? ""))) next++;
-  const save = estimateCommand(lines[next]?.text ?? "").match(/^estimates save ("[^"]+"|[^ ,]+)(?:,\s*(.*))?$/);
+  if (/^estimates\s+title\s*:/.test(estimateCommand(lines[next]?.text ?? ""))) next++;
+  const save = archiveCommand(estimateCommand(lines[next]?.text ?? ""));
   if (!save || !(save[1].includes(item) || /^append\b/.test(save[2]))) return;
   // Reporting after the save is harmless. Do not infer coverage across another write.
   while (/^(?:lincom|frame post)\s/.test(lines[next + 1]?.text ?? "")) next++;
@@ -410,6 +420,7 @@ function markArchivedFits(lines, index, namedFits) {
 
 function estimateStorageHints(lines) {
   const keptFits = new Set();
+  const archives = new Map();
   const namedFits = new Map();
   const temporary = new Set();
   let activeFit = null;
@@ -418,6 +429,7 @@ function estimateStorageHints(lines) {
     if (command.startsWith("tempname ")) {
       for (const id of command.split(" ").slice(1)) temporary.add("`" + id + "'");
     }
+    if (/^(?:cd|chdir)\s/.test(command)) archives.clear();
     const local = command.match(/^local (\w+)\b/);
     if (local) {
       const id = "`" + local[1] + "'";
@@ -430,9 +442,10 @@ function estimateStorageHints(lines) {
     const restore = command.match(estimateRestore);
     if (/^\}|\{$|^(?:#delimit|if|else|program|end|do|run|include|frame|clear)\b/.test(command)) {
       activeFit = null;
+      if (command !== "clear") archives.clear();
       namedFits.clear();
     } else if (estimation.test(fit?.[2] ?? command)) {
-      activeFit = { model, saved: false };
+      activeFit = { model, saved: false, files: new Set() };
     } else if (fit || /^estimates\s+use\b|^ereturn\b|^margins\b.*,.*\bpost\b/.test(command)) {
       activeFit = null;
     } else if (restore) {
@@ -441,9 +454,28 @@ function estimateStorageHints(lines) {
       namedFits.clear();
       continue;
     } else if (activeFit && estimateSave.test(command)) {
-      activeFit.saved = true;
+      const save = archiveCommand(command);
+      if (!save) continue;
+      if (/[\x60$]/.test(save[1])) {
+        activeFit.saved = true;
+      } else {
+        // A later replace removes every fit in this archive, but not independent copies.
+        const file = save[1].replace(/^"|"$/g, "").replace(/\.ster$/, "");
+        if (!archives.has(file)) archives.set(file, new Set());
+        const owners = archives.get(file);
+        if (save[2] === "replace") {
+          for (const prior of owners) {
+            prior.files.delete(file);
+            if (!prior.files.size && !prior.saved) keptFits.add(prior);
+          }
+          owners.clear();
+        }
+        owners.add(activeFit);
+        activeFit.files.add(file);
+      }
     }
-    if ((!fit && !store && !activeConsumer.test(command)) || command === "eststo dir") continue;
+    const table = /^etable(?:\s*,|$)/.test(command) && !/\b(?:estimates|margins)\s*\(/.test(command);
+    if ((!fit && !store && !table && !activeConsumer.test(command)) || command === "eststo dir") continue;
     // A name may have been reassigned after loading an external fit. Forget its previous owner.
     const name = fit?.[1] ?? store?.[1];
     if (name && (literalEstimateName.test(name) || temporary.has(name))) {
@@ -452,7 +484,7 @@ function estimateStorageHints(lines) {
     }
     if (activeFit) keptFits.add(activeFit);
   }
-  const unsaved = [...keptFits].filter(({ saved }) => !saved).map(({ model }) => model);
+  const unsaved = [...keptFits].filter(({ saved, files }) => !saved && !files.size).map(({ model }) => model);
   return unsaved.length ? [{ kind: "estimate storage advisory (check .ster coverage for linked results)",
     advisory: true, text: unsaved[0].text, lines: unsaved.map(({ line }) => line) }] : [];
 }
@@ -595,10 +627,12 @@ function writingForLines(lines) {
       }
     }
     if (cmd.endsWith("{")) {
-      const loop = cmd.match(/^foreach\s+(\w+)\s+(?:of\s+(local|global|varlist)|in)\s+(.+?)\s*\{$/);
+      const loop = cmd.match(/^foreach\s+(\w+)\s+(?:of\s+(\w+)|in)\s+(.+?)\s*\{$/);
       loops.push(null);
       if (!loop) continue;
-      const [, item, type, list] = loop;
+      const [, item, word, list] = loop;
+      const type = subcommandName("foreach", word);
+      if (word && !["local", "global", "varlist"].includes(type)) continue;
       const group = groups.get(type + " " + list);
       const members = group && !range.test(group.value) ? group.value.split(/\s+/) : undefined;
       if (type === "global" && group && range.test(group.value)) {
@@ -654,7 +688,7 @@ function sourceChecks(source) {
     f.kind === "project path in local" || f.kind === "literal project folder");
   const temporary = new Set();
   const blocks = [];
-  const prefix = /^(?:qui(?:e(?:t(?:l(?:y)?)?)?)?|cap(?:t(?:u(?:r(?:e)?)?)?)?|noi(?:s(?:i(?:l(?:y)?)?)?)?)$/;
+  const prefix = new RegExp("^(?:" + quietPrefixes + ")$");
   for (const row of tokens) {
     const line = row[0].line;
     function flag(kind, text) {
@@ -669,9 +703,9 @@ function sourceChecks(source) {
       if (row[i]?.text === ":") i++;
     }
     if (i === row.length) continue;
-    const head = row[i].text;
+    const head = commandName(row[i].text);
     const args = row.slice(i + 1).map(t => t.text);
-    const command = logicalLine(row.slice(i)).text;
+    const command = logicalLine(row.slice(i)).text.replace(/^\w+/, commandName);
     if (head === "}") blocks.pop();
     if (row.at(-1).text === "{") {
       const loop = /^(?:foreach|forv(?:a(?:l(?:u(?:e(?:s)?)?)?)?)?|while)$/.test(head);

@@ -74,6 +74,20 @@ function run(f, source, proposed, extra = [], {
   return { code: result.status, receipt };
 }
 
+test("CLI preflight rejects abbreviated and unknown external writes before either Stata run", t => {
+  const f = fixture(t);
+  const marker = path.join(path.dirname(f.project), "sibling marker.dta");
+  fs.writeFileSync(marker, "unchanged");
+  for (const command of ["save", "sa", "#d ;\n* comment; sa", "rm", "translate in.txt", "custom using"]) {
+    const external = `${command} "${marker.replaceAll("\\", "/")}", replace${command.startsWith("#") ? ";" : ""}\n`;
+    const { code, receipt } = run(f, "clear\n", external);
+    assert.equal(code, 2, command);
+    assert.match(receipt.reason, /External path or process command/);
+    assert.equal(receipt.stataLaunches, 0);
+    assert.equal(fs.readFileSync(marker, "utf8"), "unchanged");
+  }
+});
+
 const base = `version 18
 clear all
 args input_file

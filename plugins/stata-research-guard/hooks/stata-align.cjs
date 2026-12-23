@@ -6,6 +6,7 @@
 // node stata-align.cjs file.do [--lines 10-40,80-90] [--check]
 
 const fs = require("node:fs");
+const { isUtf8 } = require("node:buffer");
 const { statements } = require("./stata-statements.cjs");
 
 // The /// column never goes past this; longer lines are better split than padded.
@@ -41,7 +42,7 @@ function alignContinuations(text, ranges = null) {
     const parts = markers.map((marker, offset) => {
       const index = first + offset;
       const line = lines[index];
-      return { index, marker, code: line.slice(0, marker).trimEnd(), tail: line.slice(marker) };
+      return { index, marker, code: line.slice(0, marker).replace(/[ \t]+$/, ""), tail: line.slice(marker) };
     });
     const edited = parts.filter(p => wanted(p.index));
     if (!edited.length) continue;
@@ -100,11 +101,14 @@ if (require.main === module) {
     throw new Error("usage: node stata-align.cjs file.do [--lines 2-5,8] [--check]");
   }
   for (const file of files) {
-    const before = fs.readFileSync(file, "utf8");
+    const bytes = fs.readFileSync(file);
+    // For legacy encodings, map each byte to one code unit and change only ASCII padding.
+    const encoding = isUtf8(bytes) ? "utf8" : "latin1";
+    const before = bytes.toString(encoding);
     const { text, changed, review } = alignContinuations(before, ranges);
     for (const { from, to, reason } of review) console.log(`${file} lines ${from}-${to}: ${reason}`);
     if (review.length || (check && changed.length)) process.exitCode = 1;
     for (const [from, to] of changed) console.log(`${file} lines ${from}-${to}: ${check ? "not aligned" : "aligned"}`);
-    if (!check && changed.length) fs.writeFileSync(file, text, "utf8");
+    if (!check && changed.length) fs.writeFileSync(file, text, encoding);
   }
 }

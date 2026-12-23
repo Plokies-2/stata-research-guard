@@ -41,7 +41,9 @@ test("an explicit foreach list retains a literal in and its order", () => {
   assert.equal(diff("foreach m in b in a {").length, 1);
   assert.equal(diff("foreach m of global items {").length, 1);
   assert.deepEqual(diff("foreach z in a ///\n in b {"), []);
-  assert.deepEqual(findResultChanges("foreach m of global x {", "foreach m of global y {"), []);
+  assert.deepEqual(findResultChanges("foreach m of global x {", "foreach m of global y {")[0].differences, [
+    { category: "foreach list", before: "global x", after: "global y (an empty list skips all iterations)" },
+  ]);
 });
 
 test("sample conditions retain observation subscripts and end at a weight or option", () => {
@@ -491,4 +493,146 @@ test("literal control lists, estimator arguments and specification options", () 
   ]) assert.deepEqual(findResultChanges(before, after), [], before);
   assert.deepEqual(findResultChanges("reg y x if s, r noconstant", "reg y x if t, cl(id)")
     [0].differences.map(d => d.category).sort(), ["VCE", "model options", "sample"]);
+});
+
+test("model prefixes, inputs, loop ranges and literal definitions retain their meaning", () => {
+  for (const [before, after, category] of [
+    ...["areg y x, a(g)", "logit y x,", "probit y x,", "glm y x,", "ivregress 2sls y (x=z),"]
+      .map(f => [f + " r", f.replace(/,$/, ""), "VCE"]),
+    ["reg y x, noc", "reg y x", "model options"],
+    ["ivreg2 y (x=z), gmm2s", "ivreg2 y (x=z)", "model options"],
+    ["svy: reg y x z", "svy: reg y x", "model"],
+    ["mi estimate: reg y x z", "mi estimate: reg y x", "model"],
+    ["bootstrap, reps(20): reg y x z", "bootstrap, reps(20): reg y x", "model"],
+    ["svy, subpop(a): reg y x", "svy, subpop(b): reg y x", "estimation prefix"],
+    ["use a.dta, clear", "u b.dta, clear", "input data"],
+    ['use x if s using "a.dta"', 'use x if s using "b.dta"', "input data"],
+    ["merge m:1 id using a", "mer m:1 id using b", "input data"],
+    ["append using a b", "append using a c", "input data"],
+    ["joinby id year using d", "joinby id using d", "join keys"],
+    ["loc cutoff 20", "local cutoff 30", "local list"],
+    ["loc cutoff = 20", "local cutoff = 30", "local list"],
+    ["global controls age edu", 'gl controls ""', "global list"],
+    ["local controls age edu", "loc controls", "local list"],
+    ["foreach v of varlist a b {", "foreach v of varlist a {", "foreach list"],
+    ["forv i=1/3 {", "forvalues i=1/4 {", "forvalues range"],
+    ["g byte v = x", "gen int v=x", "storage type"],
+    ["recast int x", "recast long x", "storage type"],
+    ["replace v = x", "", "expression"],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(c => c.differences.map(d => d.category)), [category], before);
+  const seq = ["replace v = v+1", "replace v = v*2"];
+  assert.equal(findResultChanges(seq.join("\n"), seq.reverse().join("\n")).length, 2);
+});
+
+test("command and option aliases stay in their verified positions", () => {
+  for (const [a, b] of [
+    ["logi y x, vce(cl id)", "logit y x, vce(cluster id)"],
+    ["xtreg y x, fe vce(r)", "xtreg y x, fe vce(robust)"],
+    ["reg y x if s != 1 [aw=w], noc", "regress y x if s ~= 1 [aweight=w], noconstant"],
+    ["bs: prob y x, r", "bootstrap: probit y x, robust"],
+    ["loc cutoff 20", "local cutoff 20"],
+    ["forv i=1/5 {", "forvalues i = 1 / 5 {"],
+    ["u a.dta", 'use "a.dta"'],
+    ["tobit y x, r", "tobit y x"],
+    ["areg y x, a(id) nocons", "areg y x, absorb(id)"],
+    ["areg y x, a(id) noconstant", "areg y x, absorb(id)"],
+    ["rep v = x", "rep v = y"],
+    ["display 1", "di 1"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+  assert.equal(findResultChanges('replace x = "!="', 'replace x = "~="').length, 1);
+});
+
+test("native patch reports changed prefixed model and input data", t => {
+  const { run, model } = project(t);
+  fs.writeFileSync(model, "use b.dta\nsvy: reg y x\n");
+  const patch = "*** Begin Patch\n*** Update File: model.do\n@@\n-use a.dta\n-svy: reg y x z\n+use b.dta\n+svy: reg y x\n*** End Patch";
+  const post = run({hook_event_name: "PostToolUse", tool_name: "apply_patch", tool_input: patch,
+    tool_response: "Success. Updated the following files:\nM model.do\n"});
+  assert.match(post.hookSpecificOutput.additionalContext, /input data a\.dta → b\.dta/);
+  assert.match(post.hookSpecificOutput.additionalContext, /model regress y x z → regress y x/);
+});
+
+test("fallbacks are limited to command names and supported option contexts", () => {
+  const { commandName, estimators, spellings } = require("../hooks/stata-statements.cjs");
+  for (const word of spellings(estimators)) {
+    const full = commandName(word);
+    const method = full === "ivregress" ? " 2sls" : "";
+    assert.deepEqual(findResultChanges(word + method + " y x if a", full + method + " y x if a"), [], word);
+    assert.equal(findResultChanges(word + method + " y x", full + method + " y z").length, 1, word);
+  }
+  for (const [short, full] of Object.entries({
+    ap: "append", merg: "merge", loc: "local", gl: "global", est: "estimates", xtpois: "xtpoisson",
+    didreg: "didregress", xtdidreg: "xtdidregress", sc: "scatter", sca: "scalar", tw: "twoway",
+    two: "twoway", bs: "bootstrap", n: "noisily", forv: "forvalues", tempfil: "tempfile",
+  })) assert.equal(commandName(short), full);
+  for (const word of ["boot", "rep", "gra", "scat", "twow", "xtpoi", "didre", "reghdf", "myreg"]) {
+    assert.equal(commandName(word), word);
+  }
+  for (const kind of ["xtivreg", "tobit", "xtlogit", "xtprobit", "didreg", "xtdidreg"]) {
+    assert.deepEqual(findResultChanges(kind + " y x, r", kind + " y x"), []);
+    assert.deepEqual(findResultChanges(kind + " y x, vce(cl g)", kind + " y x, vce(cluster g)"), []);
+  }
+  for (const letter of "afip") {
+    const full = letter + "weight";
+    for (let i = 2; i < full.length; i++) {
+      assert.deepEqual(findResultChanges("reg y x [" + full.slice(0, i) + "=w]", "reg y x [" + full + "=w]"), []);
+    }
+  }
+  assert.deepEqual(findResultChanges("ap using a", "append using a"), []);
+  assert.equal(findResultChanges("reg y logi", "reg y logit").length, 1);
+  assert.equal(findResultChanges("gen x = cl(id)", "gen x = cluster(id)").length, 1);
+});
+
+test("verified option prefixes compare as their full spelling only in the documented context", () => {
+  for (const [fit, short, full, category = "model options"] of [
+    ["reg y x", "h", "hascons"], ["ivregress 2sls y (x=z)", "h", "hascons"],
+    ["glm y x", "f(binomial) l(logit)", "family(binomial) link(logit)"],
+    ["glm y x", "exp(e)", "exposure(e)"], ["xtreg y x", "off(o)", "offset(o)"],
+    ["stcox x", "bre sh(g)", "breslow shared(g)"], ["stcox x", "efr", "efron"],
+    ["heckman y x", "sel(s=z) two", "select(s=z) twostep"],
+    ["qreg y x", "q(.7)", "quantile(.7)"],
+    ["qreg y x", "vce(r, ker(biweight))", "vce(robust, kernel(biweight))", "VCE"],
+    ["xtlogit y x", "const(1)", "constraints(1)"],
+    ["xtpoisson y x", "exp(n)", "exposure(n)"],
+    ["didreg (y) (d)", "g(id) t(year)", "group(id) time(year)"],
+    ["xtdidreg (y) (d)", "g(id) t(year)", "group(id) time(year)"],
+    ["joinby id using d", "unm(master)", "unmatched(master)", "sample"],
+    ["tabstat x y", "s(mean)", "statistics(mean)", "summary statistic"],
+    ["tabstat x y", "case", "casewise", "missing-value handling"],
+  ]) {
+    const a = fit + ", " + short;
+    assert.deepEqual(findResultChanges(a, fit + ", " + full), [], a);
+    assert.deepEqual(findResultChanges(a, fit).flatMap(c => c.differences.map(d => d.category)), [category], a);
+  }
+  for (const fit of ["logit", "logistic", "probit", "ologit", "oprobit", "tobit", "poisson", "nbreg", "xtprobit"]) {
+    assert.deepEqual(findResultChanges(fit + " y x, off(a)", fit + " y x, offset(a)"), []);
+  }
+  assert.deepEqual(findResultChanges("svy, sub(dom): reg y x", "svy, subpop(dom): reg y x"), []);
+  assert.equal(findResultChanges("svy, sub(dom): reg y x", "svy, subpop(other): reg y x").length, 1);
+  assert.deepEqual(findResultChanges("bs, str(g): reg y x", "bootstrap, strata(g): reg y x"), []);
+  assert.deepEqual(findResultChanges("reg y x, f(binomial) l(logit)", "reg y x"), []);
+  assert.deepEqual(findResultChanges("qreg y x, ker(biweight)", "qreg y x"), []);
+  assert.deepEqual(findResultChanges("qreg y x, kernel(biweight)", "qreg y x"), []);
+  assert.equal(findResultChanges("rdrobust y x, q(2)", "rdrobust y x, q(3)").length, 1);
+  assert.deepEqual(findResultChanges("glm y x, f(binomial) l(logit)", "glm y x, f(binomial) l(probit)")[0]
+    .differences.map(d => d.category), ["model options"]);
+});
+
+test("a change of foreach scope needs matching explicit definitions", () => {
+  const a = "foreach y of local outcomes {", b = "foreach y of global outcomes {";
+  assert.equal(findResultChanges(a,b)[0].differences[0].category, "foreach list");
+  assert.deepEqual(findResultChanges("loc outcomes a b\n" + a, 'global outcomes "a b"\n' + b), []);
+  assert.equal(findResultChanges("loc outcomes a b\n" + a, "global outcomes c d\n" + b).length, 1);
+});
+
+test("foreach scope aliases and abbreviated delimiters preserve comparison and caller evidence", () => {
+  for (const [short, full] of [["loc","local"], ["glo","global"], ["var","varlist"]]) {
+    assert.deepEqual(findResultChanges("foreach y of " + short + " xs {", "foreach y of " + full + " xs {"), []);
+  }
+  assert.deepEqual(findResultChanges("reg y x [aw=w], noc", "regress y x [aweight=w], noconst"), []);
+  assert.deepEqual(findResultChanges("* ignore ///\nreg y x\n* note /*\nreg z q\n*/", ""), []);
+  const result = findResultChanges("#d ;\nreg a b; reg y x;\n#d cr", "#delim ;\nreg a b; reg y z;\n#delim cr");
+  assert.deepEqual(result.map(c => [c.oldLine, c.newLine]), [[2,2]]);
+  const caller = findResultChanges("loc outcomes y z\nforeach y of loc outcomes {", "args outcomes\nforeach y of loc outcomes {");
+  assert.equal(caller[0].differences[0].category, "caller contract");
 });

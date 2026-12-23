@@ -3,7 +3,11 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { startsProcess } = require("./stata-source-paths.cjs");
 const { logicalLines } = require("../hooks/stata-repeats.cjs");
+
+const { commandName, spellings, subcommandName } = require("../hooks/stata-statements.cjs");
+const modifiers = new RegExp(`^(?:(?:${spellings(["capture", "quietly", "noisily"]).join("|")})\\s+)+`, "i");
 
 const usage = "Usage: node scripts/stata-artifacts.cjs <producer.do> <caller.do>";
 
@@ -73,11 +77,11 @@ function filePath(token, state, extension = "") {
 }
 
 function io(text) {
-  const delimited = /^(import|export)\s+delimited\b(.*)$/i.exec(text);
-  if (delimited) {
+  const delimited = /^(import|export)\s+(\w+)\b(.*)$/i.exec(text);
+  if (delimited && subcommandName(delimited[1], delimited[2].toLowerCase()) === "delimited") {
     const write = delimited[1].toLowerCase() === "export";
-    const location = using(delimited[2]);
-    const token = argument(location ?? (write ? "" : delimited[2])).token;
+    const location = using(delimited[3]);
+    const token = argument(location ?? (write ? "" : delimited[3])).token;
     return { write, token, extension: null };
   }
   const dataset = /^(save|use)\b(.*)$/i.exec(text);
@@ -107,7 +111,8 @@ function analyzeArtifacts(producer, caller) {
         if (/^end$/i.test(raw)) inputRows = false;
         continue;
       }
-      const text = raw.replace(/^(?:(?:cap(?:ture)?|qui(?:etly)?|noi(?:sily)?)\s+)+/i, "");
+      const unprefixed = raw.replace(modifiers, "");
+      const text = unprefixed.replace(/^\w+/, word => commandName(word.toLowerCase()));
       const row = { file: unit.file, line, end };
       if (/^input(?:\s|$)/i.test(text)) {
         inputRows = true;
@@ -147,7 +152,7 @@ function analyzeArtifacts(producer, caller) {
         const destination = filePath(token, scope, ".do");
         if (isCaller && !/^include$/i.test(nested[1]) && sameFile(destination, target)) {
           calls.push(row);
-          if (tail || raw !== text) note(row, "arguments or prefix on producer call");
+          if (tail || raw !== unprefixed) note(row, "arguments or prefix on producer call");
           if (calls.length === 1) {
             const child = { ...scope, locals: new Map() };
             scan(producer, child, false);
@@ -177,7 +182,8 @@ function analyzeArtifacts(producer, caller) {
       // A known figure destination cannot overwrite the data paths tracked here.
       const graph = /^graph\s+export\s+(.+)$/i.exec(text);
       if (graph && /\.(?:pdf|png|svg|eps|jpg|jpeg|tif|tiff|emf)$/i.test(filePath(argument(graph[1]).token, scope))) continue;
-      if (/^(?:saveold|append|copy|erase|file\s+open|postfile|outsheet|export|import|shell|python|graph\s+export|estimates\s+save)\b/i.test(text)) {
+      if (/^(?:saveold|append|copy|erase|translate|file\s+open|postfile|outfile|infile|insheet|outsheet|export|import|graph\s+(?:export|save|use)|estimates\s+(?:save|use))\b/i.test(text)
+          || startsProcess(text) || using(text) !== null) {
         note(row, "untracked file or execution command");
       }
     }

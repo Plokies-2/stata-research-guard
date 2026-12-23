@@ -102,3 +102,23 @@ test("mixed newlines, a byte-order mark and a common tab prefix are preserved", 
   const { text } = alignContinuations(before);
   assert.equal(text, before.replaceAll("  z ///", "  z     ///"));
 });
+
+test("CLI preserves CP949 bytes, UTF-8 BOM and mixed newlines outside marker padding", t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stata-align-bytes-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "analysis.do");
+  const cli = (...args) => spawnSync(process.execPath, [require.resolve("../hooks/stata-align.cjs"), file, ...args]);
+  const korean = Buffer.from("c7d1b1db", "hex"); // CP949 for Hangul
+  assert.equal(new TextDecoder("euc-kr").decode(korean), "\uD55C\uAE00");
+  for (const [bom, word] of [[Buffer.alloc(0), korean], [Buffer.from("efbbbf", "hex"), Buffer.from("\uD55C\uAE00")]]) {
+    const bytes = spaces => Buffer.concat([bom, Buffer.from("* "), word, Buffer.from('\r\ngen x = 10 + /// '),
+      word, Buffer.from("\n  1 +" + spaces + "///\r\n  2\n"), Buffer.from('di "'), word, Buffer.from('"')]);
+    fs.writeFileSync(file, bytes(" "));
+    assert.equal(cli("--check").status, 1);
+    assert.deepEqual(fs.readFileSync(file), bytes(" "));
+    assert.equal(cli("--lines", "2-3").status, 0);
+    assert.deepEqual(fs.readFileSync(file), bytes(" ".repeat(8)));
+    assert.equal(cli("--lines", "2-3").status, 0);
+    assert.deepEqual(fs.readFileSync(file), bytes(" ".repeat(8)));
+  }
+});

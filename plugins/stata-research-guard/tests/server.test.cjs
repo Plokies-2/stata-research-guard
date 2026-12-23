@@ -977,3 +977,26 @@ test("MCP responses retain attribution and omit local source paths and redundant
   assert.ok(provenance.code_license && provenance.paper_authors.length && provenance.license_url);
   assert.doesNotMatch(JSON.stringify(papers), /"(paper_code_sha256|source_file_sha256|log_provenance)"/);
 });
+
+test("abbreviated command topics share canonical evidence, section maps and manual identity", async () => {
+  const short = ["reg", "mer", "su", "est store", "gr export"];
+  const full = ["regress", "merge", "summarize", "estimates_store", "graph_export"];
+  const args = { request: "Compare topics", help_view: "catalog" };
+  const subs = await buildCommandEvidence({ ...args, selected_commands: ["est sto", "import exc", "export delim"] });
+  assert.deepEqual(subs.selected_commands, ["estimates_store", "import_excel", "export_delimited"]);
+  const alias = await buildCommandEvidence({ ...args, selected_commands: short });
+  const normal = await buildCommandEvidence({ ...args, selected_commands: full });
+  assert.deepEqual(alias.selected_commands, full);
+  assert.deepEqual(alias.topic_normalizations.map(row => row.requested), short);
+  assert.deepEqual(alias.command_evidence, normal.command_evidence);
+  for (const row of alias.command_evidence.slice(0, 3)) assert.ok(row.paper_flow);
+  const selection = await buildCommandEvidence({ request: args.request, selected_commands: ["reg"],
+    help_sections: { reg: ["whole-source"] } });
+  assert.equal(selection.command_evidence[0].command_help.source_content_sha256,
+    normal.command_evidence[0].command_help.source_content_sha256);
+  const expanded = await buildCommandEvidence({ ...args, selected_commands: short, expanded: true, expanded_commands: short.slice(0, 3) });
+  const baseline = await buildCommandEvidence({ ...args, selected_commands: full, expanded: true, expanded_commands: full.slice(0, 3) });
+  assert.deepEqual(expanded.expanded_command_evidence, baseline.expanded_command_evidence);
+  await assert.rejects(buildCommandEvidence({ ...args, selected_commands: ["reg", "regress"] }), /duplicate_selected_command/);
+  await assert.rejects(buildCommandEvidence({ ...args, selected_commands: ["gr arbitrary"] }), /invalid_help_topic/);
+});

@@ -159,3 +159,16 @@ test("a caller can read a fixed external input after the producer call", () => {
   assert.match(observed.report, /Check whether reference\/lookup\.dta is an external input/);
   assert.match(observed.report, /If project evidence identifies .*producer\.do as its owner, restore writing reference\/lookup\.dta there/);
 });
+
+test("abbreviations resolve only at command positions in both files", () => {
+  const result = pair('loc sa "u"\nquie sa "`sa\'.dta", replace\ngr export "plot.pdf"',
+    'ru producer.do\ncapt u sa mer using "u.dta", clear');
+  assert.equal(result.reads[0].status, "literal writer");
+  assert.equal(path.basename(result.writes[0].path), "u.dta");
+  const csv = pair("export delim sa using mer.csv", "do producer.do\nimport delim mer.csv, clear");
+  assert.equal(csv.reads[0].status, "literal writer");
+  for (const input of ["ap using other.dta", "unknown using other.dta", "translate a b", "she echo x", "est save fit"]) {
+    const output = pair(input, "do producer.do\nu a, clear");
+    assert.equal(output.reads[0].status, "unresolved", input);
+  }
+});

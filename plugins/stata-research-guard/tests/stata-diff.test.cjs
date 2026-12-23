@@ -606,3 +606,63 @@ test("an overwrite with no original cannot hide a subsequent revert", t => {
   }
   assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL" }), {});
 });
+
+test("overlapping Claude shell calls retain separate preimages and reject mismatched IDs", t => {
+  const { dir, run } = claudeFixture(t);
+  const shell = (hook, id, file) => run({ hook_event_name: hook, tool_name: "Bash",
+    tool_use_id: id, tool_input: { command: "python fix.py " + file } });
+  for (const file of ["a.do", "b.do"]) fs.writeFileSync(path.join(dir, file), "reg y x if old\n");
+  shell("PreToolUse", "id/a", "a.do");
+  shell("PreToolUse", "id/b", "b.do");
+  fs.writeFileSync(path.join(dir, "a.do"), "reg y x if first\n");
+  fs.writeFileSync(path.join(dir, "b.do"), "reg y x if second\n");
+  assert.deepEqual(shell("PostToolUse", "wrong", "a.do"), {});
+  assert.match(shell("PostToolUse", "id/a", "a.do").hookSpecificOutput.additionalContext, /a\.do .*sample if old → if first/);
+  assert.match(shell("PostToolUse", "id/b", "b.do").hookSpecificOutput.additionalContext, /b\.do .*sample if old → if second/);
+  assert.deepEqual(shell("PostToolUse", "id/a", "a.do"), {});
+  const stop = run({ hook_event_name: "Stop" }).systemMessage;
+  assert.match(stop, /a\.do .*if first/);
+  assert.match(stop, /b\.do .*if second/);
+});
+
+test("anonymous Claude shell calls never borrow an ambiguous snapshot", t => {
+  const { dir, run } = claudeFixture(t);
+  const shell = (hook, file) => run({ hook_event_name: hook, tool_name: "PowerShell",
+    tool_input: { command: "Set-Content " + file } });
+  for (const file of ["one.do", "two.do"]) {
+    fs.writeFileSync(path.join(dir, file), "reg y x if old\n");
+    shell("PreToolUse", file);
+    fs.writeFileSync(path.join(dir, file), "reg y x if changed\n");
+  }
+  assert.match(shell("PostToolUse", "two.do").hookSpecificOutput.additionalContext, /two\.do .*if old/);
+  assert.match(shell("PostToolUse", "one.do").hookSpecificOutput.additionalContext, /one\.do .*if old/);
+  shell("PreToolUse", "one.do");
+  fs.writeFileSync(path.join(dir, "one.do"), "reg y x if a\n");
+  shell("PreToolUse", "one.do");
+  fs.writeFileSync(path.join(dir, "one.do"), "reg y x if b\n");
+  assert.deepEqual(shell("PostToolUse", "one.do"), {});
+  assert.deepEqual(shell("PostToolUse", "one.do"), {});
+  run({ hook_event_name: "Stop" });
+  shell("PreToolUse", "one.do");
+  fs.writeFileSync(path.join(dir, "one.do"), "reg y x if c\n");
+  assert.match(shell("PostToolUse", "one.do").hookSpecificOutput.additionalContext, /if b → if c/);
+});
+
+test("Claude IDs separate identical shell commands finishing in reverse order", t => {
+  const { dir, run } = claudeFixture(t);
+  const file = path.join(dir, "shared.do");
+  const call = (hook, id) => run({ hook_event_name: hook, tool_name: "Bash", tool_use_id: id,
+    tool_input: { command: "python edit.py shared.do" } });
+  fs.writeFileSync(file, "reg y x if base\n");
+  call("PreToolUse", "outer");
+  fs.writeFileSync(file, "reg y x if middle\n");
+  call("PreToolUse", "inner");
+  fs.writeFileSync(file, "reg y x if last\n");
+  assert.deepEqual(call("PostToolUse", undefined), {});
+  assert.match(call("PostToolUse", "inner").hookSpecificOutput.additionalContext, /if middle → if last/);
+  assert.match(call("PostToolUse", "outer").hookSpecificOutput.additionalContext, /if base → if last/);
+  call("PreToolUse", "unfinished");
+  run({ hook_event_name: "Stop" });
+  fs.writeFileSync(file, "reg y x if later\n");
+  assert.deepEqual(call("PostToolUse", "unfinished"), {});
+});

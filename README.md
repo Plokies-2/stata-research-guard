@@ -510,9 +510,9 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Windows with Stata 18: the current source (build identifier unchanged at `0.7.2+codex.2026121701`) passed 281 Node.js tests, with 0 failures and 0 skips. Bundle verification covered 141 listed files and the manifest, 142 files in total. On systems without Stata, tests requiring Stata are skipped; Node tests alone do not verify installation or Stata on macOS.
+Windows with Stata 18: the current source (build `0.7.2+codex.2026122301`) passed 303 Node.js tests, with 0 failures and 0 skips. Bundle verification covered 142 listed files and the manifest, 143 files in total. On systems without Stata, tests requiring Stata are skipped; Node tests alone do not verify installation or Stata on macOS.
 
-These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. Judge research validity from the actual code, logs, tables, and figures.
+These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. The visible path and process checks are static safeguards, not an operating-system sandbox. Judge research validity from the actual code, logs, tables, and figures.
 
 </details>
 

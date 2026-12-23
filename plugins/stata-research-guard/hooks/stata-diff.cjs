@@ -614,15 +614,28 @@ function handleClaude(event) {
   const dataDir = hookDataDir("CLAUDE_PLUGIN_DATA", "PLUGIN_DATA");
   const stateDir = path.join(dataDir, "stata-diff-turns");
   const turnFile = path.join(stateDir, createHash("sha256").update(event.session_id).digest("hex"));
-  const startFile = `${turnFile}.shell-start`;
   const cwd = event.cwd || process.cwd();
+  const shellPrefix = path.basename(turnFile) + ".shell-";
+  function shellStartFile() {
+    const id = event.tool_use_id ?? event.tool_call_id ?? event.call_id;
+    const key = JSON.stringify([event.tool_name, cwd, event.tool_input?.command, id ?? null]);
+    return path.join(stateDir, shellPrefix + createHash("sha256").update(key).digest("hex"));
+  }
 
   if (event.hook_event_name === "PreToolUse") {
     // Scanning the folder costs time on every shell call, so only commands that name a .do file are timed.
     if (!claudeShellTools.includes(event.tool_name) || !/\.do\b/i.test(String(event.tool_input?.command ?? ""))) return {};
     fs.mkdirSync(stateDir, { recursive: true });
     const command = event.tool_input.command;
-    fs.writeFileSync(startFile, JSON.stringify({ since: Date.now(), files: snapshotDoFiles(cwd, command) }), "utf8");
+    const startFile = shellStartFile();
+    const snapshot = { since: Date.now(), files: snapshotDoFiles(cwd, command) };
+    try {
+      fs.writeFileSync(startFile, JSON.stringify(snapshot), { flag: "wx" });
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      // Identical calls without distinct IDs cannot safely be paired until Stop.
+      fs.writeFileSync(startFile + ".ambiguous", "");
+    }
     return {};
   }
 
@@ -639,13 +652,16 @@ function handleClaude(event) {
         Object.assign(changes[0], editEvidence(file, pairs, event.tool_response?.originalFile));
       }
     } else if (claudeShellTools.includes(event.tool_name)) {
+      const startFile = shellStartFile();
+      if (fs.existsSync(startFile + ".ambiguous")) return {};
       let start = {};
       try {
         start = JSON.parse(readOptionalFile(startFile) || "{}");
       } catch {}
+      if (!start.since) return {};
       fs.rmSync(startFile, { force: true });
       // Allow for coarse file-system timestamps.
-      if (start.since) changes = doFilesModifiedSince(start.since - 2000, cwd, event.tool_input?.command)
+      changes = doFilesModifiedSince(start.since - 2000, cwd, event.tool_input?.command)
         .map((file) => shellChange(file, start.files)).filter(Boolean);
     }
     changes = changes.filter((change) => isMaintainedDo(change.file, cwd));
@@ -656,6 +672,14 @@ function handleClaude(event) {
   }
 
   if (event.hook_event_name !== "Stop") return {};
+  // Discard unmatched calls and ambiguity markers for this session only.
+  if (fs.existsSync(stateDir)) {
+    for (const name of fs.readdirSync(stateDir)) {
+      if (name.startsWith(shellPrefix) && /^[a-f0-9]{64}(?:\.ambiguous)?$/.test(name.slice(shellPrefix.length))) {
+        fs.rmSync(path.join(stateDir, name), { force: true });
+      }
+    }
+  }
   const remembered = rememberedChanges(turnFile);
   if (remembered.length) fs.rmSync(turnFile, { force: true });
   if (event.stop_hook_active || remembered.length === 0) return {};

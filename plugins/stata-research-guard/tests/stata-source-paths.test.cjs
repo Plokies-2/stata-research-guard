@@ -187,3 +187,45 @@ test("preserves original bytes and macro references, and treats Unix roots as ca
   assert.equal(run('use "/srv/paper/nested/input"', ["/srv/paper", "/srv/paper/nested"]).buffer.toString(), `use "${target}/input"`);
   assert.throws(() => run('cd "/srv/paper"', ["/srv/Paper"]));
 });
+
+test("command abbreviations share the same rejection and relocation boundaries", () => {
+  for (const pair of [["save", "sa"], ["use", "u"], ["global root", "gl root"], ["local root", "loc root"],
+    ["merge m:1 id using", "mer m:1 id using"], ["graph export", "gr export"], ["estimates save", "est save"],
+    ["append using", "ap using"], ["run", "ru"], ["cd", "chdir"], ["translate input.log"]]) {
+    for (const cmd of pair) {
+      assert.throws(() => run(`capt quie ${cmd} "C:/outside/a"`), /External path/);
+      const line = `capt quie ${cmd} "D:/Paper/result"`;
+      assert.equal(run(line).buffer.toString(), line.replace("D:/Paper", target));
+    }
+  }
+  for (const cmd of ["sh", "she", "shel", "shell", "rm", "winexec", "python", "javacall", "!"]) {
+    for (const prefix of ["", "if 1 ", "qui ", "#d ;\ndi 1; "]) {
+      assert.throws(() => run(prefix + cmd + " example;"), /External path/, prefix + cmd);
+    }
+  }
+});
+
+test("rejects unclassified external paths without treating arithmetic or output text as files", () => {
+  for (const arg of ['C:external', '"C:external"', '"C:/outside"', 'C:\\outside', '"../outside"', '../outside', '"/outside"',
+    '/outside', '"\\\\server\\share\\x"', 'file("C:/outside")', 'file(/outside)', 'title("C:/unclassified")', 'x("../outside")',
+    '"D:/Paper/output"', 'using "https://example.invalid/a"', 'sub/../../outside']) {
+    assert.throws(() => run("unknown " + arg), /External path/, arg);
+  }
+  for (const source of ['sa relative, replace', 'di "/outside"', 'label variable x "../label"',
+    'gr twoway scatter sh rm, title("C:/title")', '* sa "C:/outside"', 'gen x = a / b', 'gen x = a /b', 'loc q = 1 /2', 'sa ${root}/out.dta',
+    'mer m:1 id using inputs', 'reg sa u sh rm', 'by x: gen t=_n', 'bys g x: reg y t', 'unknown "plain text"']) {
+    assert.equal(run(source).buffer.toString(), source);
+  }
+});
+
+test("a star comment in semicolon mode ends before the next executable command", () => {
+  for (const directive of ["#d ;", "#delimit ;"]) {
+    const prefix = directive + "\n* comment; ";
+    assert.throws(() => run(prefix + 'sa "C:/outside/sentinel.dta", replace;'), /master\.do:2/);
+    assert.throws(() => run(prefix + "sh echo x;"), /External path/);
+    const line = prefix + 'sa "D:/Paper/sentinel.dta", replace;';
+    assert.equal(run(line).buffer.toString(), line.replace("D:/Paper", target));
+  }
+  const comment = '* comment; sa "C:/outside/sentinel.dta", replace;';
+  assert.equal(run(comment).buffer.toString(), comment);
+});
