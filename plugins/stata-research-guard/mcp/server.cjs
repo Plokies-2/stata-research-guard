@@ -849,7 +849,10 @@ function finishHelpDelivery(result, rowsKey, helpKey, args) {
   if (args.deduplicate_help === true) deduplicateHelp(result, rowsKey, helpKey);
   if (args.help_view === "full" || args.help_view === "catalog") return;
   // Rules arrive once per session, so they do not count against help delivery.
-  const responseCharacters = Array.from(JSON.stringify({ ...result, main_rules: undefined })).length;
+  const payload = { ...result, main_rules: undefined };
+  // Filtering only removes fields. Recount the transmitted text only for a potential deferral.
+  if (Array.from(JSON.stringify(payload)).length <= HELP_RESPONSE_CHARACTER_THRESHOLD) return;
+  const responseCharacters = Array.from(JSON.stringify(withoutProvenance(payload))).length;
   if (responseCharacters <= HELP_RESPONSE_CHARACTER_THRESHOLD) return;
 
   const selections = args.help_sections || args.expanded_sections || {};

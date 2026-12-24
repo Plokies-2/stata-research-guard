@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.7.2+codex.2026122301"
+    "version": "0.7.2+codex.2026122501"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
       "bytes": 939,
-      "sha256": "0667a8645f05788ebf66a655e497e6fe544a6d320eec07c0f072472f09621417"
+      "sha256": "789149455dae0d7cfb96a7d9fa880876b467e77c876e421b0bd83b68b2f6b3eb"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 942,
-      "sha256": "328de419714e7c8920663f09c4184c8f778b188062679de964e8b1b088674028"
+      "sha256": "6d635d5963b4a1ccb4af46dbf25f78f1756b3397bfd715c163b98c6d6eaddb5e"
     },
     {
       "path": ".mcp.json",
@@ -452,8 +452,8 @@
     },
     {
       "path": "mcp/server.cjs",
-      "bytes": 55490,
-      "sha256": "98a6eef74a4546e1011a4116da266eaf8b6f82e7bb552f89c21fa7ac7a3d9f17"
+      "bytes": 55727,
+      "sha256": "0f70a23153baa7d97c031b736812db020fa18cb85efdef09c740da8f2d62a7f2"
     },
     {
       "path": "mcp_config.json",
@@ -463,12 +463,12 @@
     {
       "path": "plugin.json",
       "bytes": 661,
-      "sha256": "e3567ff805c94657805bf7ead3da10aebc1db09599a8d83acf497b7f7b55a4f4"
+      "sha256": "596979aed3e5f869a43160ce1c7392bffd846458eea8e8d12a92c411f6dbdd61"
     },
     {
       "path": "README.md",
       "bytes": 23635,
-      "sha256": "fd649bb0f0d795b9036d08d942e69a6fd58825bf7822aad02c3f0bc6a52606b5"
+      "sha256": "d914acdc65fd2e11afb274c39860b21a75846122cf5bfb6c6302fa0843c41a17"
     },
     {
       "path": "scripts/prepare_package_help.cjs",
@@ -627,8 +627,8 @@
     },
     {
       "path": "tests/help-sections.test.cjs",
-      "bytes": 17333,
-      "sha256": "37c8d7d02cb3fed893df67d06391ed987b61978b5b6b8590c8a8751cac566141"
+      "bytes": 19386,
+      "sha256": "4522478e7d6f3f87bb6f3c16635244af77dd49b307d08891a3347baaa7a79da9"
     },
     {
       "path": "tests/live-help.test.cjs",
@@ -729,7 +729,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.7.2+codex.2026122301"
+      "value": "0.7.2+codex.2026122501"
     },
     {
       "id": "readme.heading",

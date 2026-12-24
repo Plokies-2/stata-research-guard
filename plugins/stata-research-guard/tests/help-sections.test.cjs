@@ -238,6 +238,44 @@ test("combined automatic help uses catalogs while explicit full help retains eve
   }
 });
 
+test("aggregate navigation counts the delivered JSON after deduplication and provenance filtering", async () => {
+  const shared = "a".repeat(HELP_CHARACTER_THRESHOLD);
+  let tail = "\u{1F4C8}".repeat(20000);
+  const sources = { liveHelpLookup: async topic => ({ status: "available", help: {
+    content: topic === "gamma" ? tail : shared,
+    source_files: [{ source_path: topic + ".sthlp", source_sha256: "0".repeat(64) }],
+  } }) };
+  const args = { request: "Read three topics", selected_commands: ["alpha", "beta", "gamma"],
+    deduplicate_help: true, include_paper_flow: false, include_rules: true };
+  async function call(view) {
+    const response = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "get_stata_command_evidence", arguments: view ? { ...args, help_view: view } : args } }, sources);
+    assert.equal(response.result.isError, undefined);
+    return JSON.parse(response.result.content[0].text);
+  }
+  // Calibrate against the actual full response so unrelated metadata changes do not shift the boundary.
+  const size = ({ main_rules, ...body }) => Array.from(JSON.stringify(body)).length;
+  tail += "x".repeat(47999 - size(await call("full")));
+  for (const count of [47999, 48000, 48001]) {
+    const full = await call("full");
+    assert.equal(size(full), count);
+    assert.equal(full.command_evidence[1].command_help.content_ref, "#/command_evidence/0/command_help/content");
+    assert.equal(full.command_evidence[2].command_help.content, tail);
+    const auto = await call();
+    if (count <= 48000) {
+      assert.equal(auto.response_navigation, undefined);
+      assert.deepEqual(auto, full);
+    } else {
+      assert.equal(auto.response_navigation.response_characters_before, count);
+      assert.deepEqual(auto.response_navigation.deferred_commands, args.selected_commands);
+      const catalog = await call("catalog");
+      assert.equal(catalog.response_navigation, undefined);
+      assert.deepEqual(auto.command_evidence, catalog.command_evidence);
+    }
+    tail += "x";
+  }
+});
+
 test("aggregate navigation respects deduplication and never leaves an explicit section pointing at a deferred body", async () => {
   const same = "a".repeat(HELP_CHARACTER_THRESHOLD);
   const different = "b".repeat(HELP_CHARACTER_THRESHOLD);
