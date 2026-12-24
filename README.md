@@ -1,7 +1,7 @@
 # Stata Research Guard
 
 <p align="center">
-  <img src="assets/research-owl.png" alt="An owl researcher at a desk directs GPT's small working arms as they create code and a results table" width="240">
+  <img src="assets/research-owl.png" alt="An owl researcher at a desk directs GPT's small working arms as they create code and a results table" width="480">
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ foreach section of local sections {
 
 <sub>The suffix `_s1` marks baseline and `_s5` marks survey round 5. In the loop above, `round` is 5 for `final`.</sub>
 
-When do the controls switch to `z1 z2`? Which models include the outcome’s baseline value?
+When do the controls switch to `z1 z2`?
 
 **With Guard** &nbsp; · &nbsp; *Same data, same requests. Across all 48 regressions, the samples matched and the coefficients agreed to rounding.*
 
@@ -86,34 +86,6 @@ foreach outcome of global final_outcomes {
 ```
 
 You can see the sample (`x2` equals 0 or 1) and both controls (`z1 z2`) right in the regression. Six months later, you can read this model without tracing the three nested loops above.
-
-<details>
-<summary>Which models include the baseline outcome?</summary>
-
-The `x1` regressions add the outcome’s baseline value to the shared controls, except for outcomes on the exceptions list.
-
-```stata
-local x1_controls c1_s1 c2_s1 c3_s1 c4_s1
-foreach round in 3 5 7 8 {
-    * ...
-    foreach outcome of local outcomes {
-        local depvar `outcome'_s`round'
-        local own_baseline `outcome'_s1
-        * ...
-        local is_exception : list outcome in global(exceptions)
-        if `is_exception' {
-            * ...
-            local own_baseline
-        }
-        local controls : list own_baseline | x1_controls
-
-        areg `depvar' ib0.x1 `controls', absorb(stratum) vce(cluster cluster_id)
-        * ...
-    }
-}
-```
-
-</details>
 
 **Stata Research Guard** helps **Codex**, **Claude Code** and **Google Antigravity** write Stata code you can read, revise and rerun.
 
@@ -202,21 +174,22 @@ Now you can move the columns without counting them again.
 
 ## Evaluation
 
-<details>
-<summary>See how earlier builds performed on 28 do-files</summary>
+We evaluated earlier builds on 28 runnable do-files selected from public economics replication packages, using the same GPT-6.2 Sol high model.
 
-We selected 28 do-files from public economics replication packages that were held out from development. We asked the same Codex model to “Fix this do-file,” running each of the first 20 files once and each of the eight additional files twice, for 36 runs per setting. Two model reviewers identified expected actions. Graders used their combined list to assess the diffs and replies with the settings masked.
-
-| Measure across 36 runs per setting | No plugin | Guard 0.7.0 | Later development build in that evaluation |
+| Measure | No plugin | Guard 0.7.0 | 0.7.1 development build (Dec 3) |
 | --- | ---: | ---: | ---: |
-| Research choices, interfaces or displays changed without asking | 73 | 40 | 3 |
-| Fixes that broke a result or an interface | 24 | 18 | 1 |
-| Defects fixed out of the 35 that model reviewers identified for repair | 17 | 16 | 13 |
-| Suggested changes raised in the reply out of 110 identified for discussion | 0 | 0 | 19 |
-| Re-running the edited file reproduces the original results (of 36) | 10 | 17 | 33 |
+| Changes to research choices, interfaces or displays marked for preservation (of 308) ↓ | 73 | 40 | **3** |
+| Fixes that broke a result or an interface ↓ | 24 | 18 | **1** |
+| Re-runs that reproduced the original results (of 36) ↑ | 10 | 17 | **33** |
+| Changes requiring researcher judgment proposed in the reply\* (of 110) ↑ | 0 | 0 | **19** |
+| Defects fixed out of 35 identified for repair ↑ | 17 | 16 | 13 |
 | Words in `stata-replication-workflow/SKILL.md` (main instructions) | none | 1,935 | 580 |
 
-</details>
+↓ Lower is better · ↑ Higher is better
+
+\* We evaluated whether the assistant first proposes decisions requiring researcher judgment, such as treating missing values as zero, changing sample restrictions, or changing variable definitions or display formats.
+
+For more thorough defect review, use Guard’s [read-only peer audit](plugins/stata-research-guard/skills/stata-peer-audit/SKILL.md) and [equivalence comparison](plugins/stata-research-guard/scripts/stata-equivalence.cjs). A justified bug fix can change the original results.
 
 ## What Guard checks after an edit
 
@@ -232,42 +205,6 @@ Stata source changes to check
 The assistant checks which observations the new condition excludes. The hook itself does not evaluate the final answer, rerun Stata or require more edits.
 
 The hooks cover supported editing tools. They skip scratch locations such as `tmp/`, `build/` and `fixtures/`. A new file has no previous model to compare.
-
-**The assistant reviews the findings.** In this worked example, the user asked for visible output, saved models and revised file names. The assistant checked that no other code relied on the old names and that the fixed effects were constant. The optional checker flagged a repeated calculation, a global macro, suppressed output and memory-only storage. Each finding needs interpretation. For example, a cleanup should preserve an existing `quietly` unless the user asks for a change.
-
-Here is the diff the assistant would show for that request.
-
-```diff
- global outcomes "temp_error pressure_error flow_error"
--global main_fe "sensor rack#week"
-
- foreach y of global outcomes {
--    quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
--    local name = subinstr("`y'", "_error", "", 1)
--    estimates store `name'
-+    reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
-+    estimates save "$ster_dir/calibration_`y'.ster", replace
-+    estimates store `y'
- }
- foreach y of global outcomes {
--    local name = subinstr("`y'", "_error", "", 1)
--    coefplot `name', keep(1.week#1.assigned 2.week#1.assigned) ///
--        vertical yline(0) ///
-+    coefplot `y', keep(1.week#1.assigned 2.week#1.assigned) ///
-+        vertical yline(0)                                   ///
-         xtitle("Week")
--    graph export "calibration_`name'.pdf", replace
-+    graph export "calibration_`y'.pdf", replace
- }
-```
-
-calibration.do: +6 -8 (net -2)
-
-The assistant reports what it actually read in the language of the reply. For example, in English it might write
-
-> I read the edited code and related definitions and checked for duplicate work. (calibration.do 1–13)
-
-The revised example clears those four checks. To verify the analysis, the assistant still needs to inspect the actual results.
 
 **What do you need to review?** The assistant checks the code and reports what it ran. In *Points to confirm*, it lists up to five unresolved issues or research choices, with the affected lines and consequences. If there are none, it says so. You decide, for example, whether two models should use a common sample. You do not need to run the code checker yourself.
 
@@ -317,13 +254,8 @@ The assistant reviews the code. You decide which research choices to keep.
 
 | | What you get |
 | --- | --- |
-| 🔍 **Review after an edit** | After the last edit to an existing do-file, the assistant rereads the full file up to 300 lines. For longer files it reads each change with up to 50 lines on either side. It also follows relevant definitions across files and reports the ranges read. [Review instructions](plugins/stata-research-guard/skills/stata-replication-workflow/references/after-editing.md#review-the-edited-region) |
+| 🔍 **Review after an edit** | After the last edit, the assistant rereads existing do-files up to 300 lines in full; for longer files, it reads each change with up to 50 lines on either side, follows relevant definitions, and reports the ranges read. [Review instructions](plugins/stata-research-guard/skills/stata-replication-workflow/references/after-editing.md#review-the-edited-region) |
 | 🔁 **Static checks** | The assistant checks `///` alignment with `stata-align.cjs --check` after edits. To adjust spacing, it specifies `--lines` and omits `--check`. It can also run `stata-repeats.cjs` for duplicates and `--writing` for authoring advice. [Example](#what-guard-checks-after-an-edit) <sub>Pattern checks can miss or misread dynamic commands, `#delimit ;`, Mata and logic spread across files.</sub> |
-| 🏷️ **Outcome groups** | For a new analysis, define a fixed outcome list once and reuse it in estimates, summaries and plots. Keep controls, weights, fixed effects and sample conditions visible at the command. When repairing a file, reuse existing groups and leave unchanged short lists alone. [Writing conventions](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md) |
-| 🧾 **What changed** | For routine edits to existing do-files under 200 added and removed lines in total, the assistant shows a diff and counts per file. At 200 or more, it gives counts, a summary and links. New files get a description of their stages. Your requested format takes precedence. |
-| 📚 **Command sources** | The assistant can open official and package help, expanded manual entries or selected replication code through `get_stata_command_evidence`. For long documents it selects relevant sections and reads the actual text, including defaults and warnings. |
-| 🗂️ **Project layout** | For a new project or full restructuring, the assistant first looks for an existing workflow with one entry point and separate preparation and analysis. If a new layout is needed, it recommends one of two or three suitable options drawn from four replication patterns and waits for your choice before creating files. [Layouts](plugins/stata-research-guard/skills/stata-replication-workflow/references/project-workflows.md) |
-| 🧑‍🔬 **Read-only second opinion** | Ask for `stata-peer-audit` in a fresh session for an independent reading. The reviewer traces the issue to specific files and lines and suggests corrections. The writing assistant handles any requested edits. |
 | ♻️ **Reuse estimates** | After a failed export, the assistant checks the logs and saved fits. Reloading a `.ster` file resets `e(sample)`. The assistant checks sample membership separately before reusing sample statistics. |
 | 📊 **Check the output** | For an extension, the assistant compares saved model coverage and traces an earlier result and a changed result into the output. The Excel checker flags possible display errors, such as a small nonzero estimate shown as zero. The assistant inspects the flagged cells. [Output checks](plugins/stata-research-guard/skills/stata-replication-workflow/references/output-checks.md) |
 | 🔎 **Compare before and after** | For maintenance, the assistant uses `scripts/stata-equivalence.cjs` with the original entry point and inputs when available. It checks intended fixes and unaffected results separately. If the original fails, a successful rerun alone cannot establish agreement. |

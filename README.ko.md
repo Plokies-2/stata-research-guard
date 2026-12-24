@@ -1,7 +1,7 @@
 # Stata Research Guard
 
 <p align="center">
-  <img src="assets/research-owl.png" alt="책상에 앉은 부엉이 연구자가 지휘봉으로 방향을 잡고, GPT의 작은 작업 팔이 코드와 결과표를 만드는 모습" width="240">
+  <img src="assets/research-owl.png" alt="책상에 앉은 부엉이 연구자가 지휘봉으로 방향을 잡고, GPT의 작은 작업 팔이 코드와 결과표를 만드는 모습" width="480">
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ foreach section of local sections {
 
 <sub>변수명 끝의 `_s1`은 기준 시점, `_s5`는 5차 조사를 뜻합니다. 위 코드에서 `final`의 `round`는 5입니다.</sub>
 
-통제변수가 `z1 z2`로 바뀌는 건 언제일까요? 어느 식에 결과변수의 기준 시점 값이 들어갈까요?
+통제변수가 `z1 z2`로 바뀌는 건 언제일까요?
 
 **Guard 사용** &nbsp; | &nbsp; *같은 자료와 같은 요청으로 작성했습니다. 48개 회귀 모두 표본이 같았고 계수는 반올림 오차 범위에서 일치했습니다.*
 
@@ -86,34 +86,6 @@ foreach outcome of global final_outcomes {
 ```
 
 이제 회귀식만 봐도 `x2`가 0 또는 1인 관측치에서 `z1 z2`를 통제한다는 게 보입니다. 6개월 뒤 이 식을 다시 볼 때도 앞선 세 겹의 반복문을 풀어 볼 필요가 없습니다.
-
-<details>
-<summary>그럼 기준 시점 값은 어느 식에 들어갈까요?</summary>
-
-`x1`을 쓰는 회귀에서는 결과변수의 기준 시점 값을 공통 통제변수에 더합니다. 예외 목록에 있는 결과변수는 그 값을 따로 추가하지 않습니다.
-
-```stata
-local x1_controls c1_s1 c2_s1 c3_s1 c4_s1
-foreach round in 3 5 7 8 {
-    * ...
-    foreach outcome of local outcomes {
-        local depvar `outcome'_s`round'
-        local own_baseline `outcome'_s1
-        * ...
-        local is_exception : list outcome in global(exceptions)
-        if `is_exception' {
-            * ...
-            local own_baseline
-        }
-        local controls : list own_baseline | x1_controls
-
-        areg `depvar' ib0.x1 `controls', absorb(stratum) vce(cluster cluster_id)
-        * ...
-    }
-}
-```
-
-</details>
 
 **Stata Research Guard**는 연구자가 읽고 고치기 쉬운 Stata 코드를 작성하도록 AI를 돕습니다. **Codex**, **Claude Code**, **Google Antigravity**에서 쓸 수 있습니다.
 
@@ -202,21 +174,22 @@ collect style cell result[sample_n], nformat(%9.0f)
 
 ## 평가 결과
 
-<details>
-<summary>이전 빌드로 do 파일 28개를 수정한 결과 보기</summary>
+이전 빌드 평가에서는 공개 경제학 재현 패키지에서 실행 가능한 do 파일 28개를 선정하였고, 이를 기반으로 동일한 GPT-6.2 Sol high 모델로 성능을 평가했습니다.
 
-공개 경제학 재현 패키지에서 평가 대상 빌드를 개발할 때 쓰지 않은 do 파일 28개를 골랐습니다. 같은 Codex 모델에 “이 do 파일 고쳐줘”라고 요청해 처음 20개는 한 번씩, 추가 8개는 두 번씩 실행했습니다. 설정마다 총 36회입니다. 두 모델 검토자가 파일별 기대 조치를 적었고, 채점자는 그 목록을 합친 기준으로 설정 이름을 가린 diff와 답변을 평가했습니다.
-
-| 조건별 36회 집계 | 플러그인 없음 | Guard 0.7.0 | 당시 평가한 후속 개발판 |
+| 평가 항목 | 플러그인 없음 | Guard 0.7.0 | 0.7.1 개발판 (12/3) |
 | --- | ---: | ---: | ---: |
-| 확인 없이 바꾼 연구 선택, 호출 방식 또는 표시 형식 | 73 | 40 | 3 |
-| 결과나 호출 방식이 깨진 수정 | 24 | 18 | 1 |
-| 모델 검토자가 수정 대상으로 분류한 결함을 실제로 고친 수 (35건 중) | 17 | 16 | 13 |
-| 검토자가 제안을 권한 110건 중 AI가 답변에서 실제로 제안한 수 | 0 | 0 | 19 |
-| 수정본을 다시 실행해 원래 결과를 재현한 횟수 (36회 중) | 10 | 17 | 33 |
+| 유지해야 할 연구 선택, 호출 방식 또는 표시 형식을 바꾼 수 (308건 중) ↓ | 73 | 40 | **3** |
+| 결과나 호출 방식이 깨진 수정 ↓ | 24 | 18 | **1** |
+| 수정본을 다시 실행해 원래 결과를 재현한 횟수 (36회 중) ↑ | 10 | 17 | **33** |
+| 연구자 판단이 필요한 변경을 답변에서 제안한 수\* (110건 중) ↑ | 0 | 0 | **19** |
+| 수정 대상으로 분류한 실제 결함을 고친 수 (35건 중) ↑ | 17 | 16 | 13 |
 | 작성 지침 `stata-replication-workflow/SKILL.md` 본문 단어 수 | 없음 | 1,935 | 580 |
 
-</details>
+↓ 낮을수록 좋음 · ↑ 높을수록 좋음
+
+\* 결측값을 0으로 처리할지, 표본 제한을 변경할지, 변수 정의나 표시 형식을 바꿀지 등 연구자의 판단이 필요한 사항을 먼저 제안하는지를 평가했습니다.
+
+더 철저한 결함 검토가 필요하면 Guard의 [읽기 전용 동료 검토](plugins/stata-research-guard/skills/stata-peer-audit/SKILL.md)와 [동등성 비교](plugins/stata-research-guard/scripts/stata-equivalence.cjs) 도구를 활용할 수 있습니다. 정당한 오류 수정은 원래 결과를 바꿀 수 있습니다.
 
 ## AI가 코드를 고친 뒤 Guard가 확인하는 것
 
@@ -232,42 +205,6 @@ Stata source changes to check
 추가된 조건으로 실제로 어떤 관측치가 빠졌는지는 AI가 확인합니다. 훅 자체가 답변 문구를 평가하거나 Stata를 다시 실행하거나 AI에게 재검토를 강제하지는 않습니다.
 
 훅은 지원하는 편집 도구를 통해 파악한 변경만 다룹니다. `tmp/`, `build/`, `fixtures/` 같은 임시 작업 폴더는 건너뜁니다. 새 파일에는 대조할 이전 모형이 없습니다.
-
-**AI가 검토하는 부분**도 있습니다. 아래는 사용자가 회귀 출력을 로그에 표시하고 추정 결과를 파일로 저장하며 파일명도 바꿔 달라고 한 예시입니다. AI는 기존 이름을 쓰는 다른 코드가 없고 고정효과 설정이 일정한지 확인합니다. 선택적으로 실행하는 검사 도구는 중복 계산, 전역 매크로, 숨겨진 로그 출력, 메모리에만 저장한 추정 결과를 짚어 줍니다. 지적마다 수정 여부는 맥락에 따라 다릅니다. 예를 들어 단순 정리 요청이라면 기존 `quietly`를 유지합니다.
-
-이 요청에 대해 AI가 보여 줄 수정 내역은 다음과 같습니다.
-
-```diff
- global outcomes "temp_error pressure_error flow_error"
--global main_fe "sensor rack#week"
-
- foreach y of global outcomes {
--    quietly reghdfe `y' ib3.week##i.assigned, absorb($main_fe) vce(cluster sensor)
--    local name = subinstr("`y'", "_error", "", 1)
--    estimates store `name'
-+    reghdfe `y' ib3.week##i.assigned, absorb(sensor rack#week) vce(cluster sensor)
-+    estimates save "$ster_dir/calibration_`y'.ster", replace
-+    estimates store `y'
- }
- foreach y of global outcomes {
--    local name = subinstr("`y'", "_error", "", 1)
--    coefplot `name', keep(1.week#1.assigned 2.week#1.assigned) ///
--        vertical yline(0) ///
-+    coefplot `y', keep(1.week#1.assigned 2.week#1.assigned) ///
-+        vertical yline(0)                                   ///
-         xtitle("Week")
--    graph export "calibration_`name'.pdf", replace
-+    graph export "calibration_`y'.pdf", replace
- }
-```
-
-calibration.do: +6 -8 (net -2)
-
-AI는 실제로 읽은 범위를 답변 언어에 맞춰 적습니다. 한국어 답변에서는 다음처럼 표시됩니다.
-
-> 수정한 코드와 관련 정의를 읽고 같은 작업을 두 번 하는 곳이 있는지 확인했습니다. (calibration.do 1–13행)
-
-수정한 예시에서는 네 가지 지적이 사라집니다. 분석 결과가 의도대로 나왔는지는 AI가 실제 산출물을 보고 별도로 확인합니다.
 
 **연구자는 무엇을 확인하나요?** AI가 코드를 점검하고 실제로 실행한 내용을 보고합니다. 답변의 **확인할 점**에는 해결하지 못한 문제나 연구 판단이 필요한 항목을 최대 다섯 개까지 적고, 해당 줄과 결과에 미치는 영향을 설명합니다. 해당 사항이 없으면 ‘없음’으로 표시합니다. 두 모형의 표본을 통일할지 같은 선택은 연구자가 결정합니다. 검사 도구를 직접 실행할 필요는 없습니다.
 
@@ -317,13 +254,8 @@ AI는 실제로 읽은 범위를 답변 언어에 맞춰 적습니다. 한국어
 
 | | 얻는 것 |
 | --- | --- |
-| 🔍 **수정 후 다시 읽기** | 기존 do 파일을 다 고친 뒤 AI가 300행 이하는 전체를, 더 길면 각 변경 구간과 앞뒤 최대 50행씩을 다시 읽습니다. 다른 파일에 있는 관련 정의까지 찾아보고 실제로 읽은 범위를 답변에 적습니다. [검토 지침](plugins/stata-research-guard/skills/stata-replication-workflow/references/after-editing.md#review-the-edited-region) |
+| 🔍 **수정 후 다시 읽기** | 기존 do 파일은 300행 이하면 전체를, 그 이상이면 변경 구간 앞뒤 각각 최대 50행과 관련 정의를 읽고 확인 범위를 알려 줍니다. [검토 지침](plugins/stata-research-guard/skills/stata-replication-workflow/references/after-editing.md#review-the-edited-region) |
 | 🔁 **정적 검사** | AI는 편집 후 `stata-align.cjs --check`로 `///` 정렬을 검사합니다. 공백을 맞출 때는 `--lines`로 구간을 지정하고 `--check`를 뺍니다. 필요하면 `stata-repeats.cjs`로 중복을 찾고 `--writing`으로 작성 지침까지 확인합니다. [예시](#ai가-코드를-고친-뒤-guard가-확인하는-것) <sub>동적 명령, `#delimit ;`, Mata, 여러 파일에 걸친 흐름에서는 잘못 짚거나 놓칠 수 있습니다.</sub> |
-| 🏷️ **결과변수 묶음** | 새 분석에서는 고정된 결과변수 목록을 한 번 정의해 추정, 기초통계와 그림에 다시 씁니다. 통제변수, 가중치, 고정효과와 표본 조건은 명령에서 읽을 수 있게 둡니다. 오류를 고칠 때는 기존 묶음을 재사용하고 수정할 필요가 없는 짧은 목록은 그대로 둡니다. [작성 규칙](plugins/stata-research-guard/skills/stata-replication-workflow/references/general-rules.md) |
-| 🧾 **수정 내역** | 기존 do 파일을 부분 수정할 때 추가와 삭제를 합쳐 200행 미만이면 파일별 변경 내역과 줄 수를 보여 줍니다. 200행 이상이면 줄 수와 요약, 파일 링크를 제공합니다. 새 파일은 처리 단계를 설명합니다. 사용자가 지정한 답변 형식이 우선합니다. |
-| 📚 **명령 근거** | AI는 `get_stata_command_evidence`로 공식 도움말, 패키지 설명서, 매뉴얼과 선택한 논문 재현 코드를 열 수 있습니다. 긴 문서는 목차에서 필요한 절을 골라 기본값과 주의사항까지 본문에서 확인합니다. |
-| 🗂️ **프로젝트 구성** | 새 프로젝트를 만들거나 전체를 재구성할 때는 준비와 분석 단계가 나뉘고 한 곳에서 실행되는 기존 구조가 있는지 먼저 봅니다. 새 구성이 필요하면 재현 패키지에서 뽑은 네 가지 방식 중 적합한 두세 가지를 제시하고 하나를 추천합니다. 사용자가 선택한 뒤 파일을 만듭니다. [구성 예시](plugins/stata-research-guard/skills/stata-replication-workflow/references/project-workflows.md) |
-| 🧑‍🔬 **독립 검토** | 독립적인 의견이 필요하면 새 세션에서 `stata-peer-audit`을 요청하세요. 검토를 맡은 AI는 파일을 고치지 않고 문제의 근거가 있는 파일과 줄, 수정 제안을 알려 줍니다. 실제 수정은 작성 담당 AI에게 요청할 수 있습니다. |
 | ♻️ **추정 결과 재사용** | 내보내기가 실패하면 AI가 로그와 저장한 모형을 확인합니다. `.ster` 파일을 다시 불러오면 `e(sample)`이 초기화되므로 표본 통계량을 다시 쓸 때는 원래 어떤 관측치가 들어갔는지 별도로 확인합니다. |
 | 📊 **최종 산출물 확인** | 분석을 확장할 때 AI가 이전에 저장한 모형이 빠지지 않았는지 대조하고, 기존 결과와 변경한 결과를 하나씩 골라 산출물까지 추적합니다. Excel 검사기가 작은 값이 0으로 표시될 가능성 등을 짚어 주면 AI가 해당 셀을 확인합니다. [산출물 검사](plugins/stata-research-guard/skills/stata-replication-workflow/references/output-checks.md) |
 | 🔎 **수정 전후 대조** | 기존 분석을 정리하거나 고칠 때 실행 환경과 입력이 갖춰져 있으면 AI가 `scripts/stata-equivalence.cjs`로 원래 실행 경로에서 전후 결과를 비교합니다. 의도한 오류 수정과 유지해야 할 결과를 나누어 봅니다. 원본 실행이 실패했다면 수정본이 실행된 것만으로 결과가 같다고 판단하지 않습니다. |
