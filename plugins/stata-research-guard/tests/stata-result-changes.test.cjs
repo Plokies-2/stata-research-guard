@@ -63,6 +63,21 @@ test("sample conditions retain observation subscripts and end at a weight or opt
     "if x > x [ _n - 2 ] / in 2 / 8");
 });
 
+test("swapping samples between inline branches is a change", () => {
+  const before = "if a==1 reg y x if s==1\nelse reg y x if s==2";
+  const after = "if a==1 reg y x if s==2\nelse reg y x if s==1";
+  assert.ok(findResultChanges(before, after).length);
+});
+
+test("commands on the same line as if or else report their own changes", () => {
+  for (const prefix of ["if `k' == 1", "if (`k' == 1)", 'if "`s\'" == "a"', "else", "else if `k' == 2"]) {
+    const source = `${prefix} reg y x if a == 1`;
+    const [change] = findResultChanges(source, source.replace("a == 1", "a == 2"));
+    assert.deepEqual(change.differences.map(d => d.category), ["sample"], prefix);
+    assert.deepEqual(findResultChanges(source, source.replace("reg", "regress")), [], prefix);
+  }
+});
+
 test("collapse compares statistic assignments on each logical command", () => {
   const before = "* note\ncollapse (mean) pay ///\n (first) load, by(day)";
   const after = "* note\n\ncollapse (median) pay (firstnm) load, by(day)";

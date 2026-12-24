@@ -12,6 +12,9 @@ const { statements } = require("./stata-statements.cjs");
 // The /// column never goes past this; longer lines are better split than padded.
 const maxColumn = 100;
 
+// For legacy encodings, map each byte to one code unit and change only ASCII padding.
+const sourceEncoding = bytes => isUtf8(bytes) ? "utf8" : "latin1";
+
 // Use the same string and comment boundaries as the result and repeat checks.
 function continuationBlocks(text) {
   const markers = new Map();
@@ -89,7 +92,7 @@ function parseRanges(value) {
   });
 }
 
-module.exports = { alignContinuations };
+module.exports = { alignContinuations, sourceEncoding };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -102,8 +105,7 @@ if (require.main === module) {
   }
   for (const file of files) {
     const bytes = fs.readFileSync(file);
-    // For legacy encodings, map each byte to one code unit and change only ASCII padding.
-    const encoding = isUtf8(bytes) ? "utf8" : "latin1";
+    const encoding = sourceEncoding(bytes);
     const before = bytes.toString(encoding);
     const { text, changed, review } = alignContinuations(before, ranges);
     for (const { from, to, reason } of review) console.log(`${file} lines ${from}-${to}: ${reason}`);

@@ -9,6 +9,20 @@
   "repository": "https://github.com/Plokies-2/stata-research-guard",
   "license": "MIT",
   "keywords": ["stata", "econometrics", "replication", "research"],
+  "hooks": {
+    "PostToolUseFailure": [
+      {
+        "matcher": "^(Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/stata-diff.cjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
   "mcpServers": {
     "stataResearchGuard": {
       "command": "node",

@@ -108,6 +108,20 @@ test("compares full paths and preserves spaces and literal using in a continued 
   assert.equal(differentScript.calls.length, 0);
 });
 
+test("possible data overwrites and untracked commands break a saved link", () => {
+  for (const line of ["log using a.dta, replace", "estimates save a.dta, replace", "graph save a.dta, replace",
+    "esttab using a.dta", "shell echo using a.tex", "unknown using a.tex", "log using $out, replace"]) {
+    assert.equal(pair("save a\n" + line, "do producer.do\nuse a, clear").reads[0].status, "unresolved", line);
+  }
+});
+
+test("logs, figures, estimates and formatted tables leave data paths linked", () => {
+  for (const line of ["log using p.log, replace", "graph save g.gph, replace", "est save m, replace",
+    "esttab using t.tex, replace"]) {
+    assert.equal(pair(line + "\nsave a", "do producer.do\nuse a, clear").reads[0].status, "literal writer", line);
+  }
+});
+
 test("figure exports and later branches do not invalidate earlier data reads", () => {
   const result = pair('save a\ngraph export "plot.pdf", replace',
     'do producer.do\nuse a, clear\nif _N {\nuse b, clear\n}');
@@ -167,7 +181,7 @@ test("abbreviations resolve only at command positions in both files", () => {
   assert.equal(path.basename(result.writes[0].path), "u.dta");
   const csv = pair("export delim sa using mer.csv", "do producer.do\nimport delim mer.csv, clear");
   assert.equal(csv.reads[0].status, "literal writer");
-  for (const input of ["ap using other.dta", "unknown using other.dta", "translate a b", "she echo x", "est save fit"]) {
+  for (const input of ["ap using other.dta", "unknown using other.dta", "translate a b", "she echo x"]) {
     const output = pair(input, "do producer.do\nu a, clear");
     assert.equal(output.reads[0].status, "unresolved", input);
   }

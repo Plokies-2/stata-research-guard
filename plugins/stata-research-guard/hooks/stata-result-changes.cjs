@@ -71,8 +71,15 @@ function sampleTerms(pieces, level) {
   return terms;
 }
 
+// In "if exp command", the command starts where an operand follows another operand.
+function inlineCommand(command, start) {
+  const { level } = syntax(command);
+  return command.findIndex(({ text, offset }, i) => i >= start + 2 && !level[i] && /^[A-Za-z_]/.test(text)
+    && /[\w)\]"'.]$/.test(command[i - 1].text) && offset > command[i - 1].offset + command[i - 1].text.length);
+}
+
 function resultTerms(command) {
-  let start = 0, group, store;
+  let start = 0, group, store, condition;
   const design = [];
   while (start < command.length) {
     const prefix = commandName(command[start].text.toLowerCase());
@@ -80,6 +87,14 @@ function resultTerms(command) {
       start += 1;
       if (command[start]?.text === ":") start += 1;
       continue;
+    }
+    if (/^(?:if|else)$/.test(prefix) && command.at(-1).text !== "{") {
+      const at = prefix === "else" ? start + 1 : inlineCommand(command, start);
+      if (at > 0) {
+        condition = show(command.slice(0, at));
+        start = at;
+        continue;
+      }
     }
     if (!/^(?:eststo|by|bysort|svy|mi|bootstrap)$/.test(prefix)) break;
     if (prefix === "mi" && command[start + 1]?.text !== "estimate") break;
@@ -349,7 +364,7 @@ function resultTerms(command) {
     range: kind === "forvalues" && args.at(-1)?.text === "{" ? show(args.slice(2, -1)) : undefined,
     collection: kind === "foreach" && args[2]?.text === "of" && args.at(-1)?.text === "{"
       ? show(args.slice(3, -1)) : undefined,
-    identity, expression, macroList, input, normalized: JSON.stringify([group, store, design, input, show(pieces)]),
+    identity, expression, macroList, input, normalized: JSON.stringify([condition, group, store, design, input, show(pieces)]),
     terms, openFile, loop, profile, loadClear, directory, logClose, storageType, storageTarget,
   };
 }

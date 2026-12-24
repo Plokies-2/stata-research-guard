@@ -7,8 +7,8 @@
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
-      "bytes": 642,
-      "sha256": "f619a061215366cf1622e9cac8caa0659511b61f3ab063440068c5ecddb3190b"
+      "bytes": 939,
+      "sha256": "0667a8645f05788ebf66a655e497e6fe544a6d320eec07c0f072472f09621417"
     },
     {
       "path": ".codex-plugin/plugin.json",
@@ -372,13 +372,13 @@
     },
     {
       "path": "hooks/stata-align.cjs",
-      "bytes": 5289,
-      "sha256": "1db23db4bad3135c4a23d623472b485b409d85296302eb635e07fc052afe337d"
+      "bytes": 5357,
+      "sha256": "3ef533dac73f3183c190377eb2e4a8d88d914068c342513610aa278671d50124"
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 34083,
-      "sha256": "577cd8310873c83c3bee77b7a48b49623b69f8367cb5d5d52ce14b39743e9bfb"
+      "bytes": 34274,
+      "sha256": "1214635dd29764f69675f166a3d044cfc01c5b6113861d0901131aa2f5e752f0"
     },
     {
       "path": "hooks/stata-repeats.cjs",
@@ -387,8 +387,8 @@
     },
     {
       "path": "hooks/stata-result-changes.cjs",
-      "bytes": 33732,
-      "sha256": "e59ec76a6983d6c0f3a4be2d7c1c45486283804757e6d8104cba1a91393836a3"
+      "bytes": 34410,
+      "sha256": "dea06f6e529e1496f5884909c96d92c414d814571f15cf6ab08c0ae6599c7c72"
     },
     {
       "path": "hooks/stata-statements.cjs",
@@ -482,8 +482,8 @@
     },
     {
       "path": "scripts/stata-artifacts.cjs",
-      "bytes": 10988,
-      "sha256": "39b793b20fbe03645ae71ca373e6d42730e7d4b25ea152d21fc1458bef843f48"
+      "bytes": 11757,
+      "sha256": "c9ea2a9381aa7f265efffd82410eb8546d966e437bfb6769a8c6309f7ac93688"
     },
     {
       "path": "scripts/stata-compare-data.do",
@@ -492,8 +492,8 @@
     },
     {
       "path": "scripts/stata-equivalence.cjs",
-      "bytes": 37704,
-      "sha256": "15d65969e4d34e08abc651e3b0eadaf18484e88ce1f1e1eeab867a6f3988b3c2"
+      "bytes": 37997,
+      "sha256": "53caca183451241dcccca8aa0742e7bef63df2a9024106c3826063c56c291c71"
     },
     {
       "path": "scripts/stata-excel.cjs",
@@ -512,8 +512,8 @@
     },
     {
       "path": "scripts/stata-source-paths.cjs",
-      "bytes": 10817,
-      "sha256": "432bad4895d5118288a6aaa01d4a25616ddf52b7cadd5ea3bbe15c9d38527c4f"
+      "bytes": 10708,
+      "sha256": "eb85f4e680a63995288492d6e9f372297171f4d416d2a78e45fd355aa5c886a7"
     },
     {
       "path": "scripts/verify_plugin_bundle.cjs",
@@ -672,8 +672,8 @@
     },
     {
       "path": "tests/stata-artifacts.test.cjs",
-      "bytes": 10016,
-      "sha256": "de99f16ea7b48cd72c7a5a14c39567695ba3e2e893019afdca6bffd5939e8dd9"
+      "bytes": 10770,
+      "sha256": "1eab41e9da6e4f6df802d7876d7c0add7c1949809ae5d84377769ed9ef81c64a"
     },
     {
       "path": "tests/stata-budget.test.cjs",
@@ -682,13 +682,13 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 37452,
-      "sha256": "7fbf7d70e9a40d1a6dd7c51a298ba1bfe86f0aea2ecdf88593dbe94543c92a22"
+      "bytes": 39128,
+      "sha256": "61fb94e7956e6d82ab260ea58d1156c84788ce91d0129d9e723018f70e8e6ee7"
     },
     {
       "path": "tests/stata-equivalence.test.cjs",
-      "bytes": 32728,
-      "sha256": "b477eef0f23c6e09938f4923e335de6b9b2375d607c6713fff839aca90359d3a"
+      "bytes": 33227,
+      "sha256": "1703fa5e49ad0c7b873ac3a4eb89435f0f37df9d27b131be0b439af5c0def950"
     },
     {
       "path": "tests/stata-output.test.cjs",
@@ -702,13 +702,13 @@
     },
     {
       "path": "tests/stata-result-changes.test.cjs",
-      "bytes": 39863,
-      "sha256": "b02b7cafb54d5aa03b45c2dfac33d73600d10686dfddfd16b83d91d7e0e086d6"
+      "bytes": 40631,
+      "sha256": "eab7637d7634d5da4c695d821ae438f2fdd577b22c168cfd2a06709f556cfb38"
     },
     {
       "path": "tests/stata-source-paths.test.cjs",
-      "bytes": 13114,
-      "sha256": "a19f551b27a6f18ea35a9dfac4ee142e6ed55a276119654ec22e2e40a47e6f11"
+      "bytes": 13841,
+      "sha256": "dab972c7032acdf7a132c000909a1817113d1de26d821cc6b1fb39e3a3fff0e2"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",

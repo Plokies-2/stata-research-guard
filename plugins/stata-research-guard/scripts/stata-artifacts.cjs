@@ -179,11 +179,27 @@ function analyzeArtifacts(producer, caller) {
         if (!filePath(argument(using(text) ?? "").token, scope, ".dta")) note(row, "merge input path");
         continue;
       }
-      // A known figure destination cannot overwrite the data paths tracked here.
+      // Only exempt known outputs with a resolved, non-data destination.
+      const destination = using(text);
+      if (startsProcess(text)) {
+        note(row, "untracked file or execution command");
+        continue;
+      }
+      if (destination !== null) {
+        const output = filePath(argument(destination).token, scope);
+        if (/^(?:cmd)?log\s+using\b/i.test(text) && /\.(?:log|smcl|txt)$/i.test(output)) continue;
+        if (/^(?:esttab|estout)\b/i.test(text) && /\.(?:tex|rtf)$/i.test(output)) continue;
+      }
       const graph = /^graph\s+export\s+(.+)$/i.exec(text);
       if (graph && /\.(?:pdf|png|svg|eps|jpg|jpeg|tif|tiff|emf)$/i.test(filePath(argument(graph[1]).token, scope))) continue;
+      const saved = /^(graph|estimates)\s+save\s+(.+)$/i.exec(text);
+      if (saved) {
+        const extension = saved[1] === "graph" ? ".gph" : ".ster";
+        const { token, tail } = argument(saved[2]);
+        if ((!tail || tail.startsWith(",")) && filePath(token, scope, extension)?.toLowerCase().endsWith(extension)) continue;
+      }
       if (/^(?:saveold|append|copy|erase|translate|file\s+open|postfile|outfile|infile|insheet|outsheet|export|import|graph\s+(?:export|save|use)|estimates\s+(?:save|use))\b/i.test(text)
-          || startsProcess(text) || using(text) !== null) {
+          || destination !== null) {
         note(row, "untracked file or execution command");
       }
     }

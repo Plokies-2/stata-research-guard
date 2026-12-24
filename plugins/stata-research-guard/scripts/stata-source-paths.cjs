@@ -16,7 +16,7 @@ const usingCommands = [
   String.raw`file\s+open|(?:${names("estimates")})\s+describe`,
 ].join("|");
 const fileCommands = [
-  String.raw`putexcel\s+set`, usingCommands,
+  String.raw`putexcel\s+set|put(?:docx|pdf)\s+save`, usingCommands,
   names("use", "saveold", "save", "cd", "chdir", "do", "run", "translate", "include", "copy",
     "erase", "mkdir", "rmdir", "dir", "type"),
   String.raw`(?:${names("graph")})\s+(?:use|save|export)`,
@@ -27,24 +27,16 @@ const fileCommands = [
 ].join("|");
 const fileCommand = new RegExp(String.raw`${commandStart}(${fileCommands})(?:\s+|(?<==))`, "gi");
 const requiresUsing = new RegExp(String.raw`^(?:${usingCommands})$`, "i");
-const sourceTokens = /\x60"[^\r\n]*?"'|"(?:\x60=[^'\r\n]*'|[^"\r\n])*"|\$\{\w+\}|\/\/\/[^\r\n]*(?:\r\n|\r|\n|$)|\/\*[\s\S]*?\*\/|^[ \t]*(?:\*|\/\/)[^\r\n]*|\/\/(?=\s|$)[^\r\n]*/gm;
-
+// Blank comments and mask strings and macros without moving any offset.
 function* sourceLines(source) {
-  const mask = token => /^[`"$]/.test(token) ? "@".repeat(token.length) : " ".repeat(token.length);
-  // In semicolon mode a star comment may end halfway through a physical line.
-  // Use the shared command boundaries and retain original offsets for relocation.
-  if (/#\s*d\w*\s*;/i.test(source)) {
-    for (const words of statements(source)) {
-      const index = words[0].offset;
-      let syntax = "";
-      for (const { text, offset } of words) {
-        syntax += " ".repeat(offset - index - syntax.length) + (/^[`"$]/.test(text) ? mask(text) : text);
-      }
-      yield { syntax, index };
+  for (const words of statements(source)) {
+    const index = words[0].offset;
+    let syntax = "";
+    for (const { text, offset } of words) {
+      syntax += " ".repeat(offset - index - syntax.length) + (/^[`"$]/.test(text) ? "@".repeat(text.length) : text);
     }
-    return;
+    yield { syntax, index };
   }
-  for (const { 0: syntax, index } of source.replace(sourceTokens, mask).matchAll(/[^\r\n]+/g)) yield { syntax, index };
 }
 
 function topLevel(syntax) {
@@ -98,7 +90,7 @@ function checkRemainingPaths(syntax, original, relocated, reject) {
     if (relocated.has(index)) continue;
     const quoted = token[0] === "@";
     // A masked macro such as ${root} and its suffix form one relative token.
-    if (!quoted && syntax[index - 1] === "@" && token.startsWith("/") && !token.includes("..")) continue;
+    if (!quoted && syntax[index - 1] === "@" && /^[\\/]/.test(token) && !token.includes("..")) continue;
     const literal = quoted ? original.slice(index, index + token.length).replace(/^(?:\x60)?"/, "").replace(/"'?$/, "") : token;
     const path = literal.replaceAll("\\", "/");
     if (!quoted && /^[A-Za-z]:$/.test(path) && beforeColon.test(syntax.slice(0, index))) continue;
@@ -107,7 +99,10 @@ function checkRemainingPaths(syntax, original, relocated, reject) {
     if (!driveRelative && !/^(?:[A-Za-z]:\/|~?\/|[a-z][\w+.-]*:\/\/)/i.test(path) && !/(?:^|\/)\.\.[ .]*(?:\/|$)/.test(path)) continue;
     if (!quoted && (path === "/" || path === "/=")) continue;
     const prefix = syntax.slice(0, index);
-    if (!quoted && /^\/\w+$/.test(literal) && arithmetic.test(prefix)) continue;
+    if (!quoted && /^\/\w*$/.test(literal) && (arithmetic.test(prefix) || /[)\]]$/.test(prefix))) continue;
+    if (quoted && /^\/(?!\/)/.test(literal) && /\+\s*$/.test(prefix) && !path.includes("..")) continue;
+    if (quoted && literal === "/" && /\bparse\(\s*$/i.test(prefix)) continue;
+    if (quoted && /^\\begin\{/.test(literal) && /\bprehead\(\s*$/i.test(prefix)) continue;
     if (textRole(prefix) && (quoted || /(?:prefix|erepeat|saving)\(\s*$/i.test(prefix))) continue;
     reject(index);
   }
@@ -155,6 +150,7 @@ function prepareSource(buffer, name, aliases = [], stagedRoot) {
       const start = index + position;
       const end = start + length;
       const literal = source.slice(start, end).replace(/^(?:\x60)?"/, "").replace(/"'?$/, "");
+      if (source[start] === "/" && /^(?:local|global) .*=$/.test(command) && syntax[position - 1] === ")") continue;
       if (source[start] === "/" && /^\/\w+$/.test(literal) && arithmetic.test(syntax.slice(0, position))) continue;
       const portable = literal.replaceAll("\\", "/");
       if (/(?:^|\/)\.\.[ .]*(?:\/|$)/.test(portable)) reject(start);

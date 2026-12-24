@@ -205,6 +205,18 @@ test("command abbreviations share the same rejection and relocation boundaries",
   }
 });
 
+test("division, comments and macro suffixes do not relax output path checks", () => {
+  for (const source of ['gen share = (a+b)/c', 'reg y x //note', 'use ${root}\\a', 'gen p = dir + "/sub/x"',
+    'esttab, prehead("\\begin{table}")', 'split x, parse("/")', "loc q = (`a'+1)/`b'"]) {
+    assert.equal(run(source).buffer.toString(), source);
+  }
+  for (const source of ['putdocx save "/outside", replace', 'putpdf save "\\outside\\a.pdf", replace',
+    'local p "C:external"', 'di "a"; unknown "C:/a/b"', 'save "/outside"', 'save C:external']) {
+    assert.throws(() => run(source), /External path/, source);
+  }
+  assert.equal(run('putpdf save "D:/Paper/a.pdf"').buffer.toString(), 'putpdf save "' + target + '/a.pdf"');
+});
+
 test("rejects unclassified external paths without treating arithmetic or output text as files", () => {
   for (const arg of ['C:external', '"C:external"', '"C:/outside"', 'C:\\outside', '"../outside"', '../outside', '"/outside"',
     '/outside', '"\\\\server\\share\\x"', 'file("C:/outside")', 'file(/outside)', 'title("C:/unclassified")', 'x("../outside")',

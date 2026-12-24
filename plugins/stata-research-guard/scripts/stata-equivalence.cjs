@@ -533,14 +533,18 @@ function compare(before, after) {
     for (const key of [...new Set([...old.matrices.keys(), ...next.matrices.keys()])].sort()) {
       const a = old.matrices.get(key);
       const b = next.matrices.get(key);
-      const tolerance = key === "V" ? 1e-12 : 0;
+      // Scale by both standard errors without multiplying potentially huge variances.
+      const standardError = i => Math.sqrt(Math.abs(a.values[i * (a.colCount + 1)]));
+      const tolerance = index => key === "V"
+        ? 1e-12 * standardError(Math.floor(index / a.colCount)) * standardError(index % a.colCount)
+        : 0;
       const label = `estimate ${name}: e(${key})`;
       if (!a || !b) {
         differences.push(`${label} differs (${a ? "present" : "absent"} → ${b ? "present" : "absent"})`);
       } else if (a.rowCount !== b.rowCount || a.colCount !== b.colCount || a.rows !== b.rows || a.cols !== b.cols) {
         differences.push(`${label} names, order or dimensions differ`);
       } else if (a.values.some((value, index) => value !== b.values[index] &&
-        (typeof value !== "number" || typeof b.values[index] !== "number" || Math.abs(value - b.values[index]) > tolerance))) {
+        (typeof value !== "number" || typeof b.values[index] !== "number" || !(Math.abs(value - b.values[index]) <= tolerance(index))))) {
         differences.push(`${label} values differ`);
       }
     }

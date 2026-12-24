@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { alignContinuations } = require("./stata-align.cjs");
+const { alignContinuations, sourceEncoding } = require("./stata-align.cjs");
 const { findResultChanges, formatResultSummary } = require("./stata-result-changes.cjs");
 const alignScript = path.join(__dirname, "stata-align.cjs");
 
@@ -121,7 +121,7 @@ function showRanges(ranges) {
 }
 
 // Inspect the successful edit, not the eventual reply. Only the author runs the aligner.
-function postReview(changes, cwd) {
+function postReview(changes, cwd, hookEventName = "PostToolUse") {
   const notes = [];
   for (const { file, beforeText, created } of changes) {
     if (!created && beforeText == null) continue;
@@ -146,7 +146,7 @@ function postReview(changes, cwd) {
   }
   notes.push(resultMessage(changes, cwd));
   const additionalContext = notes.filter(Boolean).join("\n\n");
-  return additionalContext ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext } } : {};
+  return additionalContext ? { hookSpecificOutput: { hookEventName, additionalContext } } : {};
 }
 
 // Use unchanged lines to bound the edited hunks.
@@ -255,7 +255,7 @@ function snapshotDoFiles(cwd, command) {
   const snapshot = {};
   for (const file of namedDoFiles(cwd, command).filter(file => isMaintainedDo(file, cwd)).slice(0, snapshotFiles)) {
     try {
-      if (fs.statSync(file).size <= snapshotBytes) snapshot[fileKey(file)] = fs.readFileSync(file, "utf8");
+      if (fs.statSync(file).size <= snapshotBytes) snapshot[fileKey(file)] = readOptionalFile(file);
     } catch (error) {
       if (error.code === "ENOENT") snapshot[fileKey(file)] = null;
     }
@@ -302,7 +302,8 @@ function shellCommand(input) {
 function readOptionalFile(file) {
   if (!file) return "";
   try {
-    return fs.readFileSync(file, "utf8");
+    const bytes = fs.readFileSync(file);
+    return bytes.toString(sourceEncoding(bytes));
   } catch (error) {
     if (["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(error.code)) return "";
     throw error;
@@ -639,7 +640,8 @@ function handleClaude(event) {
     return {};
   }
 
-  if (event.hook_event_name === "PostToolUse") {
+  // A failed shell command may already have written a do-file.
+  if (["PostToolUse", "PostToolUseFailure"].includes(event.hook_event_name)) {
     let changes = [];
     if (claudeEditTools.includes(event.tool_name) && typeof event.tool_input?.file_path === "string") {
       const file = path.resolve(cwd, event.tool_input.file_path);
@@ -668,7 +670,7 @@ function handleClaude(event) {
     if (changes.length === 0) return {};
 
     rememberChanges(turnFile, changes);
-    return postReview(changes, cwd);
+    return postReview(changes, cwd, event.hook_event_name);
   }
 
   if (event.hook_event_name !== "Stop") return {};

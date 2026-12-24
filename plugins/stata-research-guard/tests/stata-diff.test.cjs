@@ -625,6 +625,35 @@ test("overlapping Claude shell calls retain separate preimages and reject mismat
   assert.match(stop, /b\.do .*if second/);
 });
 
+test("a failed Claude shell command still reports its do-file edit", t => {
+  const { dir, run } = claudeFixture(t);
+  const file = path.join(dir, "a.do");
+  const call = hook => run({ hook_event_name: hook, tool_name: "Bash", tool_use_id: "1",
+    tool_input: { command: "python fix.py a.do && false" } });
+  fs.writeFileSync(file, "reg y x if old\n");
+  call("PreToolUse");
+  fs.writeFileSync(file, "reg y x if new\n");
+  const { hookEventName, additionalContext } = call("PostToolUseFailure").hookSpecificOutput;
+  assert.equal(hookEventName, "PostToolUseFailure");
+  assert.match(additionalContext, /sample if old → if new/);
+  assert.match(run({ hook_event_name: "Stop" }).systemMessage, /if old → if new/);
+  const { hooks } = require("../.claude-plugin/plugin.json");
+  assert.ok(hooks.PostToolUseFailure.some(group => new RegExp(group.matcher).test("Bash")));
+});
+
+test("a CP949 file aligned by the script is not reported again", t => {
+  const { dir, run } = claudeFixture(t);
+  const file = path.join(dir, "a.do");
+  const korean = Buffer.from("c7d1b1db", "hex"); // CP949 for Hangul
+  fs.writeFileSync(file, Buffer.concat([Buffer.from('reg y x, title("'), korean, Buffer.from('") ///\n    vce(robust) ///\n    nocons\n')]));
+  const edit = () => run({ hook_event_name: "PostToolUse", tool_name: "Write", tool_input: { file_path: file },
+    tool_response: { type: "create" } });
+  assert.match(edit().hookSpecificOutput.additionalContext, /stata-align/);
+  execFileSync(process.execPath, [path.join(__dirname, "..", "hooks", "stata-align.cjs"), file, "--lines", "1-3"]);
+  assert.ok(fs.readFileSync(file).includes(korean));
+  assert.deepEqual(edit(), {});
+});
+
 test("anonymous Claude shell calls never borrow an ambiguous snapshot", t => {
   const { dir, run } = claudeFixture(t);
   const shell = (hook, file) => run({ hook_event_name: hook, tool_name: "PowerShell",

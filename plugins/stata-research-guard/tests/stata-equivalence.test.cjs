@@ -302,6 +302,13 @@ test("distinguishes absent, ordinary-missing and extended-missing stored scalars
   ]));
 });
 
+for (const exponent of [-18, 160]) test("scales covariance tolerance at 1e" + exponent, t => {
+  const source = postedEstimate.replace("= (1, 0 \\ 0, 1)", "= (1e" + exponent + ", 0 \\ 0, 1)");
+  const { receipt } = run(fixture(t), source, source.replace("1e" + exponent, "4e" + exponent));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.deepEqual(receipt.differences, postedModels.map(name => `estimate ${name}: e(V) values differ`));
+});
+
 test("detects coefficient changes below the covariance tolerance", t => {
   const f = fixture(t);
   const proposal = postedEstimate.replace("= (1, 2)", "= (1.0000000000005, 2)")
