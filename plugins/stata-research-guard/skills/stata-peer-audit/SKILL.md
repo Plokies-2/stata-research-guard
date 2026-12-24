@@ -1,9 +1,11 @@
 ---
 name: stata-peer-audit
-description: Read-only review of Stata research code and outputs. Use for “검토만 해줘,” a second opinion, or a request to explain a discrepancy in a project before anyone edits it. Trace findings to specific lines, samples, and results.
+description: Use only for read-only review of Stata research code or results produced by Stata, including tracing discrepancies. The request or context must identify that target. Exclude general reviews, bug lists, and plugin development.
 ---
 
 # Stata Peer Review
+
+First identify what the user wants reviewed. A short follow-up about a known Stata regression table qualifies. A request to review a plugin bug list does not, even if the plugin supports Stata. If the target is unclear, leave this skill inactive. If the user asks for Stata code changes, follow the [writing workflow](../stata-replication-workflow/SKILL.md).
 
 Resolve any `scripts/` or `hooks/` example in the linked references against the installed plugin root. Keep the working directory in the research project.
 

@@ -1,13 +1,13 @@
 ---
 name: stata-replication-workflow
-description: Write new Stata analyses and extend code just authored. For an external or maintained do-file, use the linked repair and cleanup workflow. Use stata-peer-audit first for read-only review.
+description: Use only to write, extend, run, repair, or clean up Stata research code. The request or context must establish a Stata analysis task. Exclude general coding, bug lists, and plugin development. For read-only review of Stata research code or its results, use stata-peer-audit.
 ---
 
 # Stata Research Workflow
 
 Resolve every `scripts/` or `hooks/` example against the installed plugin root (two parent directories from this skill directory). Quote the absolute script path and keep the working directory and input paths in the research project.
 
-Check the request, caller, inputs and prior results. Route read-only questions to [peer review](../stata-peer-audit/SKILL.md) and existing external files to [maintenance](references/maintained-files.md).
+First identify the requested work. A Stata-related repository, a passing mention of Stata, or a generic review request alone does not activate either skill. For mixed tasks, apply these instructions only to the Stata analysis. Route read-only review of Stata research code or its results to [peer review](../stata-peer-audit/SKILL.md). For edits to external or maintained Stata do-files, use [maintenance](references/maintained-files.md). Check the request, caller, inputs and prior results.
 
 Read the [common rules](references/general-rules.md) in full before the first edit. Read main_rules separately from help, check for missing sections and retrieve any cut text. For material command choices call `get_stata_command_evidence` with `selected_commands` and `include_paper_flow: false`. Start with only the commands needed now. For batches set `deduplicate_help: true` and omit `help_view`. Read the relevant body. To locate an option or method, use `help_find` (e.g. `"nformat()"`). It returns navigation only. For catalogs request only needed commands and exact `help_sections` IDs, including applicable defaults and warnings. Use `whole-source` for an unmapped command, or request full help separately if context is missing. Pass `known_rules_sha256` only for complete visible rules. If complete rules are not visible, including after context loss, set `include_rules: true` even on a shared server. See [command evidence](references/command-evidence.md) for source-specific or paper questions. Follow content_ref to the actual help text.
 

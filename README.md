@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026121701-245B78?style=flat-square" alt="Build 0.7.2+codex.2026121701"></a>
+  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026122301-245B78?style=flat-square" alt="Build 0.7.2+codex.2026122301"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -297,7 +297,7 @@ For a do-file you maintain, the assistant reads the file before editing and trac
 | Failed table or graph export | Checks the saved results and rebuilds just the affected output when the estimates can be reused. |
 | Cleanup | Preserves behavior, compares old and new results where execution is available and flags suspected bugs separately. |
 | Bug fix | Fixes a defect when a Stata run with the actual inputs and caller confirms it and the code establishes the intended fix. Leaves ambiguous choices for you. |
-| Read-only review | Uses `stata-peer-audit` to trace the question to the relevant files, lines and available results without editing. |
+| Read-only review of Stata research code or results | Uses `stata-peer-audit` to trace the question to the relevant files, lines and available results without editing. |
 | Project structure | Keeps a working layout when it fits. Otherwise offers a choice of project layouts. |
 
 Evidence already in view is reused, and plain `foreach`, `if`, and local-macro syntax needs no lookup.
@@ -309,7 +309,7 @@ Evidence already in view is reused, and plain `foreach`, `if`, and local-macro s
 | Skill | `SKILL.md` and its references | When to read what, and the authoring rules above |
 | Evidence | `get_stata_command_evidence` | Options and stored results from Stata-rendered help, manual entries, and published paper code, not from memory |
 | Hooks | `PreToolUse`, `PostToolUse`, `Stop` | Track supported edits, flag alignment issues and summarize code changes that may affect results |
-| Read-only review | `stata-peer-audit` | Guides an AI reviewer. A separate session needs to be started explicitly by the user or an authorized assistant. |
+| Read-only review of Stata research code or results | `stata-peer-audit` | Guides an AI reviewer. A separate session needs to be started explicitly by the user or an authorized assistant. |
 
 The assistant reviews the code. You decide which research choices to keep.
 

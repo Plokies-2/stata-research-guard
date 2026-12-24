@@ -1,6 +1,6 @@
 # Editing Maintained Stata Files
 
-Use this workflow for a file the user maintains or brought into the conversation. First identify whether the request is repair, cleanup or read-only review. Use [stata-peer-audit](../../stata-peer-audit/SKILL.md) for read-only findings.
+Use this workflow to repair or clean up an external or maintained Stata research do-file. For read-only review of that do-file or its analysis results, use [stata-peer-audit](../../stata-peer-audit/SKILL.md).
 
 Read the [common rules](general-rules.md) and [command evidence](command-evidence.md) before editing. Keep existing output settings and caller contracts.
 
