@@ -150,6 +150,19 @@ test("Stop recovers completed Code Mode changes when no tool callback ran", (t) 
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: "No edits.", turn_id: "unknown" }), {});
 });
 
+test("Stop keeps a later full edit when the earlier patch matches only as a fragment", t => {
+  const { dir, run, writeTranscript } = fixture(t);
+  const file = path.join(dir, "model.do");
+  fs.writeFileSync(file, "regress y x if reviewed\nregress z x, robust\n");
+  const first = fileChange(file), next = fileChange(file);
+  first.item.changes[file].unified_diff = "@@ -1 +1 @@\n-regress y x if eligible\n+regress y x if eligible & enrolled";
+  next.item.changes[file].unified_diff = "@@ -2 +2 @@\n-regress z x\n+regress z x, robust";
+  writeTranscript([{ type: "task_started", turn_id: "turn" }, first, next]);
+  const { systemMessage } = run({ hook_event_name: "Stop" });
+  assert.match(systemMessage, /sample if eligible → if eligible & enrolled/);
+  assert.match(systemMessage, /VCE \(none\) → vce \( robust \)/);
+});
+
 test("Code Mode reports a new risk once per edit, regardless of reply format", t => {
   const { dir, run, writeTranscript } = fixture(t);
   const file = path.join(dir, "model.do");
@@ -162,9 +175,38 @@ test("Code Mode reports a new risk once per edit, regardless of reply format", t
   assert.match(notice, /sample keep if valid/);
   assert.doesNotMatch(notice, /repeated commands/);
   assert.deepEqual(run(edit), {});
+
+  // Two concurrent Post callbacks can append the same completed edit twice.
+  const turns = path.join(dir, "stata-diff-turns");
+  const log = path.join(turns, fs.readdirSync(turns)[0]);
+  fs.appendFileSync(log, fs.readFileSync(log));
+  const undo = fileChange(file);
+  undo.item.changes[file].unified_diff = "@@ -1,3 +1 @@\n-keep if valid == 1\n-quietly count\n-quietly count\n+keep if valid == 0";
+  writeTranscript([{ type: "task_started", turn_id: "turn" }, update, undo, update]);
+  const batch = run(edit).hookSpecificOutput.additionalContext;
+  assert.match(batch, /keep if valid == 1 → keep if valid == 0/);
+  assert.match(batch, /keep if valid == 0 → keep if valid == 1/);
+  assert.deepEqual(run(edit), {});
   const result = run({ hook_event_name: "Stop", last_assistant_message: "diff omitted: requested summary" });
   assert.equal(result.decision, undefined);
   assert.equal(result.systemMessage.match(/sample keep if valid/g).length, 1);
+});
+
+test("A document patch cannot replay a Code Mode change after a shell undo", t => {
+  const { dir, run, writeTranscript } = fixture(t);
+  const file = path.join(dir, "model.do");
+  const start = { type: "task_started", turn_id: "turn" };
+  const update = fileChange(file);
+  update.item.changes[file].unified_diff = "@@ -1 +1 @@\n-keep if valid == 0\n+keep if valid == 1";
+  const edit = { hook_event_name: "PostToolUse", tool_name: "exec", tool_input: { code: "await tools.apply_patch(patch)" } };
+  fs.writeFileSync(file, "keep if valid == 1\n");
+  writeTranscript([start, update]);
+  assert.match(run(edit).hookSpecificOutput.additionalContext, /sample keep if valid/);
+
+  fs.writeFileSync(file, "keep if valid == 0\n"); // A shell write has no FileChange record.
+  writeTranscript([start, update, fileChange("README.md")]);
+  assert.deepEqual(run(edit), {});
+  assert.deepEqual(run({ hook_event_name: "Stop" }), {});
 });
 
 test("a mixed patch and its transcript report only maintained scripts", t => {
@@ -308,6 +350,31 @@ test("a directory change targets only the new folder, even with a same-name file
   }
 });
 
+test("a literal shell workdir selects the edited namesake and the hook's tool_cwd takes priority", t => {
+  const { dir, run } = fixture(t);
+  const sub = "analysis scripts", folder = path.join(dir, sub), cmd = "node revise.cjs model.do";
+  fs.mkdirSync(folder);
+  const intended = path.join(folder, "model.do"), neighbor = path.join(dir, "model.do");
+  for (const tool of [
+    { tool_name: "exec_command", tool_input: { cmd, workdir: sub } },
+    { tool_name: "exec_command", tool_input: { cmd, workdir: dir }, tool_cwd: folder },
+    { tool_name: "exec", tool_input: "await tools.exec_command(" + JSON.stringify({ cmd, workdir: folder }) + ")" },
+    { tool_name: "exec", tool_input: { code: 'await tools.exec_command({workdir:"analysis scripts",cmd:"' + cmd + '"})' } },
+  ]) {
+    fs.writeFileSync(neighbor, "reg y x if root==1\n");
+    fs.writeFileSync(intended, "reg y x if group==1\n");
+    run({ ...tool, hook_event_name: "PreToolUse" });
+    fs.writeFileSync(intended, "reg y x if group==0\n");
+    const post = run({ ...tool, hook_event_name: "PostToolUse" });
+    fs.writeFileSync(neighbor, "reg y x if root==9\n");
+    const stop = run({ hook_event_name: "Stop" });
+    for (const note of [post.hookSpecificOutput?.additionalContext, stop.systemMessage]) {
+      assert.match(note, /analysis scripts[\\/]model\.do .*if group == 1 → if group == 0/);
+      assert.doesNotMatch(note, /root/);
+    }
+  }
+});
+
 test("only alignment advice appears for new writing issues", t => {
   const { dir, run } = fixture(t);
   const files = ["unsafe.do", "work/soil study.do", "cases/a/input/baseline.do", ".draft-check-17/probe.do"];
@@ -424,7 +491,47 @@ test("Claude Code never demands a second reply to an ordinary edit", (t) => {
   assert.deepEqual(run({ hook_event_name: "Stop", last_assistant_message: "x", stop_hook_active: true }), {});
 });
 
-test("Claude Code shell commands that rewrite a .do file are detected by modification time", (t) => {
+test("Claude isolates prompts even if the previous Stop was lost", t => {
+  const { dir, run } = claudeFixture(t);
+  const file = path.join(dir, "model.do");
+  const edit = (prompt_id, old_string, new_string) => {
+    fs.writeFileSync(file, new_string);
+    run({ prompt_id, hook_event_name: "PostToolUse", tool_name: "Edit",
+      tool_input: { file_path: file, old_string, new_string }, tool_response: { originalFile: old_string } });
+  };
+  const stop = prompt_id => run({ prompt_id, hook_event_name: "Stop" });
+  const a = "regress y x if eligible\n", b = "regress y x if eligible & enrolled\n";
+  edit("first", a, b);
+  assert.deepEqual(stop("no-edits"), {});
+  edit("next", b, a);
+  assert.match(stop("next").systemMessage, /if eligible & enrolled → if eligible/);
+});
+
+test("Claude clears the failed prompt and pending shell calls without consuming another prompt", t => {
+  const { dir, run } = claudeFixture(t);
+  const file = path.join(dir, "model.do");
+  const state = path.join(dir, "data", "stata-diff-turns");
+  const hooks = require("../.claude-plugin/plugin.json").hooks;
+  for (const hook_event_name of ["StopFailure", "Interrupt"]) {
+    assert.ok(hooks[hook_event_name].some(g => g.hooks.some(h => h.command.includes("stata-diff.cjs"))));
+    const prompt_id = "aborted";
+    const old_string = "regress y x", new_string = old_string + " if active";
+    fs.writeFileSync(file, new_string);
+    run({ prompt_id, hook_event_name: "PostToolUse", tool_name: "Edit",
+      tool_input: { file_path: file, old_string, new_string } });
+    run({ prompt_id, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "python edit.py model.do" } });
+    assert.equal(fs.readdirSync(state).length, 2);
+    run({ prompt_id: "pending", hook_event_name: "PostToolUse", tool_name: "Edit",
+      tool_input: { file_path: file, old_string, new_string } });
+    assert.deepEqual(run({ prompt_id, hook_event_name }), {});
+    assert.equal(fs.readdirSync(state).length, 1);
+    assert.match(run({ hook_event_name: "Stop", prompt_id: "pending" }).systemMessage, /if active/);
+    assert.deepEqual(fs.readdirSync(state), []);
+    assert.deepEqual(run({ hook_event_name: "Stop", prompt_id: "next" }), {});
+  }
+});
+
+test("Claude Code compares a named do-file without claiming an unrelated file", (t) => {
   const { dir, run } = claudeFixture(t);
   const old = path.join(dir, "old.do");
   fs.writeFileSync(old, "* untouched\n");
@@ -567,10 +674,11 @@ function antigravityFixture(t) {
   return { dir, run };
 }
 
-test("Antigravity reports real edits but skips dry runs, cancellation and continuation", t => {
+test("Antigravity preserves the tool result and delivers its note without a continuation", t => {
   const { dir, run } = antigravityFixture(t);
   const maintained = path.join(dir, "model.do");
-  const post = toolCall => run({ hookEventName: "PostToolUse", toolCall });
+  const original = "Made 1 replacement.\n파일 저장 완료.";
+  const post = toolCall => run({ hookEventName: "PostToolUse", toolCall, result: original });
   const stop = options => run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL", ...options });
   const edit = { name: "edit_file", args: { Path: maintained, Target: "id == 1", Replacement: "id == 2" } };
   const batch = { name: "mcp_agy-fast_fast_apply_edits", args: {
@@ -582,13 +690,14 @@ test("Antigravity reports real edits but skips dry runs, cancellation and contin
   assert.deepEqual(run({ hookEventName: "PostToolUse", toolCall: edit, error: "failed" }), {});
   assert.deepEqual(stop(), {});
   for (const call of [edit, batch]) {
-    assert.match(post(call).systemMessage, sample);
-    const result = stop();
-    assert.equal(result.decision, undefined);
-    assert.match(result.systemMessage, sample);
+    const note = post(call);
+    assert.deepEqual(Object.keys(note), ["overwriteResult"]);
+    assert.ok(note.overwriteResult.startsWith(original + "\n\n"));
+    assert.match(note.overwriteResult, sample);
+    assert.deepEqual(stop(), {});
   }
   for (const options of [{ continuationActive: true }, { terminationReason: "USER_CANCELED" }]) {
-    assert.match(post(edit).systemMessage, sample);
+    assert.match(post(edit).overwriteResult, sample);
     assert.deepEqual(stop(options), {});
     assert.deepEqual(stop(), {});
   }
@@ -602,13 +711,87 @@ test("an overwrite with no original cannot hide a subsequent revert", t => {
   post("write_file", { Path: file, Overwrite: true, Content: "regress y x\n" });
   for (const [Target, Replacement] of [["regress y x", "regress y x if ok"], ["regress y x if ok", "regress y x"]]) {
     fs.writeFileSync(file, Replacement + "\n");
-    assert.match(post("edit_file", { Path: file, Target, Replacement }).systemMessage, /sample/);
+    assert.match(post("edit_file", { Path: file, Target, Replacement }).overwriteResult, /sample/);
   }
   assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "NO_TOOL_CALL" }), {});
 });
 
-test("overlapping Claude shell calls retain separate preimages and reject mismatched IDs", t => {
-  const { dir, run } = claudeFixture(t);
+test("Antigravity compares the complete original for direct edits, deletions, overwrites and appends", t => {
+  const { dir, run } = antigravityFixture(t);
+  const file = path.join(dir, "model.do");
+  const a = "regress y x", b = a + " if eligible";
+  const first = "* First\n" + a + "\n* Second\n";
+  for (const [name, args, before, after, expected] of [
+    ["edit_file", { Target: " if eligible", Replacement: "" }, b, a, /sample if eligible → \(none\)/],
+    ["edit_file", { Target: b, Replacement: a }, b, a, /sample if eligible → \(none\)/],
+    ["edit_file", { Edits: [{ Target: " x if", Replacement: " x z if" }, { Target: "eligible", Replacement: "enrolled" }] },
+      b, "regress y x z if enrolled", /sample if eligible → if enrolled/],
+    ["write_file", { Overwrite: true, Content: first + b }, a, b, /sample \(none\) → if eligible/],
+    ["write_file", { Append: true, Content: " if eligible" }, a, b, /sample \(none\) → if eligible/],
+  ]) {
+    const toolCall = { name, id: "call", args: { Path: file, ...args } };
+    fs.writeFileSync(file, first + before);
+    assert.deepEqual(run({ hookEventName: "PreToolUse", toolCall }), {});
+    fs.writeFileSync(file, first + after);
+    const { overwriteResult } = run({ hookEventName: "PostToolUse", toolCall, result: "Done" });
+    assert.match(overwriteResult, expected);
+    assert.match(overwriteResult, /before 4, after 4/);
+    assert.deepEqual(fs.readdirSync(path.join(dir, "data", "stata-diff-turns")), []);
+  }
+});
+
+test("Antigravity snapshots only bounded, maintained workspace originals with call IDs", t => {
+  const { dir, run } = antigravityFixture(t);
+  const study = path.join(dir, "study");
+  fs.mkdirSync(path.join(study, "scratch"), { recursive: true });
+  for (const [name, id, size] of [["model.do", null, 10], ["large.do", "1", 2000001],
+    ["scratch/temp.do", "2", 10], ["../outside.do", "3", 10], ["note.txt", "4", 10], ["new.do", "5", 0]]) {
+    const file = path.resolve(study, name);
+    if (size) fs.writeFileSync(file, "x".repeat(size));
+    const toolCall = { id, name: "write_file", args: { Path: file, Overwrite: true } };
+    assert.deepEqual(run({ hookEventName: "PreToolUse", workspacePaths: [study], toolCall }), {});
+  }
+  assert.equal(fs.existsSync(path.join(dir, "data", "stata-diff-turns")), false);
+});
+
+test("Antigravity cleans failed or cancelled calls without borrowing another edit's original", t => {
+  const { dir, run } = antigravityFixture(t);
+  const file = path.join(dir, "model.do");
+  const state = path.join(dir, "data", "stata-diff-turns");
+  const tool = id => ({ name: "write_file", id, args: { Path: file, Overwrite: true } });
+  const before = id => run({ hookEventName: "PreToolUse", toolCall: tool(id) });
+  const after = (id, error) => run({ hookEventName: "PostToolUse", toolCall: tool(id), error });
+  fs.writeFileSync(file, "reg y x if old");
+  before("one");
+  fs.writeFileSync(file, "reg y x if new");
+  assert.deepEqual(after("different"), {});
+  before("failed");
+  assert.deepEqual(after("failed", "failed"), {});
+  assert.equal(fs.readdirSync(state).length, 1);
+  assert.match(after("one").overwriteResult, /sample if old → if new/);
+  before("abandoned");
+  assert.deepEqual(run({ hookEventName: "Stop", terminationReason: "USER_CANCELED" }), {});
+  assert.deepEqual(fs.readdirSync(state), []);
+});
+
+test("Antigravity never reports a fragment-relative line as a file location", t => {
+  const { dir, run } = antigravityFixture(t);
+  const file = path.join(dir, "model.do");
+  fs.writeFileSync(file, "* Header\nregress y x\n* Second\nregress y x\n");
+  const toolCall = { id: "post-only", name: "edit_file",
+    args: { Path: file, Target: "regress y x z", Replacement: "regress y x" } };
+  const { overwriteResult } = run({ hookEventName: "PostToolUse", toolCall });
+  assert.match(overwriteResult, /model regress y x z → regress y x/);
+  assert.doesNotMatch(overwriteResult, /(?:before|after|line) \d/);
+});
+
+function testShellHosts(title, check) {
+  for (const [host, setup] of [["Claude", claudeFixture], ["Codex", fixture]]) {
+    test(title.replace("{host}", host), t => check(setup(t)));
+  }
+}
+
+testShellHosts("overlapping {host} shell calls retain separate preimages and reject mismatched IDs", ({ dir, run }) => {
   const shell = (hook, id, file) => run({ hook_event_name: hook, tool_name: "Bash",
     tool_use_id: id, tool_input: { command: "python fix.py " + file } });
   for (const file of ["a.do", "b.do"]) fs.writeFileSync(path.join(dir, file), "reg y x if old\n");
@@ -654,8 +837,7 @@ test("a CP949 file aligned by the script is not reported again", t => {
   assert.deepEqual(edit(), {});
 });
 
-test("anonymous Claude shell calls never borrow an ambiguous snapshot", t => {
-  const { dir, run } = claudeFixture(t);
+testShellHosts("anonymous {host} shell calls never borrow an ambiguous snapshot", ({ dir, run }) => {
   const shell = (hook, file) => run({ hook_event_name: hook, tool_name: "PowerShell",
     tool_input: { command: "Set-Content " + file } });
   for (const file of ["one.do", "two.do"]) {
@@ -677,8 +859,7 @@ test("anonymous Claude shell calls never borrow an ambiguous snapshot", t => {
   assert.match(shell("PostToolUse", "one.do").hookSpecificOutput.additionalContext, /if b → if c/);
 });
 
-test("Claude IDs separate identical shell commands finishing in reverse order", t => {
-  const { dir, run } = claudeFixture(t);
+testShellHosts("{host} IDs separate identical shell commands finishing in reverse order", ({ dir, run }) => {
   const file = path.join(dir, "shared.do");
   const call = (hook, id) => run({ hook_event_name: hook, tool_name: "Bash", tool_use_id: id,
     tool_input: { command: "python edit.py shared.do" } });
@@ -694,4 +875,203 @@ test("Claude IDs separate identical shell commands finishing in reverse order", 
   run({ hook_event_name: "Stop" });
   fs.writeFileSync(file, "reg y x if later\n");
   assert.deepEqual(call("PostToolUse", "unfinished"), {});
+});
+
+test("a bundled read-only check cannot hide a Code Mode edit or take credit for an unrelated edit", t => {
+  const { dir, run, writeTranscript } = fixture(t);
+  const file = path.join(dir, "model.do");
+  const update = fileChange(file);
+  update.item.changes[file].unified_diff = "@@ -1 +1 @@\n-reg y x if group == 1\n+reg y x if group == 0";
+  const start = { type: "task_started", turn_id: "turn" };
+  for (const [name, args] of [
+    ["stata-align.cjs", "model.do --check"],
+    ["stata-align.cjs", "model.do --check | Out-String"],
+    ["stata-align.cjs", "model.do --check > report.txt"],
+    ["stata-repeats.cjs", "--checks-only model.do"],
+    ["stata-result-changes.cjs", "before.do model.do"],
+    ["../scripts/stata-artifacts.cjs", "before.do model.do"],
+  ]) for (const when of ["early", "late", "unrelated"]) {
+    const check = { tool_name: "exec_command",
+      tool_input: { cmd: 'node "' + path.join(path.dirname(script), name) + '" ' + args } };
+    fs.writeFileSync(file, "reg y x if group == 0\n");
+    writeTranscript(when === "early" ? [start, update] : [start]);
+    run({ ...check, hook_event_name: "PreToolUse" });
+    if (when === "unrelated") fs.writeFileSync(file, "reg y x if other\n");
+    assert.deepEqual(run({ ...check, hook_event_name: "PostToolUse" }), {});
+    if (when === "late") writeTranscript([start, update]);
+    const stop = run({ hook_event_name: "Stop" });
+    if (when === "unrelated") assert.deepEqual(stop, {});
+    else assert.match(stop.systemMessage, /sample if group == 1 → if group == 0/, name);
+  }
+});
+
+test("a similarly named program, a redirected report and a writing aligner still have preimages", t => {
+  const { dir, run } = fixture(t);
+  const file = path.join(dir, "model.do");
+  const command = name => 'node "' + path.join(path.dirname(script), name) + '" ';
+  for (const cmd of [
+    "node stata-repeats.cjs model.do",
+    command("stata-result-changes.cjs") + "before.do after.do > model.do",
+    command("stata-align.cjs") + "model.do --lines 1",
+    command("stata-align.cjs") + "model.do --lines 1 | node next.cjs --check",
+  ]) {
+    const event = { tool_name: "exec_command", tool_input: { cmd } };
+    fs.writeFileSync(file, "reg y x if old\n");
+    run({ ...event, hook_event_name: "PreToolUse" });
+    fs.writeFileSync(file, "reg y x if new\n");
+    run({ ...event, hook_event_name: "PostToolUse" });
+    assert.match(run({ hook_event_name: "Stop" }).systemMessage, /sample if old → if new/, cmd);
+  }
+});
+
+test("a first shell edit after a missed callback keeps both changes and respects undo", t => {
+  const { dir, run, writeTranscript } = fixture(t);
+  const file = path.join(dir, "model.do");
+  const a = "reg y x if group == 1, vce(robust)";
+  const b = "reg y x if group == 0, vce(robust)";
+  const c = "reg y x if group == 0, vce(cluster id)";
+  const edit = { tool_name: "exec_command", tool_input: { cmd: "node revise.cjs model.do" } };
+  const start = { type: "task_started", turn_id: "turn" };
+  const patch = (old, next) => {
+    const update = fileChange(file);
+    update.item.changes[file].unified_diff = "@@ -1 +1 @@\n-" + old + "\n+" + next;
+    writeTranscript([start, update]);
+  };
+  for (const [first, last] of [[b, c], [b, a], [a, c]]) {
+    fs.writeFileSync(file, first + "\n");
+    if (first === b) patch(a, b);
+    else writeTranscript([start]);
+    run({ ...edit, hook_event_name: "PreToolUse" });
+    fs.writeFileSync(file, (first === a ? b : last) + "\n");
+    const context = run({ ...edit, hook_event_name: "PostToolUse" }).hookSpecificOutput.additionalContext;
+    if (first === b && last === c) assert.doesNotMatch(context, /sample/);
+    if (first === a) {
+      fs.writeFileSync(file, last + "\n");
+      patch(b, last);
+    }
+    const stop = run({ hook_event_name: "Stop" });
+    if (last === a) assert.deepEqual(stop, {});
+    else {
+      assert.match(stop.systemMessage, /sample if group == 1 → if group == 0/);
+      assert.match(stop.systemMessage, /VCE .*cluster id/);
+    }
+  }
+});
+
+test("an old path-only callback does not discard a later, measurable shell edit", t => {
+  const { dir, run, writeTranscript } = fixture(t);
+  const file = path.join(dir, "model.do");
+  fs.writeFileSync(file, "reg y x\n");
+  writeTranscript([{ type: "task_started", turn_id: "turn" }, fileChange(file)]);
+  run({ hook_event_name: "PostToolUse", tool_name: "exec", tool_input: "tools.apply_patch(patch)" });
+  const edit = { tool_name: "exec_command", tool_input: { cmd: "node revise.cjs model.do" } };
+  run({ ...edit, hook_event_name: "PreToolUse" });
+  fs.writeFileSync(file, "reg y x if active\n");
+  run({ ...edit, hook_event_name: "PostToolUse" });
+  assert.match(run({ hook_event_name: "Stop" }).systemMessage, /sample \(none\) → if active/);
+});
+
+test("Claude Stop follows the first confirmed shell start even when the later edit finishes first", t => {
+  const {dir,run}=claudeFixture(t);
+  const file = path.join(dir, "analysis.do");
+  const call = (hook_event_name, tool_use_id) => run({ hook_event_name, tool_use_id, tool_name: "Bash",
+    tool_input: { command: "python edit.py analysis.do" } });
+  const base = "reg y x if selected==1\n";
+  for (const [last, undo] of [["reg y x if selected==0, robust\n", false], [base, true]]) {
+    fs.writeFileSync(file, base);
+    call("PreToolUse","a");
+    fs.writeFileSync(file, "reg y x if selected==0\n");
+    call("PreToolUse","b");
+    fs.writeFileSync(file, last);
+    call("PostToolUse","b");
+    call("PostToolUse","a");
+    const stop = run({hook_event_name:"Stop"});
+    if (undo) assert.deepEqual(stop, {});
+    else {
+      assert.match(stop.systemMessage, /sample if selected == 1 → if selected == 0/);
+      assert.match(stop.systemMessage, /VCE .*robust/);
+    }
+  }
+});
+
+test("Claude shell comparisons include a preserved timestamp and removal, with no claim on an unchanged target", t => {
+  const {dir,run} = claudeFixture(t);
+  const file = path.join(dir, "analysis.do");
+  const call = (hook_event_name, tool_use_id) => run({ hook_event_name, tool_use_id, tool_name: "PowerShell",
+    tool_input: { command: "Copy-Item proposal.txt analysis.do" } });
+  const base = "reg y x if old\n", after = "reg y x if selected\n";
+  const earlier = new Date(Date.now() - 3600000);
+  fs.writeFileSync(file, base);
+  call("PreToolUse","copy");
+  fs.writeFileSync(file, after);
+  fs.utimesSync(file, earlier, earlier);
+  assert.match(call("PostToolUse","copy").hookSpecificOutput?.additionalContext ?? "", /if old → if selected/);
+  assert.match(run({hook_event_name:"Stop"}).systemMessage, /if old → if selected/);
+  call("PreToolUse","unchanged");
+  assert.deepEqual(call("PostToolUse","unchanged"), {});
+  fs.writeFileSync(file, base);
+  assert.deepEqual(run({hook_event_name:"Stop"}), {});
+  call("PreToolUse","missing");
+  fs.writeFileSync(file,after);
+  assert.deepEqual(call("PostToolUse","wrong"), {});
+  assert.deepEqual(run({hook_event_name:"Stop"}), {});
+  call("PreToolUse","deleted");
+  fs.unlinkSync(file);
+  assert.match(call("PostToolUse","deleted").hookSpecificOutput?.additionalContext ?? "", /model regress y x → \(none\)/);
+});
+
+testShellHosts("{host} flags a new BOM and treats NUL-bearing edits as unverified, not removed regressions", ({dir,run}) => {
+  const file = path.join(dir, "model.do");
+  const call = (hook_event_name) => run({hook_event_name, tool_name:"PowerShell", tool_use_id:"encode",
+    tool_input:{command:"Set-Content model.do"}});
+  const base = "reg y x if old\n", next = "reg y x if selected\n";
+  const utf16 = text => Buffer.from("\uFEFF" + text, "utf16le");
+  for (const [before, after, expected] of [
+    [Buffer.from(base), Buffer.from("\uFEFF" + base), /UTF-8 BOM/],
+    [Buffer.from(base), utf16(base), /unverified.*NUL/i],
+    [utf16(base), utf16(next), /unverified.*NUL/i],
+  ]) {
+    fs.writeFileSync(file, before);
+    call("PreToolUse");
+    fs.writeFileSync(file, after);
+    const post = call("PostToolUse").hookSpecificOutput?.additionalContext ?? "";
+    const stop = run({hook_event_name:"Stop"}).systemMessage ?? "";
+    for (const message of [post, stop]) {
+      assert.match(message, expected);
+      assert.doesNotMatch(message, /model regress|→ \(none\)|Align \/\/\/|sample if/);
+    }
+    assert.deepEqual(fs.readFileSync(file), after);
+  }
+});
+
+test("new unsupported do-file bytes trigger an encoding check without invented result edits", t => {
+  const {dir,run} = claudeFixture(t);
+  const file = path.join(dir, "model.do");
+  for (const encoding of ["utf8", "utf16le"]) {
+    const bytes = Buffer.from("\uFEFFreg y x\n", encoding);
+    fs.writeFileSync(file, bytes);
+    const post = run({hook_event_name:"PostToolUse",tool_name:"Write",tool_input:{file_path:file},tool_response:{type:"create"}});
+    assert.match(post.hookSpecificOutput?.additionalContext ?? "", /encoding/i);
+    assert.deepEqual(run({hook_event_name:"Stop"}), {});
+    assert.deepEqual(fs.readFileSync(file), bytes);
+  }
+});
+
+test("Claude discards unedited wildcard targets even after an earlier edit", t => {
+  const { dir, run } = claudeFixture(t);
+  const state = path.join(dir, "data", "stata-diff-turns");
+  const call = (hook_event_name, tool_use_id) => run({ hook_event_name, tool_use_id, tool_name: "Bash",
+    tool_input: { command: "node inspect.cjs *.do" } });
+  fs.writeFileSync(path.join(dir, "private.do"), "* unrelated draft\nreg y x\n");
+  const model = path.join(dir, "model.do");
+  fs.writeFileSync(model, "reg y x if original\n");
+  call("PreToolUse", "first");
+  fs.writeFileSync(model, "reg y x if selected\n");
+  call("PostToolUse", "first");
+  call("PreToolUse", "next");
+  assert.deepEqual(call("PostToolUse", "next"), {});
+  for (const name of fs.readdirSync(state)) {
+    assert.doesNotMatch(fs.readFileSync(path.join(state, name), "utf8"), /unrelated draft/);
+  }
+  assert.match(run({ hook_event_name: "Stop" }).systemMessage, /if original → if selected/);
 });

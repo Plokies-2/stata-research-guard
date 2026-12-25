@@ -18,6 +18,21 @@ test("live help honors STATA_EXE ahead of STATA_PATH in a fresh process", () => 
   assert.equal(actual, fs.realpathSync(process.execPath));
 });
 
+test("a bad STATA_EXE explains why STATA_PATH is ignored and how to use it", () => {
+  const file = require.resolve("../mcp/live-help.cjs");
+  const missing = path.join(__dirname, "missing-stata");
+  const lookup = (STATA_EXE, STATA_PATH) => JSON.parse(childProcess.execFileSync(process.execPath, ["-e",
+    "require(process.argv[1]).lookupLiveStataHelp('regress').then(x => console.log(JSON.stringify(x)))", file],
+    { encoding: "utf8", env: { ...process.env, STATA_EXE, STATA_PATH } }));
+  const conflict = lookup(missing, process.execPath);
+  assert.equal(conflict.status, "unavailable");
+  assert.match(conflict.limitations[0], /STATA_EXE.*STATA_PATH.*unset STATA_EXE/);
+  assert.ok(!conflict.limitations[0].includes(missing));
+  const fallback = lookup("", missing);
+  assert.match(fallback.limitations[0], /STATA_PATH.*absolute path/);
+  assert.doesNotMatch(fallback.limitations[0], /STATA_EXE/);
+});
+
 function workspace(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "guard-live-help-test-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));

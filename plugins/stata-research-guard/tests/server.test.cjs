@@ -16,6 +16,15 @@ const {
 } = require(SERVER_PATH);
 const { buildCommandEvidence, dispatch } = require("./fixtures/local-sources.cjs");
 
+test("MCP ping echoes the request ID and stays silent on notifications", async () => {
+  const ping = { jsonrpc: "2.0", method: "ping" };
+  for (const id of [0, "ready"]) {
+    assert.deepEqual(await dispatch({ ...ping, id }), { jsonrpc: "2.0", id, result: {} });
+  }
+  assert.equal(await dispatch(ping), null);
+  assert.equal((await dispatch({ ...ping, id: 1, method: "unknown" })).error.code, -32601);
+});
+
 test("command evidence delivers the complete rules linked by the writing skill", async () => {
   const dir = path.join(ROOT, "skills", "stata-replication-workflow");
   const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");

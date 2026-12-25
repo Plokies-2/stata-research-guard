@@ -398,6 +398,9 @@ async function lookupLiveStataHelp(command, { refresh = false, referenceDir } = 
     queueMicrotask(() => { batchStata = undefined; });
   }
   const stata = batchStata.executable;
+  if (!stata && process.env.STATA_EXE) {
+    return unavailable("Stata not found. STATA_EXE takes precedence over STATA_PATH. Correct the absolute path or unset STATA_EXE.");
+  }
   if (!stata) return unavailable("Stata not found. Set STATA_PATH to the absolute path of your Stata executable.");
   const key = `${stata}\0${command}\0${referenceDir || ""}`;
   if (refresh) cache.delete(key);

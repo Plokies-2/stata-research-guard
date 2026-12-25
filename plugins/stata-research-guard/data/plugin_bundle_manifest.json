@@ -7,8 +7,8 @@
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
-      "bytes": 939,
-      "sha256": "789149455dae0d7cfb96a7d9fa880876b467e77c876e421b0bd83b68b2f6b3eb"
+      "bytes": 1239,
+      "sha256": "3a93b3d646c55da41740b2056b796d26bde507467a224e8d94fc3088a4546b45"
     },
     {
       "path": ".codex-plugin/plugin.json",
@@ -377,8 +377,8 @@
     },
     {
       "path": "hooks/stata-diff.cjs",
-      "bytes": 34274,
-      "sha256": "1214635dd29764f69675f166a3d044cfc01c5b6113861d0901131aa2f5e752f0"
+      "bytes": 39795,
+      "sha256": "4d993a5c307c003dd3611b22acdcfad80a7ac76404a45c695b7e7d901faf774d"
     },
     {
       "path": "hooks/stata-repeats.cjs",
@@ -397,8 +397,8 @@
     },
     {
       "path": "hooks.json",
-      "bytes": 450,
-      "sha256": "b27bbc51321cf579cbec7bc39dc6dc2c7cd2c990bed56db80f281d4cbf76d317"
+      "bytes": 707,
+      "sha256": "b41f03bdfa6129a97e69fe7dc0609e13568b94f5a099314a319789520aee111d"
     },
     {
       "path": "INSTRUCTIONS.md",
@@ -442,8 +442,8 @@
     },
     {
       "path": "mcp/live-help.cjs",
-      "bytes": 18583,
-      "sha256": "6030d71e0e3baad8295d9c5820582f672fdbe9e95695252450a5451bedea6fb7"
+      "bytes": 18762,
+      "sha256": "11e4fecab73ce78d8a020634162d34ef4b671f552272632a94b9b47daec54b24"
     },
     {
       "path": "mcp/local-manual.cjs",
@@ -452,8 +452,8 @@
     },
     {
       "path": "mcp/server.cjs",
-      "bytes": 55727,
-      "sha256": "0f70a23153baa7d97c031b736812db020fa18cb85efdef09c740da8f2d62a7f2"
+      "bytes": 55815,
+      "sha256": "4f560589c2d3cdf9ac00125219ddc78bffc973111035a5e3348eb631a6cb668d"
     },
     {
       "path": "mcp_config.json",
@@ -632,8 +632,8 @@
     },
     {
       "path": "tests/live-help.test.cjs",
-      "bytes": 17392,
-      "sha256": "56d94a6b298468e6e04d7a669dbbec899af1bc44c70fa47c4015f2baa85995c7"
+      "bytes": 18302,
+      "sha256": "6623119ff1ce2140fe5d240619782c4dda0e91e8050ed77a22fddbb034853121"
     },
     {
       "path": "tests/local-manual.test.cjs",
@@ -647,8 +647,8 @@
     },
     {
       "path": "tests/plugin_bundle_manifest.test.cjs",
-      "bytes": 9292,
-      "sha256": "70e5d333743b91a6b7313394297e530fc62b00664ded2a63d527900c1c14d809"
+      "bytes": 9332,
+      "sha256": "c759628e4baf24510c679db0f49fa33518e49bf0dfd59f5b71f6df4677fe6dce"
     },
     {
       "path": "tests/reviewed-navigation.test.cjs",
@@ -657,8 +657,8 @@
     },
     {
       "path": "tests/server.test.cjs",
-      "bytes": 55561,
-      "sha256": "583ea6c8ef61f01d5f77a93783ff1987a59eb216625eac9d9d323675c6901043"
+      "bytes": 55970,
+      "sha256": "a0c3bfe39050686ff6fe6e106bfbb97db306b79bc53daa19bfad33ccd905ae50"
     },
     {
       "path": "tests/stata-aliases.md",
@@ -682,8 +682,8 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 39128,
-      "sha256": "61fb94e7956e6d82ab260ea58d1156c84788ce91d0129d9e723018f70e8e6ee7"
+      "bytes": 59399,
+      "sha256": "530717c37296bfece0aff2fd1c25dccdd07014a22b5bb190212cda16c0dbc691"
     },
     {
       "path": "tests/stata-equivalence.test.cjs",

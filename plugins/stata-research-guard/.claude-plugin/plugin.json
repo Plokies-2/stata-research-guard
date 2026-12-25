@@ -10,6 +10,12 @@
   "license": "MIT",
   "keywords": ["stata", "econometrics", "replication", "research"],
   "hooks": {
+    "StopFailure": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/stata-diff.cjs\"", "timeout": 5 }] }
+    ],
+    "Interrupt": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/stata-diff.cjs\"", "timeout": 5 }] }
+    ],
     "PostToolUseFailure": [
       {
         "matcher": "^(Bash|PowerShell)$",

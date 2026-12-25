@@ -1096,6 +1096,7 @@ function errorResult(message) {
 async function dispatch(message, sources) {
   if (!message || typeof message !== "object") return null;
   if (message.id === undefined || message.id === null) return null;
+  if (message.method === "ping") return { jsonrpc: "2.0", id: message.id, result: {} };
   if (message.method === "initialize") {
     return {
       jsonrpc: "2.0",

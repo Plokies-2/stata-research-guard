@@ -165,18 +165,17 @@ test("the Claude Code marketplace lists Stata Research Guard", { skip: !marketpl
   assert.deepEqual(marketplace.plugins.map((plugin) => plugin.name), ["stata-research-guard"]);
 });
 
-test("Antigravity registers edit tracking only after tools run and at Stop", () => {
+test("Antigravity snapshots direct edits only and reviews supported edits after success", () => {
   const config = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks.json"), "utf8"));
-  const groups = Object.values(config);
-  assert.ok(groups.every((group) => !Object.hasOwn(group, "PreToolUse")));
   const guard = config["stata-research-guard"];
   const command = "node ./hooks/stata-diff.cjs";
-  for (const name of ["run_command", "mcp_agy-fast_fast_run_checks"]) {
-    assert.ok(guard.PostToolUse.every(group => !new RegExp(group.matcher).test(name)), name);
-  }
-  for (const name of ["edit_file", "write_file", "mcp_agy-fast_fast_apply_edits"]) {
-    assert.ok(guard.PostToolUse.some((group) => new RegExp(group.matcher).test(name) &&
-      group.hooks.some((hook) => hook.command === command)), name);
+  for (const stage of ["PreToolUse", "PostToolUse"]) {
+    const matches = name => guard[stage].filter(g => new RegExp(g.matcher).test(name)).flatMap(g => g.hooks.map(h => h.command));
+    for (const name of ["run_command", "mcp_agy-fast_fast_run_checks", "other_write_file", "call_mcp_tool"]) {
+      assert.deepEqual(matches(name), [], name);
+    }
+    for (const name of ["edit_file", "write_file"]) assert.deepEqual(matches(name), [command]);
+    assert.deepEqual(matches("mcp_agy-fast_fast_apply_edits"), stage === "PostToolUse" ? [command] : []);
   }
   assert.ok(guard.Stop.some((hook) => hook.command === command));
 });

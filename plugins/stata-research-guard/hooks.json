@@ -1,8 +1,20 @@
 {
   "stata-research-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "^(edit_file|write_file)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/stata-diff.cjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
-        "matcher": "edit_file|write_file|mcp_agy-fast_fast_apply_edits",
+        "matcher": "^(edit_file|write_file|mcp_agy-fast_fast_apply_edits)$",
         "hooks": [
           {
             "type": "command",
