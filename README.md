@@ -204,6 +204,10 @@ Stata source changes to check
 
 The assistant checks which observations the new condition excludes. The hook itself does not evaluate the final answer, rerun Stata or require more edits.
 
+When you split a script, the hook groups commands it can match to a single destination in the same edit. It flags ambiguous matches and unmatched changes. Check the inputs and execution order before treating the scripts as equivalent.
+
+For edits to existing do-files, the assistant reports added, removed and net lines per file. It shows the diff for fewer than 200 changed lines across those files. For larger edits it explains the omission, summarizes the changes and links the files. You can request a different format.
+
 The hooks cover supported editing tools. They skip scratch locations such as `tmp/`, `build/` and `fixtures/`. A new file has no previous model to compare.
 
 **What do you need to review?** The assistant checks the code and reports what it ran. In *Points to confirm*, it lists up to five unresolved issues or research choices, with the affected lines and consequences. If there are none, it says so. You decide, for example, whether two models should use a common sample. You do not need to run the code checker yourself.
@@ -442,7 +446,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-On Windows with Stata 18, build `0.7.2+codex.2026122601` passed 465 Node.js tests, with 0 failures and 0 skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 142 listed files and the manifest, 143 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
+On Windows with Stata 18, build `0.7.2+codex.2026122601` passed 471 Node.js tests across the full run and a targeted rerun, with no skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 142 listed files and the manifest, 143 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. The visible path and process checks are static safeguards, not an operating-system sandbox. Judge research validity from the actual code, logs, tables, and figures.
 

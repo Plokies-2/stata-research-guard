@@ -113,8 +113,11 @@ function patchEvidence(patch, file, cwd, transcriptPhase, current = readOptional
 }
 
 function resultMessage(changes, cwd) {
+  if (!changes.some(change => change.result?.length)) return "";
   const seen = new Set();
-  return formatResultSummary(changes.map(({ file, result = [] }) => ({ file: path.relative(cwd, file),
+  return formatResultSummary(changes.map(({ file, result = [], beforeText, created, afterText }) => ({
+    file: path.relative(cwd, file), before: created ? "" : beforeText,
+    after: afterText ?? readOptionalFile(file),
     findings: result.filter((finding) => {
       const key = JSON.stringify([fileKey(file), finding]);
       if (seen.has(key)) return false;
@@ -598,14 +601,14 @@ function stopReview(changes, cwd) {
   for (const [key, change] of files) {
     const { file, created, beforeText } = change;
     const before = created ? null : beforeText;
-    if (before === null) continue;
+    if (before === null) final.push(change);
     else if (before === undefined) final.push(change);
     else {
       const after = readOptionalFile(file);
       if (after === before) continue;
       const prior = change.reviewed;
       const reuse = prior && prior.reviewKey === reviewKey(before, after, prior.result);
-      final.push({ file, result: reuse ? prior.result : findResultChanges(before, after) });
+      final.push({ file, beforeText, afterText: after, result: reuse ? prior.result : findResultChanges(before, after) });
     }
   }
   const systemMessage = resultMessage(final, cwd);

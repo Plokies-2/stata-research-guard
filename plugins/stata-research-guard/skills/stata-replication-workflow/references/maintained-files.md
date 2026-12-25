@@ -30,6 +30,6 @@ After editing, compare the original and revised code with `scripts/stata-equival
 
 Use a targeted edit for the maintained do-file. Keep a flagged repair only if it meets the bug rule above. Otherwise restore the behavior and propose the change.
 
-After editing, follow [the comparison and reporting format](after-editing.md), including “Points to confirm” (“확인할 점” in Korean). The optional edit hook points to alignment and result-relevant changes. Verify those against actual code and execution.
+After editing, [check the diff and per-file net line counts](../SKILL.md#before-sending-the-final-reply) and follow [the comparison and reporting format](after-editing.md), including “Points to confirm” (“확인할 점” in Korean). The optional edit hook points to alignment and result-relevant changes. Verify those against actual code and execution.
 
 For project-level work see [workflow taxonomy](workflow-taxonomy.md) and [project workflows](project-workflows.md). For bounded changes, preserve established file roles, calls, returns and output destinations. Check direct consumers before renaming or deleting a file or interface.

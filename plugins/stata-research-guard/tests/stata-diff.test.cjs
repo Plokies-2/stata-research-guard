@@ -28,6 +28,26 @@ function fileChange(file, status = "completed") {
     changes: { [file]: { type: "update" } } } };
 }
 
+test("split scripts link only visible edits and leave repeated commands ambiguous", t => {
+  const { dir, run } = fixture(t);
+  const source = path.join(dir, "original.do");
+  const filter = "keep if valid", group = "collapse (mean) y, by(year)";
+  fs.writeFileSync(source, [filter, group, "reg y x", "drop if lost"].join("\n"));
+  fs.writeFileSync(path.join(dir, "other.do"), "drop if lost");
+  const call = { tool_name: "exec_command", tool_input: { cmd: "edit original.do summary.do fit.do" } };
+  run({ ...call, hook_event_name: "PreToolUse" });
+  fs.unlinkSync(source);
+  fs.writeFileSync(path.join(dir, "summary.do"), filter + "\n" + group);
+  fs.writeFileSync(path.join(dir, "fit.do"), filter + "\nquietly reg y x");
+  const note = run({ ...call, hook_event_name: "PostToolUse" }).hookSpecificOutput.additionalContext;
+  assert.match(note, /2 commands matched in 2 destination files\. Check inputs and execution order\./);
+  assert.doesNotMatch(note, /2→2|3→2|Matching commands:/);
+  assert.match(note, /multiple matches: .*summary.do:1.*fit.do:1/);
+  assert.match(note, /drop if lost → unmatched/);
+  assert.doesNotMatch(note, /other.do|k_drop|test setup/);
+  assert.equal(run({ hook_event_name: "Stop" }).systemMessage, note);
+});
+
 test("an extra model is reviewed as new work without a rollback or a prescribed reply", t => {
   const { dir, run } = fixture(t);
   const first = "regress wage union, vce(robust)";
@@ -59,7 +79,7 @@ test("an existing model gains a restriction even when another fit adds the same 
     tool_response: "Success. Updated the following files:\nM model.do\n" });
   const note = post.hookSpecificOutput.additionalContext;
   assert.match(note, /before 1, after 1\) sample \(none\) → if eligible/);
-  assert.match(note, /added.*2\) sample if eligible/);
+  assert.match(note, /added line 2\) model regress hours union \| sample if eligible/);
   assert.match(run({ hook_event_name: "Stop" }).systemMessage, /before 1, after 1\) sample \(none\) → if eligible/);
 });
 
@@ -1017,7 +1037,7 @@ test("Claude shell comparisons include a preserved timestamp and removal, with n
   assert.deepEqual(run({hook_event_name:"Stop"}), {});
   call("PreToolUse","deleted");
   fs.unlinkSync(file);
-  assert.match(call("PostToolUse","deleted").hookSpecificOutput?.additionalContext ?? "", /model regress y x → \(none\)/);
+  assert.match(call("PostToolUse","deleted").hookSpecificOutput?.additionalContext ?? "", /model regress y x \| sample if selected → unmatched/);
 });
 
 testShellHosts("{host} flags a new BOM and treats NUL-bearing edits as unverified, not removed regressions", ({dir,run}) => {

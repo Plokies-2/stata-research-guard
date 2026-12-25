@@ -110,6 +110,8 @@ In the user's language, report applied edits with before-and-after numbers for a
 
 Include this section in every final reply, including when the file needed no edit. Use “확인할 점” in Korean. From the code you read, pick up to five consequential choices the author could reasonably decide differently or plausible bugs you left unresolved. Look at which observations enter the results, how values are computed and which results are reported or saved. For each item, use one line with the file and line, what to change, why it matters and how it would affect the result. Keep proposals in the reply and leave the code as written. Include only substantive items. If none qualify, write “Points to confirm: None” (Korean: “확인할 점: 없음”).
 
+### Diff and per-file line counts
+
 For small Stata code changes, include the actual before/after changes in the final reply in a separate fenced `diff` block for each changed `.do` file (`-` removed, `+` added). Include the blocks even when the reply also summarizes the changes or links to the files. Show every changed part with only enough unchanged context to locate it; do not reproduce whole files or invent a before version. Briefly describe the role of any accompanying Python preprocessing or other non-Stata files. Include diffs for those files when the user asks for them.
 
 Under each `.do` diff, or under the `diff omitted:` line, give the file's line count as `file.do: +added -removed (net N)`, for example `model.do: +12 -30 (net -18)`.

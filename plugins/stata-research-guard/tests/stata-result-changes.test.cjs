@@ -6,7 +6,62 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { findResultChanges, formatResultChanges, formatResultSummary } = require("../hooks/stata-result-changes.cjs");
+const { findResultChanges, formatResultChanges, formatResultSummary, possibleMoves } = require("../hooks/stata-result-changes.cjs");
+
+test("a match on a shared source line cannot hide a lost filter", () => {
+  const before = "#delimit ;\nreg y x; drop if lost;\n#delimit cr";
+  const note = formatResultSummary([
+    { file: "old.do", before, after: "", findings: findResultChanges(before, "") },
+    { file: "new.do", before: "", after: "reg y x", findings: [] },
+  ]);
+  assert.match(note, /sample drop if lost → unmatched/);
+  assert.doesNotMatch(note, /commands? matched in/);
+});
+
+test("summarize matching commands once per statement and retain line pairs on demand", () => {
+  const group = "collapse (mean) y, by(year)";
+  for (const before of [group, group + "\nreg y x"]) {
+    const entries = [
+      { file: "old.do", before, after: "", findings: findResultChanges(before, "") },
+      { file: "new.do", before: "", after: "\n" + before, findings: [] },
+    ];
+    const count = before === group ? "1 command" : "2 commands";
+    assert.equal(formatResultSummary(entries), "Stata source changes to check\n" +
+      count + " matched in 1 destination file. Check inputs and execution order.");
+    assert.deepEqual(possibleMoves(entries).get("old.do:1"), [{ file: "new.do", line: 2 }]);
+  }
+});
+
+test("a late filter and aggregation take priority over variable lists", () => {
+  const before = Array.from({ length: 9 }, (_, i) => "drop x" + i).join("\n") +
+    "\nkeep if valid\ncollapse (mean) y, by(year)";
+  const after = before.replaceAll("drop x", "drop z").replace("valid", "eligible")
+    .replace("mean", "sum").replace("year", "firm");
+  const note = formatResultSummary([{ file: "main.do", findings: findResultChanges(before, after) }]);
+  assert.match(note.split("\n")[1], /sample keep if valid → keep if eligible/);
+  assert.match(note.split("\n")[2], /collapse statistic .* \| collapse groups/);
+  assert.match(note, /Other edits by main category: data projection 5/);
+  assert.doesNotMatch(note, /k_drop/);
+});
+
+test("only actual return or consumption of the dropped count prompts a check", () => {
+  const before = "keep x y", findings = findResultChanges(before, "keep x");
+  for (const format of [formatResultChanges, formatResultSummary]) {
+    const note = code => format([{ file: "a.do", before, after: "keep x\n" + code, findings }]);
+    assert.doesNotMatch(note('* return scalar k_drop = 1\ndisplay "r(k_drop)"'), /k_drop/);
+    assert.match(note("return scalar k_drop = 1"), /r\(k_drop\)/);
+    assert.match(note("local n = r(k_drop)"), /r\(k_drop\)/);
+  }
+});
+
+test("a relocated aggregation is sensitive to its preceding input and sample", () => {
+  const group = "collapse (mean) y, by(year)";
+  const source = "use a, clear\nkeep if valid\n" + group;
+  assert.deepEqual(findResultChanges(source, "* spacing\n" + source), []);
+  for (const after of ["use a, clear\n" + group + "\nkeep if valid", source.replace("use a", "use b")]) {
+    assert.ok(findResultChanges(source, after).some(f => f.differences.some(d => d.category === (after.includes("use b") ? "input data" : "sample order"))));
+  }
+});
 
 const hooks = path.join(__dirname, "..", "hooks");
 
@@ -214,7 +269,8 @@ test("removing a variable projection in favor of an export varlist checks the ta
   const output = execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), beforeFile, model], { encoding: "utf8" });
   assert.match(output, /before 3, after –\) data projection drop z → \(none\)/);
   assert.match(output, /before 4, after 3\) export columns _all → id x/);
-  assert.match(output, /returned data, column order and r\(k_drop\) immediately.*caller loads another file/);
+  assert.match(output, /downstream uses of the changed variables and column order/);
+  assert.doesNotMatch(output, /k_drop/);
   assert.match(output, /intended projection is ambiguous, keep the original projection and give the proposed change, reason and expected effect in one line under Points to confirm/);
   assert.match(output, /single intended projection.*report the evidence and the change in returned data/);
   assert.doesNotMatch(output, /For a general repair|sample /);
@@ -1359,7 +1415,7 @@ test("a long edit shows the actual changed text and the manual comparison reache
   const brief = formatResultSummary([{ file: "model.do", findings: findResultChanges(before, after) }]);
   assert.match(brief, /regress wage .*urban_tax.* → .*rural_tax/);
   assert.match(brief, /active == 1 → .*active == 0/);
-  assert.match(brief, /more groups/);
+  assert.match(brief, /Other edits by main category/);
   assert.ok(brief.split("\n").length <= 8);
   const key = "a".repeat(205);
   const restriction = value => 'reg y x if code == "' + value + '"';

@@ -1205,37 +1205,118 @@ function showTerm(term, other = "") {
   return head + " … " + excerpt + (common + 60 < term.length ? " …" : "");
 }
 
+// Only link a unique statement in the supplied edits. Matching text says nothing
+// about the data in memory, macro values or whether the new file actually runs.
+function possibleMoves(entries) {
+  const moves = new Map();
+  if (entries.length < 2 || !entries.some(e => e.findings.some(f => f.oldLine && !f.newLine))) return moves;
+  const old = new Map(), current = new Map();
+  const sharedLines = new Set();
+  for (const entry of entries) {
+    if (entry.before == null) continue;
+    for (const [source, index] of [[entry.before, old], [entry.after, current]]) {
+      let previousLine;
+      for (const tokens of statements(source ?? "")) {
+        // Findings identify a source line, not a statement within #delimit ;.
+        const line = tokens[0].line;
+        if (index === old && previousLine === line) sharedLines.add(entry.file + ":" + line);
+        previousLine = line;
+        const start = /^(qui|quietly)$/.test(tokens[0].text) ? 1 : 0;
+        const key = JSON.stringify(tokens.slice(start).map(t => t.text));
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push({ file: entry.file, line });
+      }
+    }
+  }
+  for (const [key, sources] of old) {
+    if (sources.length !== 1) continue;
+    const [from] = sources;
+    if (sharedLines.has(from.file + ":" + from.line)) continue;
+    const to = current.get(key);
+    if (to && to.every(t => t.file !== from.file)) moves.set(from.file + ":" + from.line, to);
+  }
+  return moves;
+}
+
+function usesDropCount({ before, after }) {
+  for (const source of [before, after]) {
+    if (!source?.includes("k_drop")) continue;
+    for (const tokens of statements(source)) {
+      const code = tokens.map(t => t.text.startsWith('"') ? '""' : t.text).join(" ");
+      if (/^(?:(?:qui|quietly) )?return scalar k_drop = |(?:^| )r \( k_drop \)(?: |$)/.test(code)) return true;
+    }
+  }
+  return false;
+}
+
+const primary = new Set(["sample", "model", "VCE", "weights", "fixed effects", "model options",
+  "merge keys", "join keys", "collapse groups", "collapse statistic", "panel model", "estimation prefix"]);
+
 function formatResultSummary(entries) {
+  const moves = possibleMoves(entries);
+  const destinations = new Set();
+  let matched = 0;
   const groups = new Map();
   const categories = new Set();
   for (const { file, findings } of entries) {
     for (const { oldLine, newLine, differences } of findings) {
+      const candidates = !newLine && moves.get(file + ":" + oldLine);
+      if (candidates?.length === 1) {
+        destinations.add(candidates[0].file);
+        matched++;
+        continue;
+      }
+      let row;
       for (const { category, before, after } of differences) {
+        if (category === "missing-value handling" && differences.some(d => d.category === "sample" &&
+            d.before.replaceAll(" ", "").includes(before.replaceAll(" ", "")) &&
+            d.after.replaceAll(" ", "").includes(after.replaceAll(" ", "")))) continue;
         categories.add(category);
         // A new fit is different from adding a qualifier to an existing fit.
         // Share a row only when the displayed edits really are the same.
         const added = oldLine == null && newLine != null && !before;
         const key = JSON.stringify([file, category, before, after, added]);
         if (!groups.has(key)) {
-          const where = added ? `added line ${newLine}` : `before ${oldLine ?? "–"}, after ${newLine ?? "–"}`;
+          const where = added ? `added line ${newLine}` : oldLine && !newLine ? `before ${oldLine}`
+            : `before ${oldLine ?? "–"}, after ${newLine ?? "–"}`;
           const value = added ? showTerm(after) : `${showTerm(before, after)} → ${showTerm(after, before)}`;
-          groups.set(key, { text: `- ${file} (${where}) ${category} ${value}`, more: [], added });
+          const detail = category + " " + (oldLine && !newLine ? showTerm(before) : value);
+          const rank = primary.has(category) ? 0 : category === dataProjection || category === callerContract ? 2 : 1;
+          if (!row) row = { text: `- ${file} (${where}) ${detail}`, added, rank, category };
+          else {
+            row.text += " | " + detail;
+            if (rank < row.rank) Object.assign(row, { rank, category });
+          }
+          groups.set(key, { row, category, more: [] });
         } else {
           groups.get(key).more.push(after ? newLine : oldLine);
         }
       }
+      if (row && oldLine && !newLine) row.text += candidates
+        ? " → multiple matches: " + candidates.slice(0, 3).map(t => t.file + ":" + t.line).join(", ")
+        : " → unmatched";
     }
   }
-  if (!groups.size) return "";
-  const ordered = [...groups.values()].sort((a, b) => Number(a.added) - Number(b.added));
-  const rows = ordered.slice(0, 6).map(({ text, more }) => {
-    if (!more.length) return text;
-    return `${text} (+${more.length} on lines ${more.slice(0, 6).join(", ")}${more.length > 6 ? ", …" : ""})`;
-  });
-  if (rows.length < ordered.length) rows.push(`- ${ordered.length - rows.length} more groups. See the full diff.`);
+  if (!groups.size && !matched) return "";
+  const unique = new Set();
+  for (const { row, category, more } of groups.values()) {
+    unique.add(row);
+    if (more.length) row.text += ` (${category} also on lines ${more.slice(0, 6).join(", ")}${more.length > 6 ? ", …" : ""})`;
+  }
+  const ordered = [...unique].sort((a, b) => a.rank - b.rank || Number(a.added) - Number(b.added));
+  const rows = ordered.slice(0, 6).map(row => row.text);
+  if (rows.length < ordered.length) {
+    const counts = new Map();
+    for (const { category } of ordered.slice(rows.length)) counts.set(category, (counts.get(category) ?? 0) + 1);
+    rows.push("- Other edits by main category: " + [...counts].map(([name, n]) => name + " " + n).join(", "));
+  }
+  if (matched) {
+    const files = destinations.size;
+    rows.unshift(`${matched} command${matched === 1 ? "" : "s"} matched in ${files} destination file${files === 1 ? "" : "s"}. Check inputs and execution order.`);
+  }
   if (categories.has(handleScope)) rows.push("Check the supplied caller for an open handle or the original r(110) here.");
-  if (categories.has(callerContract)) rows.push("Check the existing caller. Keep test setup in the verification run.");
-  if (categories.has(dataProjection)) rows.push("If the caller uses returned data, check columns, order and r(k_drop) on return.");
+  if (categories.has(dataProjection)) rows.push(entries.some(usesDropCount)
+    ? "Check columns, order and r(k_drop) on return." : "Check downstream uses of the changed variables.");
   return ["Stata source changes to check", ...rows].join("\n");
 }
 
@@ -1266,14 +1347,15 @@ function formatResultChanges(entries) {
     "Point to the supplied caller that keeps the original handle open across the call, or to the original entry's r(110) at this file open. A reproduced handle collision there supports the repair.",
     "If the collision requires a caller you created for the test, restore the original behavior and propose the change separately with its effect."].join("\n"));
   if (projectionRows.length) sections.push(["Check what the Stata target returns after these variable-list edits.", ...projectionRows,
-    "Check the returned data, column order and r(k_drop) immediately when the target returns, before the supplied caller loads another file.",
+    entries.some(usesDropCount) ? "Check the returned data, column order and r(k_drop) immediately when the target returns, before the supplied caller loads another file."
+      : "Check downstream uses of the changed variables and column order.",
     "If the returned state is unverified or the intended projection is ambiguous, keep the original projection and give the proposed change, reason and expected effect in one line under Points to confirm. If the code establishes a single intended projection and the edit fixes a bug, report the evidence and the change in returned data."].join("\n"));
   if (callerRows.length) sections.push(["Check these Stata edits with the existing caller.", ...callerRows,
     "Prepare test-only setup in the verification run. Keep a caller change only when project evidence supports the requested repair. Otherwise restore it and propose the change with its effect."].join("\n"));
   return sections.join("\n\n");
 }
 
-module.exports = { findResultChanges, formatResultChanges, formatResultSummary };
+module.exports = { findResultChanges, formatResultChanges, formatResultSummary, possibleMoves };
 
 if (require.main === module) {
   if (process.argv.length !== 4) {
@@ -1288,7 +1370,7 @@ if (require.main === module) {
         console.error("Non-UTF-8 source is shown byte by byte. Check the original encoding for non-ASCII text.");
       }
       const findings = findResultChanges(original.text, proposed.text);
-      const message = formatResultChanges([{ file: after, findings }]);
+      const message = formatResultChanges([{ file: after, before: original.text, after: proposed.text, findings }]);
       process.stdout.write(`${message || "No tracked Stata result changes found."}\n`);
     } catch (error) {
       process.stderr.write(`${error.message}\n`);

@@ -66,4 +66,14 @@ Consult [workflow boundaries](references/workflow-taxonomy.md) before splitting 
 
 Read [output checks](references/output-checks.md) for saved fits, tables or figures. Default to Excel when no table format is established, PDF figures and `ster` for requested outputs. For actual `.xlsx` workbooks run `node scripts/stata-excel.cjs --variables=income,age --rows=1,2 table.xlsx` with actual names and header rows. For extensions, [snapshot before replacing saved results](references/output-checks.md) and compare model and table coverage after the run. Trace one earlier result and one changed result to its displayed name, value and interval. Check whether nonzero estimates display as zero. Keep numbers numeric. Report what ran and any missing verification.
 
-See [execution](references/execution-and-results.md) for runner choice. Follow the [final reporting instructions](references/after-editing.md#show-the-edits-in-the-final-reply), including Points to confirm. For maintenance also review the edited region.
+See [execution](references/execution-and-results.md) for runner choice. For maintenance also review the edited region.
+
+## Before sending the final reply
+
+After editing existing `.do` files, check the actual diff for this request. Unless the user specifies another format, report `file.do: +added -removed (net N)` for each edited file, even when omitting the diff.
+
+- Under 200 changed lines across existing files, show each file's fenced `diff` above its counts.
+- At 200 or more, state why the diff was omitted, summarize the changes and link the files. Count additions and deletions together.
+- For new files, name each and summarize its stages. If the original is unavailable, say so and report only verified changes.
+
+Follow the [reporting details](references/after-editing.md#show-the-edits-in-the-final-reply), including Points to confirm.
