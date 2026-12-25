@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.7.2+codex.2026122501"
+    "version": "0.7.2+codex.2026122601"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
       "bytes": 1239,
-      "sha256": "3a93b3d646c55da41740b2056b796d26bde507467a224e8d94fc3088a4546b45"
+      "sha256": "17e09a74b72b231846b1a9935b9bc771292466c71029a3284e3ff43f0041dd95"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 942,
-      "sha256": "6d635d5963b4a1ccb4af46dbf25f78f1756b3397bfd715c163b98c6d6eaddb5e"
+      "sha256": "68263a61515637b456a13cf449dfa811ac6a499c229295fee54b092599d79453"
     },
     {
       "path": ".mcp.json",
@@ -463,12 +463,12 @@
     {
       "path": "plugin.json",
       "bytes": 661,
-      "sha256": "596979aed3e5f869a43160ce1c7392bffd846458eea8e8d12a92c411f6dbdd61"
+      "sha256": "ed03bde3ab666ad09eebbb80c28f1614ad5c483523c8c8485faa09ab4c5d1d06"
     },
     {
       "path": "README.md",
       "bytes": 23635,
-      "sha256": "d914acdc65fd2e11afb274c39860b21a75846122cf5bfb6c6302fa0843c41a17"
+      "sha256": "937685b9c9fedb0547d63ca4c0128004da0510ac74de361db2b068bfaaab52f5"
     },
     {
       "path": "scripts/prepare_package_help.cjs",
@@ -729,7 +729,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.7.2+codex.2026122501"
+      "value": "0.7.2+codex.2026122601"
     },
     {
       "id": "readme.heading",

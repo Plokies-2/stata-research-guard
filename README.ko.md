@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026122501-245B78?style=flat-square" alt="Build 0.7.2+codex.2026122501"></a>
+  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026122601-245B78?style=flat-square" alt="Build 0.7.2+codex.2026122601"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Codex, Claude Code, Google Antigravity 지원">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -441,7 +441,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Windows의 Stata 18에서 빌드 `0.7.2+codex.2026122501`은 Node.js 테스트 313개를 통과했습니다(실패 0, 건너뜀 0). 선택적 PDF 구간 검사에서는 설치된 회귀분석 매뉴얼의 레이아웃을 확인하지 못했습니다. 번들 목록에 기록된 142개 파일과 목록 파일 자체를 포함해 총 143개 파일을 확인했습니다. Stata가 없는 환경에서는 해당 실행이 필요한 테스트를 건너뜁니다. Node 테스트만으로 macOS의 설치나 Stata 실행을 검증할 수는 없습니다.
+Windows의 Stata 18에서 빌드 `0.7.2+codex.2026122601`은 Node.js 테스트 465개를 통과했습니다(실패 0, 건너뜀 0). 선택적 PDF 구간 검사에서는 설치된 회귀분석 매뉴얼의 레이아웃을 확인하지 못했습니다. 번들 목록에 기록된 142개 파일과 목록 파일 자체를 포함해 총 143개 파일을 확인했습니다. Stata가 없는 환경에서는 해당 실행이 필요한 테스트를 건너뜁니다. Node 테스트만으로 macOS의 설치나 Stata 실행을 검증할 수는 없습니다.
 
 도구 호출, 원문 전달, 번들 무결성을 점검합니다. Stata를 쓸 수 있는 환경에서는 검증용 예제를 격리된 폴더에서 실행해 전후 결과도 비교합니다. 연구 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 

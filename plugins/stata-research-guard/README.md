@@ -157,7 +157,7 @@ Live help는 작업 폴더 기준의 상대경로로 do-file을 실행하므로 
 
 변경이 모인 뒤 해당 transport와 bundle을 확인합니다. 예를 들어 서버·live help 변경은 다음 명령으로 검사합니다.
 
-현재 번들 빌드는 `0.7.2+codex.2026122501`입니다.
+현재 번들 빌드는 `0.7.2+codex.2026122601`입니다.
 
 ```powershell
 node --test tests/*.test.cjs

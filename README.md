@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026122501-245B78?style=flat-square" alt="Build 0.7.2+codex.2026122501"></a>
+  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026122601-245B78?style=flat-square" alt="Build 0.7.2+codex.2026122601"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -442,7 +442,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-On Windows with Stata 18, build `0.7.2+codex.2026122501` passed 313 Node.js tests, with 0 failures and 0 skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 142 listed files and the manifest, 143 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
+On Windows with Stata 18, build `0.7.2+codex.2026122601` passed 465 Node.js tests, with 0 failures and 0 skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 142 listed files and the manifest, 143 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. The visible path and process checks are static safeguards, not an operating-system sandbox. Judge research validity from the actual code, logs, tables, and figures.
 
