@@ -65,7 +65,7 @@ test("keeps binscatter patterns and texdoc messages verbatim by their argument r
   assert.deepEqual(run(source).rewrites, []);
 });
 
-test("keeps paths and escapes used as text in displays, labels, and macro replacements", () => {
+test("keeps display text, ordinary labels, project-relative names and macro replacements", () => {
   const source = [
     'esttab, varlabels( ///',
     String.raw`    contribution "\% Contribution" ///`,
@@ -73,9 +73,10 @@ test("keeps paths and escapes used as text in displays, labels, and macro replac
     "display as error `group_id' as error \"/\"`e(N_clust)'",
     'capture noisily display "D:/Paper" "../raw" "/outside/data"',
     String.raw`di "\% label" "\\server\share\f.dta"`,
-    String.raw`label define groups 1 "\Control" 2 "/Treated"`,
-    String.raw`label variable x "\delta"`,
-    String.raw`lab var x "/absolute-looking label"`,
+    'label define groups 1 "Control" 2 "Treated"',
+    String.raw`label variable x "Rate \delta"`,
+    'lab var x "tables/base"',
+    'la de notes 1 "Control/Treated" 2 "./output/results"',
     String.raw`local output_name: subinstr local output_name "\" "/", all`,
     "matrix data = (`=subinstr(\"`rows'\",\" \",\"\\\",.)' \\ .)",
   ].join("\n");
@@ -223,7 +224,7 @@ test("rejects unclassified external paths without treating arithmetic or output 
     '"D:/Paper/output"', 'using "https://example.invalid/a"', 'sub/../../outside']) {
     assert.throws(() => run("unknown " + arg), /External path/, arg);
   }
-  for (const source of ['sa relative, replace', 'di "/outside"', 'label variable x "../label"',
+  for (const source of ['sa relative, replace', 'di "/outside"',
     'gr twoway scatter sh rm, title("C:/title")', '* sa "C:/outside"', 'gen x = a / b', 'gen x = a /b', 'loc q = 1 /2', 'sa ${root}/out.dta',
     'mer m:1 id using inputs', 'reg sa u sh rm', 'by x: gen t=_n', 'bys g x: reg y t', 'unknown "plain text"']) {
     assert.equal(run(source).buffer.toString(), source);
@@ -240,4 +241,163 @@ test("a star comment in semicolon mode ends before the next executable command",
   }
   const comment = '* comment; sa "C:/outside/sentinel.dta", replace;';
   assert.equal(run(comment).buffer.toString(), comment);
+});
+
+test("legacy CR lines cannot hide writes or shift a relocated path", () => {
+  const source = '* header\rdi "text"\rsa "D:/Paper/results.dta", replace\r';
+  assert.throws(() => run(source, []), /master\.do:3/);
+  const result = run(source);
+  assert.equal(result.buffer.toString(), source.replace("D:/Paper", target));
+  assert.deepEqual(result.rewrites.map(r => r.line), [3]);
+});
+
+test("parenthesized commands and file expressions cannot turn a pathname into display text", () => {
+  for (const command of ['if(1) shell echo test', 'cap if(1) sh echo test', 'cd "~"', "cd ~",
+    'di filewrite(("C:/outside"), "x", 1)', 'di filewrite(cond(1, "C:/outside", "relative"), "x")',
+    'di filewrite(cond(x, "relative", "../private"), "/payload")',
+    'di fileread(strtrim("C:/outside"))', 'di fileexists(lower("/outside"))']) {
+    assert.throws(() => run(command), /External path or process command/, command);
+  }
+  for (const text of ['di filewrite("local", "C:/outside", 1)', 'di fileexists("local") "/label"',
+    'di filewrite(cond(x,"local","other"),"../payload")', 'if(1) di "C:/outside"', 'di "filewrite(C:/outside)"']) {
+    assert.equal(run(text).buffer.toString(), text);
+  }
+  for (const source of ['if(1) sa "D:/Paper/out", replace', 'di filewrite(("D:/Paper/out"), "/label")']) {
+    assert.equal(run(source).buffer.toString(), source.replace("D:/Paper", target));
+  }
+});
+
+test("Stata accepts a quote directly after a command or using", () => {
+  for (const command of ['sa"D:/Paper/out", replace', 'file open f using"D:/Paper/out", write replace']) {
+    assert.equal(run(command).buffer.toString(), command.replace("D:/Paper", target));
+  }
+  assert.equal(run('di"C:/label"').buffer.toString(), 'di"C:/label"');
+  assert.deepEqual([...run('include"header.doh"').called], ["header.doh"]);
+});
+
+test("an inline evaluated write or unresolved script cannot be certified from a masked macro", () => {
+  for (const source of [
+    "di `=filewrite(\"C:/outside\",\"x\",1)'", "di `\"`=filewrite(\"C:/outside\",\"x\",1)'\"'",
+    "local size = `=filewrite(\"C:/outside\",\"x\",1)'", "local job steps.txt\ndo \"`job'\"",
+  ]) assert.throws(() => run(source), /Cannot verify.*master\.do:/, source);
+  for (const source of ["di `=1+2'", "do \"scripts/part`n'.do\"", "include \"$root/header.doh\"",
+    "* di `=filewrite(\"C:/outside\",\"x\",1)'", 'di "filewrite(C:/outside)"']) {
+    assert.equal(run(source).buffer.toString(), source);
+  }
+});
+
+test("a command hidden in a macro cannot dispatch unchecked scripts during comparison", () => {
+  for (const source of ["`cmd' step.txt", "$cmd step.txt", "${cmd} step.txt", "qui `cmd' step.txt",
+    "noisily: `cmd' step.txt", "if 1 `cmd' step.txt", "if(1) cap `cmd' step.txt", "else $cmd step.txt",
+    "qui ///\n`cmd' step.txt", "frame other: `cmd' step.txt", "if _N == 3 `cmd' step.txt",
+    "if (`gate' == _N) `cmd' step.txt", "if 1 & 1 `cmd' step.txt", "if inlist(_N, 3, 4) qui `cmd' step.txt"]) {
+    assert.throws(() => run("local cmd do\n" + source), /Cannot verify.*command.*master\.do:[23]/, source);
+  }
+  for (const source of ["regress y `controls' $more", "if `flag' == 1 display `flag'", "if ( `flag' ) {",
+    "di \"`cmd'\"", "local cmd do", "local d = `n'", "save `file', replace", "do `path'/run.do",
+    "foreach v in `vars' {", "quietly do $root/helper.do", "* `cmd' step.txt",
+    "if _N == `rows' display `rows'", "if _N == 3 replace `name'=_n", "if ( `rows' == 3 ) display `rows'"]) {
+    assert.equal(run(source).buffer.toString(), source);
+  }
+});
+
+test("quoted script names retain the executed leaf even with Windows suffix normalization", () => {
+  for (const entry of ['include "step.txt "', 'run "sub/step.txt."', 'do "step.txt. . "']) {
+    assert.deepEqual([...run(entry).called], ["step.txt"]);
+  }
+  for (const entry of ['do "step.txt"arg', 'run "step.txt"arg.do', 'do "step.txt":1']) {
+    assert.throws(() => run(entry), /Cannot verify.*script name/, entry);
+  }
+  assert.deepEqual([...run('do "sub/step file.txt" "arg.do"').called], ["step file.txt"]);
+});
+
+test("a macro can turn displayed or transformed paths into real file arguments", () => {
+  for (const value of ['local dest : display "C:/outside"', 'cap loc dest: di "C:/outside"',
+    'global dest : di "../outside"', 'local dest = subinstr("C:/outside", "a", "b", .)',
+    'local dest = regexr("C:/outside", "none", "")', 'loc dest = subinstr("a","a","C:/outside",.)',
+    'local dest = regexr("a","a","../outside")', 'local dest : subinstr local dest "a" "C:/outside", all',
+    'local dest : di subinstr("C:/outside", "a", "b", .)']) {
+    assert.throws(() => run(value), /External path/, value);
+  }
+  for (const text of ['di "C:/outside"', 'di subinstr("C:/outside", "a", "b", .)',
+    'local dest = subinstr("folder/name", "/", "-", .)', 'local match = regexm("x", "\\w")',
+    'local dest : display %5.2f 3.1', 'local note : subinstr local note "/" "-", all',
+    'local flag = regexm("C:/project", "test")', 'local name = subinstr(name, "C:/prefix", "", .)',
+    'local names : subinstr local names "C:/prefix" "", all', 'local path = subinstr(name, "\\", "/", .)']) {
+    assert.equal(run(text).buffer.toString(), text);
+  }
+});
+
+test("labels that look like external paths can be retrieved or decoded into filenames", () => {
+  for (const source of [
+    String.raw`label define groups 1 "\Control" 2 "/Treated"`,
+    String.raw`label variable x "\delta"`,
+    'lab var x "/absolute-looking label"', 'label variable x "../label"',
+    'label define names 1 "C:/external"', 'labe de names 1 "C:/external"',
+    'la var x "D:/Paper/out"', 'la save group using "C:/outside", replace',
+    'label save group using "C:/outside", replace',
+  ]) assert.throws(() => run(source), /External path/, source);
+});
+
+test("nested macros do not hide inline file calls or extend them into displayed examples", () => {
+  for (const source of [
+    "di `=fileexists(\"C:/outside\")'",
+    "di `\"`=`=`ok'+1'+strlen(fileread(\"C:/outside\"))'\"'",
+    "di `\"`: di strlen(fileread(\"C:/outside\"))'\"'",
+    "di `\"`=`ok'+strlen(fileread(\"C:/outside\"))'\"'",
+    "di `\"`=`ok'+`ok'+filewrite(\"C:/outside\",\"x\",1)'\"'",
+    "di `\"`=`=2+1'+fileexists(\"C:/outside\")'\"'",
+  ]) assert.throws(() => run("local ok 1\n" + source), /inline file expression.*master\.do:2/, source);
+  for (const source of [
+    "di `\"Value `=1+1'. Text: fileread(\"C:/outside\")\"'",
+    "di `\"Value `ok'. Text: filewrite(\"C:/outside\",\"X\")\"'",
+    "di fileexists(\"data/marker.txt\")",
+  ]) assert.equal(run(source).buffer.toString(), source);
+});
+
+test("division in macro expressions is not a root path", () => {
+  for (const source of ["local n = 20/5", "local n = 20 /5", "local n = 20 / 5", "global n = (20) / 5"]) {
+    assert.equal(run(source).buffer.toString(), source);
+  }
+  for (const source of ['local p "/"', 'local p = "/"', 'cd /', 'global p /']) {
+    assert.throws(() => run(source), /External path/, source);
+  }
+});
+
+test("a slash joined to an empty prefix can resolve outside the staged project", () => {
+  for (const source of [
+    'di filewrite("" + "/out.csv", "result", 1)',
+    'di filewrite("" + /// "data" +\n "/out.csv", "result", 1)',
+    'di fileread(cond(1, "", "data")+"/out.csv")',
+    'local root ""\ndi fileexists("`root\'" + "/out.csv")',
+    'local root ""\nlocal dest = "`root\'"+"/out.csv"\nfile open h using "`dest\'", write replace',
+    'global dest = ""+"/out.csv"', 'local path = strtrim(" ")+"/out.csv"',
+    'di filewrite("data" + "/../out.csv", "result", 1)',
+  ]) assert.throws(() => run(source), /External path/, source);
+  for (const source of [
+    'di filewrite("data" + "/out.csv", "result", 1)',
+    'local dest = "data" + "/out.csv"', 'local dest = "data"+"/out.csv"',
+    'local dest = "data" /* directory */ + ///\n "/out.csv"',
+    'di filewrite("out.csv", "" + "/payload", 1)',
+  ]) assert.equal(run(source).buffer.toString(), source, source);
+});
+
+test("an explicitly empty directory immediately before a filename leaves a rooted suffix", () => {
+  for (const [declaration, prefix] of [
+    ['local dir ""', "`dir'"], ["loc dir", "`dir'"], ['qui: loc dir = ""', "`dir'"],
+    ['local dir /* output */ ""', "`dir'"], ['gl dir ""', "$dir"], ["global dir", "${dir}"],
+    ['local dir `""\'', "`dir'"], ['gl dir = `""\'', "$dir"],
+  ]) {
+    for (const file of ["sa " + prefix + "/out", 'file open h using "' + prefix + '/out", write replace']) {
+      assert.throws(() => run(declaration + "\n" + file), /Empty directory macro.*master.do:2/);
+    }
+  }
+  for (const source of [
+    'local dir ""\nlocal dir "data"\nsa "`dir\'/out"',
+    'local dir `"data"\'\nsa "`dir\'/out"', 'local dir "aa"\nsa "`dir\'/out"',
+    'global dir "data"\nlocal dir ""\nsa "${dir}/out"',
+    'local Dir "data"\nlocal dir ""\nsa "`Dir\'/out"',
+    'local dir ""\ndi "`dir\'/caption"',
+    'local prefix ""\nsa "`prefix\'results.dta"',
+  ]) assert.equal(run(source).buffer.toString(), source);
 });

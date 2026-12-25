@@ -72,3 +72,17 @@ test("Stata count receipts catch omissions inside a combined file",t=>{
   fs.writeFileSync(receipt,"both.ster\t1\n");
   assert.throws(()=>snapshot(dir,map,receipt),/differs/);
 });
+
+test("exact coverage needs distinct trimmed labels and a readable selection", () => {
+  const state = {version:1, files:[{names:["x","y"]}]};
+  const config = {sheet:"A & B", rows:[2], labels:{x:" Basic ", y:"Adjusted"}, exact:true};
+  assert.deepEqual(compare(state,state,book,config).missingTable,[]);
+  assert.throws(()=>compare(state,state,book,{...config,labels:{x:" Basic ",y:"Basic"}}),/Ambiguous/);
+  const unseen = compare(state,state,book,{...config,rows:[999]});
+  assert.equal(unseen.missingTable, null);
+  assert.deepEqual(unseen.unverified, ["x","y"]);
+  for(const selection of [{rows:["2"]},{rows:[]},{columns:["A2"]},{columns:[]},{add:["x"],drop:["x"]}]){
+    assert.throws(()=>compare(state,state,book,{...config,...selection}),/Invalid|conflict/);
+  }
+  assert.throws(()=>compare(state,{version:1,files:[{names:["x","x"]}]},book,config),/duplicate/);
+});

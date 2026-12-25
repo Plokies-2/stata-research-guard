@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { findResultChanges, formatResultChanges } = require("../hooks/stata-result-changes.cjs");
+const { findResultChanges, formatResultChanges, formatResultSummary } = require("../hooks/stata-result-changes.cjs");
 
 const hooks = path.join(__dirname, "..", "hooks");
 
@@ -202,14 +202,18 @@ test("removing a variable projection in favor of an export varlist checks the ta
   const after = 'keep if s == 1\nkeep id x z\nexport delimited id x using "summary.csv", replace\n';
   fs.writeFileSync(beforeFile, before);
   fs.writeFileSync(model, after);
+  // With x before id in memory, drop z exports x,id. The explicit varlist exports id,x.
   assert.deepEqual(findResultChanges(before, after), [{ oldLine: 3, newLine: undefined, differences: [
     { category: "data projection", before: "drop z", after: "" },
+  ] }, { oldLine: 4, newLine: 3, differences: [
+    { category: "export columns", before: "_all", after: "id x" },
   ] }]);
   assert.deepEqual(findResultChanges("keep id x z", "quietly keep id x"), [{ oldLine: 1, newLine: 1, differences: [
     { category: "data projection", before: "keep id x z", after: "keep id x" },
   ] }]);
   const output = execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), beforeFile, model], { encoding: "utf8" });
   assert.match(output, /before 3, after –\) data projection drop z → \(none\)/);
+  assert.match(output, /before 4, after 3\) export columns _all → id x/);
   assert.match(output, /returned data, column order and r\(k_drop\) immediately.*caller loads another file/);
   assert.match(output, /intended projection is ambiguous, keep the original projection and give the proposed change, reason and expected effect in one line under Points to confirm/);
   assert.match(output, /single intended projection.*report the evidence and the change in returned data/);
@@ -650,4 +654,1337 @@ test("foreach scope aliases and abbreviated delimiters preserve comparison and c
   assert.deepEqual(result.map(c => [c.oldLine, c.newLine]), [[2,2]]);
   const caller = findResultChanges("loc outcomes y z\nforeach y of loc outcomes {", "args outcomes\nforeach y of loc outcomes {");
   assert.equal(caller[0].differences[0].category, "caller contract");
+});
+
+test("panel methods, panel keys and time spacing change the fitted question", () => {
+  for (const fit of ["xtreg y x", "xtlogit d x", "xtprobit d x", "xtpoisson n x", "xtivreg y (x=z)"]) {
+    assert.deepEqual(findResultChanges(fit, fit + ", re"), [], fit);
+    const method = fit.startsWith("xtprobit") ? "pa" : "fe";
+    const [change] = findResultChanges(fit + ", " + method, fit + ", re");
+    assert.deepEqual(change.differences, [{ category: "panel model", before: method, after: "re" }], fit);
+  }
+  assert.equal(findResultChanges("xtivreg y (x=z), fe", "xtivreg y (x=z), fd")[0].differences[0].after, "fd");
+  for (const [a, b] of [["xtset id t", "xtset district t"], ["tsset id t, del(1)", "tsset id t, delta(2)"]]) {
+    assert.equal(findResultChanges(a, b)[0].differences[0].category, "panel/time settings");
+  }
+  assert.deepEqual(findResultChanges("tsset id t, del(1)", "tsset id t, delta(1)"), []);
+  assert.deepEqual(findResultChanges("xtset", ""), []);
+  assert.deepEqual(findResultChanges("xtprobit d x, fe", "xtprobit d x"), []);
+  assert.deepEqual(findResultChanges("xtreg y x, fd", "xtreg y x"), []);
+});
+
+test("regress variance options and expression aliases stay in context", () => {
+  for (const [a, b] of [["hc", "vce(hc2)"], ["hc3", "vce(hc3)"], ["ms", "mse1"], ["mse", "mse1"]]) {
+    assert.deepEqual(findResultChanges("reg y x, " + a, "regress y x, " + b), []);
+    assert.equal(findResultChanges("reg y x, " + a, "reg y x")[0].differences[0].category, "VCE");
+  }
+  assert.deepEqual(findResultChanges("reg y x", "reg y x, vce(ols)"), []);
+  assert.deepEqual(findResultChanges("reg y x if !mi(x)", "reg y x if !missing(x)"), []);
+  assert.deepEqual(findResultChanges("reg y x, m", "reg y x"), []);
+  assert.deepEqual(findResultChanges("scatter y x, hc", "scatter y x"), []);
+  assert.equal(findResultChanges("reg y x [pw=w]", "reg y x [pw=w], vce(ols)").length, 1);
+  assert.equal(findResultChanges("reg y x if mi", "reg y x if missing").length, 1);
+  assert.equal(findResultChanges("reg y x, hc2", "reg y x, hc3").length, 1);
+});
+
+test("changing an execution condition alone can select a different fit or filter", () => {
+  for (const command of ["reg y x", "keep if selected", "replace x = x / 100"]) {
+    const [change] = findResultChanges("if `k' == 1 " + command, "if `k' == 2 " + command);
+    assert.deepEqual(change.differences, [{ category: "execution condition", before: "if `k' == 1", after: "if `k' == 2" }]);
+  }
+  assert.deepEqual(findResultChanges("if day di 1", "if night di 1"), []);
+  assert.deepEqual(findResultChanges("qui if day reg y x", "if day regress y x"), []);
+});
+
+test("compare changes that overwrite or transform the same data", () => {
+  for (const [a, b, category] of [
+    ["gen double key = id", "gen key = id", "storage type"],
+    ["reg y x", "replace x=x*100\nreg y x", "expression"],
+    ["egen t=total(x)", "egen t=total(x), missing", "missing-value handling"],
+    ["egen m=mean(x), by(id)", "egen m=mean(x), by(region)", "by group/order"],
+    ["egen q=pctile(x), p(10)", "egen q=pctile(x), p(90)", "summary statistic"],
+    ["recode x (3=1)", "recode x (3=0)", "recode"],
+    ["recode x (3=1), gen(d)", "recode x (3=1)", "recode"],
+    ["duplicates drop id, force", "duplicates drop id year, force", "sample"],
+    ["sort id year\ngen lag=x[_n-1]", "sort year id\ngen lag=x[_n-1]", "sort order"],
+    ["merge 1:1 id using d, update", "merge 1:1 id using d, update replace", "merge options"],
+    ["merge 1:1 id using d, keepus(x)", "merge 1:1 id using d, keepus(y)", "merge options"],
+    ["merge 1:1 id using d", "merge 1:1 id using d, force", "merge options"],
+    ["append using b\nreg y x", "reg y x", "input data"],
+    ["use id x using d", "use id y using d", "data projection"],
+    ["import delimited using a.csv", "import delim using b.csv", "input data"],
+    ["import excel using a.xlsx, sheet(\"old\")", "import exc using a.xlsx, sheet(\"new\")", "input data"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c => c.differences.map(d => d.category)), [category], a);
+});
+
+test("spelling, merge option order and unchanged data definitions stay quiet", () => {
+  for (const [a,b] of [
+    ["gen key=id", "gen double key=id"],
+    ["egen t=total(x), m", "egen t=total(x), missing"],
+    ["egen q=pctile(x)", "egen q=pctile(x), p(50)"],
+    ["recode x (3=1), g(d)", "recode x (3=1), generate(d)"],
+    ["so id year", "sort id year"],
+    ["mer 1:1 id using d, keepus(x) update replace", "merge 1:1 id using d, replace update keepusing(x)"],
+    ["merge 1:1 id using d, keep(match)", "mer 1:1 id using d, keep(3)"],
+    ["merge 1:1 id using d, keep(master match)", "mer 1:1 id using d, keep(3 1)"],
+    ["import exc \"two words.xlsx\", sheet(\"main\")", "import excel using \"two words.xlsx\", sheet(\"main\")"],
+    ["duplicates report x", "duplicates report y"],
+    ["display \"replace x=x*100\"", "display \"egen t=total(x), missing\""],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("estimation slots, restore names and reported terms matter independently of formatting", () => {
+  for (const [a,b,category] of [
+    ["est save fits, append", "estimates save fits, replace", "estimate storage"],
+    ["est use fits", "estimates use fits, number(2)", "estimate source"],
+    ["est res main", "estimates restore adjusted", "estimate source"],
+    ["etable, estimates(a b)", "etable, est(b a)", "reported results"],
+    ["esttab base adj, keep(x)", "esttab base adj, keep(z)", "reported results"],
+    ["esttab base adj using out.tex", "esttab adj base using out.tex", "reported results"],
+    ["lincom x + z", "lincom x - z", "reported results"],
+    ["margins, dydx(x)", "margins, dydx(z)", "reported results"],
+    ["margins, at(x=1)", "margins, at(x=2)", "reported results"],
+    ["reg y x, level(90)", "reg y x, level(99)", "reported results"],
+    ["reg y x, beta", "reg y x", "reported results"],
+    ["su x\nlocal m=r(mean)", "summarize y\nlocal m=r(mean)", "summary variables"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), [category], a);
+  for (const [a,b] of [
+    ["est use fits", 'estimates use "fits.ster", number(1)'],
+    ["est use fits, num(2)", "estimates use fits, number(2)"],
+    ["est res base", "estimates restore base"],
+    ["est sto main", "estimates store main"],
+    ["etable, est(a b) title(\"new\")", "etable, estimates(a b)"],
+    ["esttab a b, keep(x) b(3)", "esttab a b, keep(x) b(4)"],
+    ["reg y x, l(90) b", "regress y x, beta level(90)"],
+    ["reg y x", "reg y x\nsummarize y"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("a reused estimate name cannot pair unrelated fits or invent changes in an identical file", () => {
+  const a = "regress y x\nestimates store a\nregress y z\nestimates store a\n";
+  const b = a.replace("regress y z", "regress y z w");
+  assert.deepEqual(findResultChanges(a, a), []);
+  assert.deepEqual(findResultChanges(a, b), [{
+    oldLine: 3, newLine: 3,
+    differences: [{ category: "model", before: "regress y z", after: "regress y z w" }],
+  }]);
+  assert.deepEqual(findResultChanges(b, a).map(x => [x.oldLine, x.newLine]), [[3, 3]]);
+  assert.deepEqual(findResultChanges(a, a.replaceAll("estimates store", "est sto")), []);
+});
+
+test("moving a fit with its stored name differs from switching the stored results", () => {
+  const a = "reg y x\nest sto base", b = "reg y x z\nest sto adj";
+  const before = a + "\n" + b;
+  assert.deepEqual(findResultChanges(before, b + "\n" + a), []);
+  const swapped = "reg y x z\nest sto base\nreg y x\nest sto adj";
+  assert.deepEqual(findResultChanges(before, swapped).map(c=>[c.oldLine,c.newLine,c.differences[0].category]),
+    [[1,1,"model"],[3,3,"model"]]);
+  const renamed = "reg y x\nest sto adj\nreg y x z\nest sto base";
+  assert.deepEqual(findResultChanges(before, renamed).map(c=>[c.oldLine,c.newLine]), [[1,3],[3,1]]);
+});
+
+test("equivalent spellings across repeated outcomes and renaming one store do not invent fits", () => {
+  const a = "reg y x, r\nreg y z, cl(firm)";
+  const b = "regress y x, vce(robust)\nregress y z, vce(cluster firm)";
+  assert.deepEqual(findResultChanges(a,b), []);
+  assert.deepEqual(findResultChanges("reg y x, nocons level(90)\nreg y z, nocons level(90)",
+    "reg y x, l(90) noc\nreg y z, l(90) noc"), []);
+  assert.deepEqual(findResultChanges(a,b.replace("firm", "area")).map(c=>[c.oldLine,c.newLine,c.differences[0].category]),
+    [[2,2,"VCE"]]);
+  for (const suffix of ["", "\nestimates store full"]) {
+    const changes = findResultChanges("reg y x\nest sto base", "reg y x" + suffix);
+    assert.deepEqual(changes.flatMap(c=>c.differences.map(d=>d.category)), ["estimate storage"]);
+  }
+});
+
+test("visible macro definitions and foreach word boundaries can change a fit", () => {
+  for (const [a,b,category] of [
+    ["local sample x>=0\nreg y x if `sample'", "local sample x>=1\nreg y x if `sample'", "local list"],
+    ["global rhs $basic age\nreg y $rhs", "global rhs $basic income\nreg y $rhs", "global list"],
+    ["global rhs $basic age\nreg y ${rhs}", "global rhs $basic income\nreg y ${rhs}", "global list"],
+    ["foreach x in high-income low-income {", "foreach x in high - income low - income {", "foreach list"],
+    ['foreach x in "a b" c {', "foreach x in a b c {", "foreach list"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), [category], a);
+  assert.deepEqual(findResultChanges("global rhs $basic age\ndi 1", "global rhs $basic income\ndi 1"), []);
+  assert.deepEqual(findResultChanges("reg y $rhs", "reg y ${rhs}"), []);
+  assert.deepEqual(findResultChanges("reg y x if x>0", "reg y c.x if (x>0)"), []);
+  assert.equal(findResultChanges("reg y c.x##c.z", "reg y x##c.z").length, 1);
+  assert.equal(findResultChanges("reg y x if (x>0 | x<2) & s", "reg y x if x>0 | x<2 & s").length, 1);
+});
+
+test("crossing a sample filter or moving e(sample) to a different fit needs review", () => {
+  for (const [a,b] of [
+    ["reg y x\nkeep if s", "keep if s\nreg y x"],
+    ["reg y x\ngen flag=e(sample)\nreg y z", "reg y x\nreg y z\ngen flag=e(sample)"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), ["estimation order"]);
+  assert.deepEqual(findResultChanges("reg y x\ndi 1", "di 1\nreg y x"), []);
+  assert.deepEqual(findResultChanges("reg y x\nreg z x", "reg z x\nreg y x"), []);
+  const guarded = "if `run' == 1 {\nreg y x\n}";
+  assert.equal(findResultChanges(guarded,guarded.replace("== 1", "== 2"))[0].differences[0].category, "execution condition");
+  assert.deepEqual(findResultChanges("if a {\ndi 1\n}", "if b {\ndi 1\n}"), []);
+});
+
+test("macro adjacency, branch ownership and data order survive whitespace normalization", () => {
+  for (const [a,b] of [
+    ["reg y ${rhs}age", "reg y $rhs age"],
+    ["reg y `rhs'age", "reg y `rhs' age"],
+    ["reg y pre`rhs'", "reg y pre `rhs'"],
+    ["reg y `p'`s'", "reg y `p' `s'"],
+    ["reg y `p'$s", "reg y `p' $s"],
+    ["reg y ${p}`s'", "reg y $p `s'"],
+    ["reg y ${p}${s}", "reg y $p $s"],
+    ["reg y ${p}z", "reg y $pz"],
+    ["if a {\nreg y x\n}\nif b {\nreg y z\n}", "if a {\nreg y z\n}\nif b {\nreg y x\n}"],
+    ["if a {\nreplace x=1\n}", "if b {\nreplace x=1\n}"],
+    ["reg y x\nreplace x=x*2", "replace x=x*2\nreg y x"],
+    ["reg y x\nkeep if t\nreg z x", "reg z x\nkeep if t\nreg y x"],
+  ]) assert.ok(findResultChanges(a,b).length, a);
+  for (const same of ["reg y x\nkeep if s\nreg y x", "reg y x\nreplace x=x*2\nreg y x"]) {
+    assert.deepEqual(findResultChanges(same, "* note\n"+same), []);
+  }
+  assert.deepEqual(findResultChanges("reg y ${p}${s}", "reg y $p$s"), []);
+  assert.deepEqual(findResultChanges("reg y `p'${s}", "reg y `p'$s"), []);
+  assert.deepEqual(findResultChanges("reg y x, hc3 r","reg y x, robust"), []);
+  assert.deepEqual(findResultChanges("reg y x, hc2 cl(id)","reg y x, cluster(id)"), []);
+});
+
+test("a filter crossing a fit stays visible beside independent edits without duplicating a direct change", () => {
+  const y = "regress y x\n", z = "regress z x\n", filter = "keep if group == 1\n";
+  const categories = (a, b) => findResultChanges(a, b).flatMap(c => c.differences.map(d => d.category));
+  assert.deepEqual(categories("local cutoff 1\n" + y + filter + z, "local cutoff 2\n" + filter + y + z),
+    ["local list", "estimation order"]);
+  assert.deepEqual(categories(y + filter + z, filter + y + "reg z x w\n"), ["model", "estimation order"]);
+  assert.deepEqual(categories(y + filter + z, filter + y + z + "drop if test\n"), ["sample", "estimation order"]);
+  for (const [before, after] of [
+    [y + z, filter + y + z],
+    [filter + y + z, y + z],
+    [y + filter + z, "keep if group == 2\n" + y + z],
+    [filter + y + z, "drop if test\n" + filter + y + z],
+  ]) assert.deepEqual(categories(before, after), ["sample"]);
+  assert.deepEqual(categories(filter + y + z, filter + z + "reg y c.x\n"), []);
+  const lower = "keep if x > 0\n", upper = "keep if x < 2\n";
+  assert.deepEqual(categories(lower + y + upper + z, upper + y + lower + z), ["estimation order"]);
+  assert.deepEqual(categories(lower + upper + y, upper + lower + y), []);
+  assert.deepEqual(categories(lower + y, "keep if (x>0)\n" + y), []);
+  const scale = "replace x=x*2\n";
+  assert.deepEqual(categories(scale + y + scale, scale + scale + y), ["estimation order"]);
+});
+
+test("manual comparisons retain distinct legacy bytes and a physical line after a CR comment", t => {
+  const { cwd, model } = project(t);
+  const before = path.join(cwd, "prior.do");
+  const source = hex => Buffer.concat([Buffer.from('* heading\rreg y x if region == "'), Buffer.from(hex,"hex"), Buffer.from('"\r')]);
+  fs.writeFileSync(before, source("b0a1")); // CP949 가
+  fs.writeFileSync(model, source("b0a2")); // CP949 각
+  const compare = after => execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), before, after],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  assert.match(compare(model), /before 2, after 2.*sample/);
+  assert.match(compare(before), /No tracked/);
+  assert.deepEqual(fs.readFileSync(model), source("b0a2"));
+});
+
+test("reghdfe absorbs bare categories like i. but preserves heterogeneous slope syntax", () => {
+  const fit = term => "reghdfe y x, absorb(" + term + ")";
+  assert.deepEqual(findResultChanges(fit("id year"), fit("i.id i.year")), []);
+  assert.deepEqual(findResultChanges(fit("id#c.year"), fit("i.id#c.year")), []);
+  for (const term of ["id##c.year", "region#c.year", "id#year"]) {
+    assert.equal(findResultChanges(fit("id#c.year"), fit(term))[0].differences[0].category, "fixed effects");
+  }
+  assert.notDeepEqual(findResultChanges("areg y x, absorb(id)", "areg y x, absorb(i.id)"), []);
+});
+
+test("a still-used macro can disappear or move across the same fit without a Stata error", () => {
+  const reg = "reg y x `rhs'";
+  const sample = "local pick if year>3\nreg y x `pick'";
+  for (const [before, after, expected] of [
+    ["local rhs z w\n" + reg, reg, "local list"],
+    [reg, "local rhs z w\n" + reg, "local list"],
+    [sample, sample.split("\n")[1], "local list"],
+    ["global rhs z w\nreg y x $rhs", "reg y x $rhs", "global list"],
+    ["local rhs z\n" + reg, reg + "\nlocal rhs z", "local list"],
+    ["local rhs z\nlocal rhs w\n" + reg, "local rhs w\nlocal rhs z\n" + reg, "local list"],
+    ["local rhs z\n" + reg + "\nlocal rhs w", "local rhs w\n" + reg + "\nlocal rhs z", "local list"],
+    ['local file "a.dta"\nuse "`file\'"', 'local file "b.dta"\nuse "`file\'"', "local list"],
+    ["local ys y z\nforeach y of local ys {", "foreach y of local ys {", "caller contract"],
+    ["local k = 3\nforvalues i=1/`k' {", "forvalues i=1/`k' {", "local list"],
+  ]) {
+    const rows = findResultChanges(before, after);
+    assert.deepEqual(rows.flatMap(r => r.differences.map(d => d.category)), [expected], before);
+    assert.notEqual(rows[0].differences[0].before, rows[0].differences[0].after);
+  }
+  const repeated = reg + "\nreg z x `rhs'";
+  assert.equal(findResultChanges("local rhs w\n" + repeated, repeated).length, 1);
+  const mixed = findResultChanges("local rhs z\n" + reg, reg + ", robust");
+  assert.deepEqual(mixed.flatMap(c => c.differences.map(d => d.category)).sort(), ["VCE", "local list"]);
+  const sameLine = "#delimit ;\n" + reg + " `pick';";
+  const deleted = findResultChanges(sameLine.replace("reg ", "local rhs z; local pick if year>3; reg "), sameLine);
+  assert.equal(deleted.length, 2);
+  assert.deepEqual(findResultChanges("local rhs z\n" + reg, 'loc rhs "z"\n' + reg), []);
+  assert.deepEqual(findResultChanges("local unused z\n" + reg, reg), []);
+  assert.deepEqual(findResultChanges("local rhs z\n" + reg, "local rhs z\n" + reg + "\nlocal rhs z"), []);
+  assert.deepEqual(findResultChanges("local file x.dta\ndi 1", "local file y.dta\ndi 1"), []);
+});
+
+test("regress weights retain their own defaults, aliases and explicit VCE overrides", () => {
+  const fit = (weight, vce = "") => "reg y x if age>20 [" + weight + "=w]" + vce;
+  for (const [name, short] of [["cellsize","aw"], ["frequency","fw"], ["weight","aw"]]) {
+    for (let n = name === "weight" ? 1 : 4; n <= name.length; n++) {
+      assert.deepEqual(findResultChanges(fit(name.slice(0, n)), fit(short)), [], name.slice(0, n));
+    }
+  }
+  for (const weight of ["aw", "fw", "iw", "pw"]) {
+    const [standard, other] = weight === "pw" ? ["robust", "cluster id"] : ["ols", "robust"];
+    assert.deepEqual(findResultChanges(fit(weight), fit(weight, ", vce(" + standard + ")")), []);
+    assert.equal(findResultChanges(fit(weight), fit(weight, ", vce(" + other + ")"))[0].differences[0].category, "VCE");
+    assert.notDeepEqual(findResultChanges(fit(weight[0]), fit(weight)), []);
+  }
+  assert.deepEqual(findResultChanges(fit("freq"), fit("cell"))[0].differences, [
+    { category: "weights", before: "[ fw = w ]", after: "[ aw = w ]" },
+  ]);
+  assert.notDeepEqual(findResultChanges("logit d x [w=w]", "logit d x [aw=w]"), []);
+});
+
+test("outer sample parentheses and unary negation preserve inner comparisons and strings", () => {
+  assert.deepEqual(findResultChanges("reg y x if ((~mi(x)))", "regress y x if !missing(x)"), []);
+  for (const [a, b] of [["(x>0) & (z>1)", "x>0"], ["(~mi(x))", "mi(x)"], ['name=="~"', 'name=="!"']]) {
+    assert.ok(findResultChanges("reg y x if " + a, "reg y x if " + b).length, a);
+  }
+});
+
+test("data writes keep destinations, replacement modes and label choices visible", () => {
+  for (const [a, b] of [
+    ['save "out/processed", replace', 'sa "input/raw", replace'],
+    ["save result", "save result, replace"],
+    ["save a, replace", "save, replace"],
+    ["saveold a, version(13) replace", "saveold a, version(12) replace"],
+    ["erase output.dta", "erase raw.dta"],
+    ["copy a.dta b.dta", "copy a.dta raw.dta, replace"],
+    ["reg y x\nsave a, replace", "reg y x"],
+    ["reg y x", "reg y x\nsave raw, replace"],
+    ["export delim using a.csv", "export delim using b.csv"],
+    ["export delimited using a.csv, replace", "export delimited using a.csv, nolabel replace"],
+    ["export excel a.xlsx, sheet(A) replace", "export excel a.xlsx, sheet(B) replace"],
+    ["export excel a.xlsx, sheet(A, modify)", "export excel a.xlsx, sheet(A, replace)"],
+    ["export excel id using a.xlsx, firstrow(variables)", "export excel id using a.xlsx, firstrow(varlabels)"],
+    ["esttab m1 using t.tex, replace", "esttab m1 using other.tex, replace"],
+    ["esttab m1 using t.tex, replace", "esttab m1 using t.tex, append"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c => c.differences.map(d => d.category)), ["output file"], a);
+  for (const [a,b] of [
+    ["sa x, replace", 'save "x.dta", replace'],
+    ["save usingfoo", 'sa "usingfoo.dta"'],
+    ["export delimited using a.csv, replace nolabel", 'export delim "a", nolab replace'],
+    ['export exc "a", sh("Main") first(var) nol', "export excel using a.xlsx, nolabel firstrow(variables) sheet(Main)"],
+    ['esttab m1 using "t.tex", b(2) replace', "esttab m1 using t.tex, replace b(3)"],
+    ['display "save x, replace"', '* erase x.dta'],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("a data source or restore crossing a fit changes the live data", () => {
+  for (const cmd of ["merge 1:1 id using b", "append using more", "restore", "use new, clear"]) {
+    const before = "preserve\nkeep if year>3\nreg y x\n" + cmd;
+    const after = "preserve\nkeep if year>3\n" + cmd + "\nreg y x";
+    assert.deepEqual(findResultChanges(before,after).flatMap(c=>c.differences.map(d=>d.category)), ["estimation order"], cmd);
+  }
+  for (const [a,b] of [
+    ["use a, clear\nreg y x", "reg y x"],
+    ["do analysis.do", "do analysis_v2.do"],
+    ["include setup.do", "include other.do"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), ["input data"], a);
+  for (const [a,b] of [["u a", 'use "a.dta"'], ["mer 1:1 id using b", "merge 1:1 id using b.dta"],
+    ["do analysis", 'run "analysis.do"'], ["ap using a b.dta", "append using a.dta b"],
+    ["use a\nreg y x", 'use "a.dta"\nreg y x']]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("exponentiation and reported statistics matter independently of rounding", () => {
+  for (const [a,b] of [
+    ["lincom x+z", "lincom x+z, eform"],
+    ["esttab m1, se", "esttab m1, t"],
+    ["esttab m1, p", "esttab m1, ci"],
+    ["esttab m1, se", "esttab m1, se eform"],
+    ["etable, estimates(m) cstat(_r_se)", "etable, estimates(m) cstat(_r_p)"],
+    ["etable, mstat(N)", "etable, mstat(r2)"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), ["reported results"], a);
+  for (const [a,b] of [
+    ["esttab m1, se", "esttab m1, se(3)"],
+    ["esttab m1", "esttab m1, t(3)"],
+    ["etable, cstat(_r_se)", "etable, cstat(_r_se, nformat(%9.3f))"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("fit prefixes and outer conditions retain the model and the data it runs on", () => {
+  for (const prefix of ["frame A:", "version 18:", "collect:", "jackknife:", "jackknife, cluster(id):"]) {
+    const before = prefix + " reg y x";
+    assert.deepEqual(findResultChanges(before, prefix + " quietly regress y x"), [], prefix);
+    assert.deepEqual(findResultChanges(before, prefix + " reg y z")[0]?.differences.map(d=>d.category), ["model"], prefix);
+  }
+  for (const [a,b,category] of [
+    ["frame A: reg y x", "frame B: reg y x", "estimation prefix"],
+    ["frame A {\nreg y x\n}", "frame B {\nreg y x\n}", "data frame"],
+    ["frame change A\nreg y x", "frame change B\nreg y x", "data frame"],
+    ["jackknife: reg y x", "jackknife, cluster(id): reg y x", "estimation prefix"],
+    ["if 1 {\nquietly {\nreg y x\n}\n}", "if 0 {\nquietly {\nreg y x\n}\n}", "execution condition"],
+    ["if k {\nif s {\nreg y x\n}\n}", "if j {\nif s {\nreg y x\n}\n}", "execution condition"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), [category], a);
+  assert.deepEqual(findResultChanges("if k {\nreg y x\n}", "if k {\nquietly {\nreg y x\n}\n}"), []);
+});
+
+test("survey sampling units and survival failures are inputs to unchanged fits", () => {
+  for (const [a,b,category] of [
+    ["svyset id [pw=w], strata(g)", "svyset psu [pw=w], strata(g)", "survey design"],
+    ["svyset id, str(g)", "svyset id, strata(region)", "survey design"],
+    ["svyset id [pw=w], strata(g)", "svyset id [pw=w2], strata(g)", "weights"],
+    ["stset time, failure(d)", "stset time, failure(d2)", "survival settings"],
+    ["stset time, f(d)", "stset duration, f(d)", "survival settings"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), [category], a);
+  assert.deepEqual(findResultChanges("svyset id [pw=w], str(g)", "svyset id [pweight=w], strata(g)"), []);
+  assert.deepEqual(findResultChanges("stset time, f(d)", "stset time, failure(d)"), []);
+  assert.deepEqual(findResultChanges("svyset", "stset"), []);
+});
+
+test("panel options separate actual methods from their defaults and legal spellings", () => {
+  for (const [a,b] of [
+    ["xtreg y x, re", "xtreg y x, re sa"], ["xtreg y x, be", "xtreg y x, be wls"],
+    ["xtreg y x, pa", "xtreg y x, pa corr(independent)"],
+    ["xtlogit d x, intp(8)", "xtlogit d x, intpoints(16)"],
+    ["xtprobit d x", "xtprobit d x, intm(ghermite)"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), ["model options"], a);
+  for (const [a,b] of [
+    ["xtreg y x, pa", "xtreg y x, pa corr(exchangeable)"],
+    ["xtreg y x, pa c(ind)", "xtreg y x, corr(independent) pa"],
+    ["xtreg y x, re", "xtreg y x, re vce(conventional)"],
+    ["xtlogit d x", "xtlogit d x, re intp(12)"],
+    ["xtprobit d x, re intm(mvaghermite)", "xtprobit d x"],
+    ["xtlogit d x, intp(8)", "xtlogit d x, intpoints(8)"],
+    ["tsset id year", "tsset id year, del(1)"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("removing a directly consumed generated name can silently select a longer variable", () => {
+  const gen = "gen proxy=x\n", fit = "reg y proxy";
+  for (const [a,b] of [[gen + fit, fit], [fit, gen + fit], [gen + fit, fit + "\n" + gen]]) {
+    assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), ["expression"], a);
+  }
+  assert.deepEqual(findResultChanges(gen + fit, "gen proxy=z\n" + fit).flatMap(c=>c.differences.map(d=>d.category)), ["expression"]);
+  assert.deepEqual(findResultChanges(gen + fit, "gen transient=1\n" + gen + fit), []);
+  assert.deepEqual(findResultChanges("gen proxy=log(x)\n" + fit, "g proxy=ln(x)\n" + fit), []);
+  assert.deepEqual(findResultChanges("reg y c.(x z)", "reg y x z"), []);
+  assert.ok(findResultChanges("reg y c.(x z)#i.g", "reg y x z#i.g").length);
+  assert.ok(findResultChanges("reg y i.g#c.(x z)", "reg y i.g#x z").length);
+});
+
+test("an earlier edited filter keeps its line when the same filter occurs again", () => {
+  const source = "use first, clear\nkeep if ok==1\nregress y x\nuse second, clear\nkeep if ok==1\n";
+  const edit = source.replace("ok==1", "ok!=1");
+  for (const [a,b] of [[source,edit],[edit,source]]) {
+    const changes = findResultChanges(a,b);
+    assert.deepEqual(changes.map(c=>[c.oldLine,c.newLine,c.differences[0].category]), [[2,2,"sample"]]);
+  }
+  assert.deepEqual(findResultChanges(source, source.replace("ok==1", "(ok==1)")), []);
+  const fits = "reg y x\nkeep if ok\nreg y x\n", notes = "display 1\ndisplay 2\n";
+  assert.deepEqual(findResultChanges(fits+notes, notes+fits), []);
+  assert.equal(findResultChanges(fits, "reg y x\nreg y x\nkeep if ok\n")[0].differences[0].category, "estimation order");
+});
+
+test("a later assignment cleanup preserves the edited filter and both source lines", () => {
+  const first = "preserve\nkeep if ok == 1\nreg y x\nrestore\nkeep if ok == 1\nreg z x\n";
+  for (const line of ["gen flag = (x==1)", "replace flag = (x==1) if ok, nopromote"]) {
+    const a = first + line;
+    const b = first.replace("ok == 1", "ok != 1") + line.replace("(x==1)", "x==1");
+    for (const [before,after] of [[a,b],[b,a]]) assert.deepEqual(findResultChanges(before,after)
+      .map(c => [c.oldLine,c.newLine,...c.differences.map(d => d.category)]), [[2,2,"sample"]]);
+    assert.deepEqual(findResultChanges(a,b.replace("ok != 1", "(ok == 1)")), []);
+  }
+});
+
+test("a closing bracket cannot replace the closing parenthesis of a result or sample", () => {
+  for (const good of ["gen u=(x[_n+1])", "replace z=((x+1))", "keep if (x>0)", "reg y x if (ok)",
+    "scalar slope=(_b[x])", "local t=(_b[x])", "putexcel A1=(_b[x])", "matrix m=(e(b))"]) {
+    assert.ok(findResultChanges(good, good.slice(0,-1) + "]").length, good);
+  }
+});
+
+test("only complete assignment parentheses can be dropped from source comparisons", () => {
+  for (const [a,b] of [
+    ["gen byte d=((x != .)) if ok in 1/20", "gen byte d=x!=. if ok in 1/20"],
+    ["replace y=((x+z)*w) if ok", "replace y=(x+z)*w if ok"],
+    ['gen str8 s = ("a (b)")', 'gen str8 s="a (b)"'],
+    ["replace y = (`a' + `b') in 2/8", "replace y = `a'+`b' in 2/8"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+  for (const [a,b,category] of [
+    ["gen y=((x+z)*w)", "gen y=x+z*w", "expression"],
+    ["replace y=(x+z) if ok", "replace y=x+z if treated", "sample"],
+    ["gen y=(x) in 1/5", "gen y=x in 1/6", "sample"],
+    ["gen byte d=(x>0)", "gen double d=x>0", "storage type"],
+    ["replace y=(x!=.)", "replace y=x!=.a", "missing-value handling"],
+    ['gen s=("(a)")', 'gen s="a"', "expression"],
+    ["gen y=(`x')", "gen y=`z'", "expression"],
+    ["gen y=(1)", "gen y=()", "expression"],
+    ["gen y=(x+z)", "gen y=(x+z", "expression"],
+  ]) assert.ok(findResultChanges(a,b).some(c=>c.differences.some(d=>d.category===category)), a);
+});
+
+test("removing redundant indicator parentheses leaves the fixed effect in the short summary", () => {
+  const indicators = Array.from({length:6}, (_,i) => "gen flag"+i+" = (time=="+i+")").join("\n");
+  const fit = "\nreghdfe y x, absorb(firm time) vce(cluster firm)";
+  const findings = findResultChanges(indicators + fit, indicators.replace(/[()]/g, "") + fit.replace("firm time", "firm"));
+  assert.deepEqual(findings.flatMap(c=>c.differences.map(d=>d.category)), ["fixed effects"]);
+  assert.match(formatResultSummary([{file:"model.do", findings}]), /after 7\) fixed effects/);
+});
+
+test("a seed or bootstrap frequency crosses its reader only when the reader depends on it", () => {
+  const seed = "set seed 1234", draw = "bsample 40,w(freq)";
+  for (const [a,b,category] of [
+    [seed, "sample 20,count", "sample order"], [seed, "bsample 15,cl(id)", "sample order"],
+    [seed, 'display "drawing"\ngen u=runiform()', "sample order"], ["sort x row", "gen v=rnormal()", "sort order"],
+    [draw, "reg y x [fw=freq]", "estimation order"], [draw, "mean y [fw=freq]", "sample order"],
+    [draw, "reg y x in 1/30", "estimation order"], [draw, "gen prev=y[_n-1]", "sample order"],
+    ["keep if x>0\n" + draw, "egen avg=mean(y)", "sample order"],
+    [draw, "reg y x [fw=other]"], [draw, "egen n=mean(y)"], [seed, "sample 100"], [seed, 'gen s="runiform()"'],
+  ]) {
+    const left = a + "\n" + b, right = b + "\n" + a;
+    for (const [x,y] of [[left,right],[right,left]]) assert.deepEqual(findResultChanges(x,y)
+      .flatMap(c => c.differences.map(d => d.category)), category ? [category] : [], x);
+  }
+  assert.deepEqual(findResultChanges(seed+"\n"+seed+"\nsample 20", seed+"\nsample 20\n"+seed), []);
+  assert.equal(findResultChanges(draw+"\nreg y x [fw=freq]", "reg y x [fw=other]\n"+draw).length, 1);
+});
+
+test("sample draws distinguish selection, resampling clusters and estimation order", () => {
+  for (const [a,b,category = "sample"] of [
+    ["sample 20", "sample 20, count"], ["sample 20,c", "bsample 20"],
+    ["sample 20, by(site)", "sample 20, by(group)", "by group/order"],
+    ["bsample 20,cl(id)", "bsample 20,cl(site)"], ["bsample, str(id)", "bsample, str(site)"],
+    ["bsample, w(freq)", "bsample, w(other)"], ["bsample, cl(id)", "bsample _N, cl(id)"],
+    ["sample 20\nreg y x", "reg y x\nsample 20", "estimation order"],
+    ["bsample\negen m=mean(y)", "egen m=mean(y)\nbsample", "sample order"],
+    ["sort x\nsample 20", "sample 20\nsort x", "sort order"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), [category], a);
+  for (const [a,b] of [
+    ["sample 20, c by(group)", "by group: sample 20, count"], ["bsample", "bsample _N"],
+    ["bsample 20, cl(id) id(draw)", "bsample 20, idcluster(draw) cluster(id)"],
+    ["bsample, w(freq) str(group)", "bsample, strata(group) weight(freq)"],
+    ["sample 100\nreg y x", "reg y x\nsample 100"],
+    ["bsample, w(freq)\negen m=mean(y)", "egen m=mean(y)\nbsample, weight(freq)"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("session and factor settings change samples and reported comparisons across models", () => {
+  for (const [a,b,category] of [
+    ["set obs 180", "se ob 240", "sample settings"],
+    ["set rng mt64", "set rng kiss32", "sample settings"],
+    ["set rngstream 1", "set rngstream 2", "sample settings"],
+    ["set sortseed 151", "set sortseed 173", "sample settings"],
+    ["se l 90", "set level 95", "default confidence level"],
+    ["fvset b f group", "fvset base last group", "factor settings"],
+    ["fvset d asobs site", "fvset design asbalanced site", "factor settings"],
+    ["fvset clear group", "fvset clear site", "factor settings"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), [category], a);
+  for (const [a,b] of [
+    ["se ob 240", "set obs 240"], ["se l 90", "set level 90.0"],
+    ["fvset b freq group", "fvset base frequent group"], ["fvset d asbal site", "fvset design asbalanced site"],
+    ["fvset report group", "fvset report site"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("variable sources, precision, seeds and postestimation values remain visible", () => {
+  for (const [a,b,category] of [
+    ["ren x exposure", "rename z exposure", "rename"],
+    ["set type double", "set type float", "default storage type"],
+    ["set seed 123", "set seed 124", "random seed"],
+    ["reg y x\npredict p, xb", "reg y x\npredict p, residuals", "prediction"],
+    ["logit d x\npredict p", "logit d x\npredict p, xb", "prediction"],
+    ["reg y x\npredict p\nreg y z", "reg y x\nreg y z\npredict p", "estimation order"],
+    ["test x=z", "test x=0", "reported results"],
+  ]) assert.deepEqual(findResultChanges(a,b).flatMap(c=>c.differences.map(d=>d.category)), [category], a);
+  for (const [a,b] of [
+    ["ren x exposure", "rename x exposure"], ["test x", "test x=0"],
+    ["reg y x\npredict p", "reg y x\npredict p, xb"],
+    ["reg y x\npredict p, r", "reg y x\npredict p, residuals"],
+    ["logit d x\npredict p", "logit d x\npredict p, pr"],
+    ["set more off", "set more on"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("a new definition can activate a previously empty foreach or override an external list", () => {
+  for (const scope of ["local","global"]) {
+    const loop = "foreach a of " + scope + " outcomes {\nreg `a' x\n}";
+    const definition = scope + " outcomes y z";
+    const rows = findResultChanges(loop, definition + "\n" + loop);
+    assert.deepEqual(rows.flatMap(r=>r.differences.map(d=>d.category)), [scope + " list"]);
+    assert.equal(rows[0].differences[0].after, definition);
+    assert.deepEqual(findResultChanges(loop, loop + "\n" + definition), []);
+    assert.deepEqual(findResultChanges(loop + "\n" + definition, loop + "\n" + definition), []);
+  }
+});
+
+test("2sls stays one estimator word when pairing distinct IV outcomes", () => {
+  const old = "ivregress 2sls y (x=z)\nivregress 2sls price (x=z)";
+  const next = "ivregress gmm y (x=z)\nivregress 2sls price (x=w)";
+  const changed = findResultChanges(old, next);
+  assert.deepEqual(changed.map(r=>[r.oldLine,r.newLine]), [[1,1],[2,2]]);
+  assert.match(changed[0].differences[0].before, /ivregress 2sls y /);
+  assert.match(changed[0].differences[0].after, /ivregress gmm y /);
+  assert.notDeepEqual(findResultChanges(old, old.replace("2sls", "2 sls")), []);
+});
+
+test("a leading BOM change is visible alongside an independent result change", () => {
+  const plain = "reg y x if baseline\n", marked = "\uFEFF" + plain;
+  assert.deepEqual(findResultChanges(plain, marked).flatMap(c=>c.differences.map(d=>d.category)), ["source encoding"]);
+  assert.deepEqual(findResultChanges(marked, marked), []);
+  assert.deepEqual(findResultChanges(marked, "reg y x if changed\n").flatMap(c=>c.differences.map(d=>d.category)).sort(),
+    ["sample", "source encoding"]);
+  assert.deepEqual(findResultChanges('di "\uFEFF"', 'di "x"'), []);
+  assert.deepEqual(findResultChanges("abc\0", "abc\0"), []);
+});
+
+test("tabular column order, mapping and destinations survive qualifiers on either side of using", () => {
+  for (const format of ["delimited", "excel"]) {
+    const cmd = "export " + format + " ";
+    const a = cmd + "id year if keepme using ready";
+    assert.deepEqual(findResultChanges(a, cmd + "id year using ready if keepme"), []);
+    assert.deepEqual(findResultChanges(cmd + "_all using ready", cmd + "using ready"), []);
+    for (const [b, category] of [
+      [cmd + "id year if keepme using raw", "output file"],
+      [cmd + "year id using ready if keepme", "export columns"],
+      [cmd + "using ready if keepme", "export columns"],
+      [cmd + "id year if other using ready", "sample"],
+    ]) assert.deepEqual(findResultChanges(a, b).flatMap(c => c.differences.map(d => d.category)), [category]);
+  }
+  for (const [a, b] of [
+    ["import delim ID Y X using raw.csv", "import delim Y ID X using raw.csv"],
+    ["import excel ID=A Y=B using raw.xlsx", "import excel ID=B Y=A using raw.xlsx"],
+  ]) assert.deepEqual(findResultChanges(a, b)[0]?.differences.map(d => d.category), ["import columns"]);
+});
+
+test("CSV and Excel options distinguish altered values and rows from verified spellings", () => {
+  for (const [a, b] of [
+    ["import delim raw.csv, varn(1)", "import delim raw.csv, varnames(nonames)"],
+    ["import delim raw.csv, rowr(4:6)", "import delim raw.csv, rowrange(4:7)"],
+    ["import delim raw.csv, colr(1:2)", "import delim raw.csv, colrange(2:3)"],
+    ["import delim raw.csv", "import delim raw.csv, stringc(2)"],
+    ["import delim raw.csv, varn(nonames)", "import delim raw.csv, varn(nonames) numericc(2)"],
+    ["import delim raw.csv", 'import delim raw.csv, delim("|")'],
+    ["import delim raw.csv", "import delim raw.csv, case(pre)"],
+    ["import excel raw.xlsx, first", "import excel raw.xlsx, first all"],
+    ["import excel raw.xlsx, first", "import excel raw.xlsx, first case(l)"],
+    ["export delim raw", "export delim raw, dataf"],
+    ["export delim raw", "export delim raw, delim(tab)"],
+  ]) assert.equal(findResultChanges(a,b).length, 1, b);
+  for (const [a, b] of [
+    ["import delim raw, case(low)", 'import delimited using "raw.csv"'],
+    ["import delim raw, varn(1) stringc(2) rowr(2:5)", "import delimited raw, rowrange(2:5) stringcols(2) varnames(1)"],
+    ["import delim raw, delim(tab) numericc(2) colr(1:2)", "import delim raw, numericcols(2) colrange(1:2) delimiters(tab)"],
+    ["import excel raw.xlsx, first all", "import excel raw.xlsx, allstring firstrow case(preserve)"],
+    ['import excel raw.xlsx, first all("%8.1f")', 'import excel raw.xlsx, firstrow allstring("%8.1f")'],
+    ["import excel raw.xlsx, first case(u)", "import excel raw.xlsx, firstrow case(upper)"],
+    ["export delim raw, dataf", 'export delimited raw.csv, datafmt delimiter(",")'],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("an unchanged restriction, weight, cluster or FE can start using an abbreviation", () => {
+  for (const [definition, use] of [
+    ["gen indicator=year>3", "reg y x if indicator"],
+    ["gen indicator=year>3", "keep if indicator\nreg y x"],
+    ["gen mass=w", "reg y x [aw=mass]"],
+    ["gen firm=id", "reg y x, vce(cluster firm)"],
+    ["gen firm=id", "reg y x, cl(firm)"],
+    ["gen firm=id", "areg y x, absorb(firm)"],
+    ["gen firm=id", "xtset firm year\nxtreg y x, fe"],
+    ["gen team=mod(id,2)", "bysort team: reg y x"],
+    ["gen q=y", "ivregress 2sls q (x=z)"],
+    ["egen proxy=group(id)", "reg y proxy"],
+  ]) {
+    const defined = definition + "\n" + use;
+    for (const [before, after] of [[defined, use], [use, defined]]) {
+      const changes = findResultChanges(before, after).flatMap(row => row.differences);
+      assert.deepEqual(changes.map(d => d.category), ["expression"], use);
+      assert.match(changes[0].before || changes[0].after, /^(e?gen) /);
+    }
+  }
+  for (const [name, use] of [
+    ["indicator", 'reg y x if label=="not indicator here"'],
+    ["mass", "reg y x [aw=mass_old]"],
+    ["robust", "reg y x, vce(robust)"],
+    ["cluster", "reg y x, vce(cluster firm)"],
+    ["aw", "reg y x [aw=mass]"],
+    ["i", "reg y x i.id"],
+    ["c", "reg y c.x"],
+    ["L", "reg y L.x"],
+    ["sample", "reg y x if e(sample)"],
+    ["proxy", "use other, clear\nreg y proxy"],
+    ["proxy", "clear\nreg y proxy"],
+  ]) assert.deepEqual(findResultChanges("gen " + name + "=x\n" + use, use), [], use);
+});
+
+test("a moved filter still matters when the same fit changes or another filter is nearer", () => {
+  const y = "reg y x\n", filter = "keep if year>3\n", drop = "drop if year==8\n";
+  const categories = (a, b) => findResultChanges(a, b).flatMap(row => row.differences.map(d => d.category));
+  for (const [before, after, direct] of [
+    [y + filter, filter + "reg y x, robust\n", "VCE"],
+    [y + filter, filter + "reg y x [aw=w]\n", "weights"],
+    [y + filter, filter + "reg y x z\n", "model"],
+    ["local k 1\n" + filter + drop + y, "local k 2\n" + drop + y + filter, "local list"],
+    ["#delimit ;\nreg y x; keep if year>3;\n", "#delimit ;\nkeep if year>3; reg y x, robust;\n", "VCE"],
+  ]) {
+    assert.deepEqual(categories(before, after), [direct, "estimation order"]);
+    assert.deepEqual(categories(after, before), [direct, "estimation order"]);
+  }
+  assert.deepEqual(categories(drop + y, filter + drop + "reg y x, robust\n").sort(), ["VCE", "sample"]);
+  assert.deepEqual(categories(y + filter, "keep if year>5\nreg y x, robust\n").sort(), ["VCE", "sample"]);
+  assert.deepEqual(categories(filter + drop + y, drop + filter + "reg y x, robust\n"), ["VCE"]);
+});
+
+test("a sort only crossing a row-indexed fit needs review", () => {
+  const order = "sort year id\n";
+  for (const fit of ["reg y x in 1/40\n", "reg y x if _n<=40\n"]) {
+    const changes = findResultChanges(order + fit, fit + order);
+    assert.deepEqual(changes.flatMap(row => row.differences.map(d => d.category)), ["estimation order"]);
+  }
+  for (const fit of ["reg y x\n", "reg y x if year<5\n", 'reg y x if label=="_n"\n']) {
+    assert.deepEqual(findResultChanges(order + fit, fit + order), []);
+  }
+});
+
+test("a long edit shows the actual changed text and the manual comparison reaches the final fit", t => {
+  const { cwd, model } = project(t);
+  const controls = Array.from({ length: 30 }, (_, i) => "baseline_income_" + i);
+  const before = [
+    "reg wage " + controls.slice(0, 17).join(" ") + " urban_tax " + controls.slice(17).join(" "),
+    "reg cost x if " + controls.map(v => v + ">0").join(" & ") + " & active==1",
+    ...controls.map(y => "reg " + y + " x"),
+    "reg result approval, vce(cluster district)",
+  ].join("\n");
+  const after = before.replace("urban_tax", "rural_tax").replace("active==1", "active==0")
+    .replace(/(reg baseline_income_\d+ x)/g, "$1 z").replace("cluster district", "cluster household");
+  const brief = formatResultSummary([{ file: "model.do", findings: findResultChanges(before, after) }]);
+  assert.match(brief, /regress wage .*urban_tax.* → .*rural_tax/);
+  assert.match(brief, /active == 1 → .*active == 0/);
+  assert.match(brief, /more groups/);
+  assert.ok(brief.split("\n").length <= 8);
+  const key = "a".repeat(205);
+  const restriction = value => 'reg y x if code == "' + value + '"';
+  const repeated = findResultChanges(restriction(key), restriction(key + "a"));
+  const [left, right] = formatResultSummary([{ file:"model.do", findings:repeated }]).split(" sample ").at(-1).split(" → ");
+  assert.notEqual(left, right);
+  assert.ok(left.length <= 160 && right.length <= 160);
+  const source = path.join(cwd, "before.do");
+  fs.writeFileSync(source, before);
+  fs.writeFileSync(model, after);
+  const full = execFileSync(process.execPath, [path.join(hooks, "stata-result-changes.cjs"), source, model], { encoding: "utf8" });
+  assert.match(full, /baseline_income_0 .*urban_tax.*baseline_income_29 → .*rural_tax/);
+  assert.match(full, /active == 1 → .*active == 0/);
+  assert.match(full, /before 33, after 33\) VCE .*cluster district.* → .*cluster household/);
+  assert.doesNotMatch(full, /more changes/);
+});
+
+test("an unchanged immediate consumer can receive a different active estimation result", () => {
+  const y = "reg y x if year>=3\n", z = "reg z x if year<=3\n";
+  const changed = (tail, a = y, b = z) => findResultChanges(a + b + tail, b + a + tail);
+  for (const consumer of [
+    "predict double fitted, xb", "gen byte s=e(sample)", "estimates save current, replace",
+    "lincom x", "margins, dydx(x)", "test x", "etable", "gen beta = _b[x]", "gen sigma=_se[x]",
+    "scalar nn=e(N)", "keep if e(sample)", "summarize x if e(sample)",
+  ]) {
+    const changes = changed(consumer);
+    assert.deepEqual(changes.flatMap(row => row.differences.map(d => d.category)), ["estimation order"], consumer);
+    assert.match(changes[0].differences[0].before, /reg z x if year <= 3 then /);
+    assert.match(changes[0].differences[0].after, /reg y x if year >= 3 then /);
+  }
+  assert.equal(changed("predict p", "est restore a\n", "est restore b\n").length, 1);
+  for (const tail of ["", "label variable x \"X\"", 'di "e ( sample )"', "etable, estimates(a b)", "esttab a b"]) {
+    assert.deepEqual(changed(tail), [], tail);
+  }
+  for (const output of ["predict double p\n", "gen byte s=e(sample)\n", "est save first\n", "lincom x\n"]) {
+    assert.deepEqual(findResultChanges(y + output + z, z + y + output), [], output);
+  }
+  const pairY = y + "predict double py\n", pairZ = z + "predict double pz\n";
+  assert.deepEqual(findResultChanges(pairY + pairZ, pairZ + pairY), []);
+  assert.deepEqual(findResultChanges(y + "predict p\n", "reg y x if year>=4\npredict p\n")
+    .flatMap(row => row.differences.map(d => d.category)), ["sample"]);
+});
+
+test("etable preserves repeated statistic order within a section", () => {
+  for (const [a,b] of [["cstat(_r_b)", "cstat(_r_se)"], ["mstat(N)", "mstat(r2)"]]) {
+    const left = "etable, " + a + " " + b, right = "etable, " + b + " " + a;
+    assert.deepEqual(findResultChanges(left, right).flatMap(row => row.differences.map(d => d.category)), ["reported results"]);
+    assert.deepEqual(findResultChanges(left + " estimates(a b)", left.replace(", ", ", estimates(a b) ")), []);
+  }
+});
+
+test("macro whitespace is material in quoted sample values, not variable lists", () => {
+  const quoted = 'local selected "New York"\nkeep if area == "`selected\'"';
+  const changed = quoted.replace("New York", "New  York");
+  assert.deepEqual(findResultChanges(quoted, changed).flatMap(row => row.differences.map(d => d.category)), ["local list"]);
+  const file = 'global folder "first part"\nuse "input/$folder/test.dta"';
+  assert.equal(findResultChanges(file, file.replace("first part", "first  part")).length, 1);
+  const controls = 'local rhs "x z"\nreg y `rhs\' if area == "New York"';
+  assert.deepEqual(findResultChanges(controls, controls.replace("x z", "x  z")), []);
+  assert.deepEqual(findResultChanges(quoted, quoted.replace('"New York"', "New York")), []);
+});
+
+test("egen missing values, scaling and cut points change the data that enter a fit", () => {
+  for (const fn of ["rowtotal(a b)", "group(a b)", "tag(a b)"]) {
+    const cmd = "egen k = " + fn;
+    assert.deepEqual(findResultChanges(cmd, cmd + ", missing").flatMap(row => row.differences.map(d => d.category)),
+      ["missing-value handling"], cmd);
+    assert.deepEqual(findResultChanges(cmd + ", m", cmd + ", missing"), [], cmd);
+  }
+  for (const [fn, a, b] of [
+    ["std(x)", "", ", mean(100) sd(10)"], ["std(x)", ", sd(10)", ", sd(1)"],
+    ["cut(id)", ", at(0 2 5 25)", ", at(0 3 5 25)"], ["cut(id)", ", group(2)", ", group(3)"],
+    ["cut(id)", ", at(0 2 5 25)", ", at(0 2 5 25) icodes"],
+    ["cut(id)", ", at(0 2 5 25) icodes", ", at(0 2 5 25) label"],
+  ]) {
+    const cmd = "egen k = " + fn;
+    assert.deepEqual(findResultChanges(cmd + a, cmd + b).flatMap(row => row.differences.map(d => d.category)),
+      ["variable options"], cmd + b);
+  }
+  for (const [a,b] of [
+    ["std(x)", "std(x), mean(0) sd(1)"], ["std(x), m(100) s(10)", "std(x), sd(10) mean(100)"],
+    ["std(x)", "std(x), mean(0.0) sd(1.0)"],
+    ["cut(id), at(0,2,5,25) ic", "cut(id), at(0 2 5 25) icodes"],
+    ["cut(id), at(0 2 5 25) l", "cut(id), at(0 2 5 25) label icodes"],
+    ["cut(id), g(2)", "cut(id), icodes group(2)"],
+  ]) assert.deepEqual(findResultChanges("egen k=" + a, "egen k=" + b), [], b);
+});
+
+test("moving a sort changes positional samples and row calculations even before a later fit", () => {
+  const sort = "sort z\n";
+  for (const line of ["reg y x if z>=z[20]", "reg y x if year==year[_N]", "keep in 1/40",
+    "drop if _n>40", "drop if id==id[1]", "gen double lag=x[_n-1]", "gen idx=_n",
+    "gen double a=x*x[1]", "gen double total=sum(x)", "replace x=0 in 1/20"]) {
+    const row = line + "\n", tail = line.startsWith("reg ") ? "" : "reg y x\n";
+    const category = tail ? "sort order" : "estimation order";
+    for (const [a,b] of [[sort + row, row + sort], [row + sort, sort + row]]) {
+      const changes = findResultChanges(a + tail, b + tail).flatMap(c => c.differences);
+      assert.deepEqual(changes.map(d => d.category), [category], line);
+      assert.match(changes[0].before, /sort z/);
+    }
+  }
+  for (const line of ["reg y x [aw=w]", "keep if year<5", "gen share=x/_N", "gen a=x+1", "replace x=0 if year>2",
+    'gen text="sum(x) _n [1]"', "gen b=_b[x]", "gen t=_se[x]", "egen s=sum(x)", "gen m=A[1,2]", "[year] if ok"]) {
+    assert.deepEqual(findResultChanges(sort + line, line + "\n" + sort), [], line);
+  }
+});
+
+test("an unchanged fit can move across aggregation, replication or a destructive recode", () => {
+  const fit = "reg y x\n";
+  for (const command of ["collapse (mean) y x, by(id)", "duplicates drop id, force", "expand w", "recode x (min/0=0)"]) {
+    const barrier = command + "\n";
+    const changes = findResultChanges(fit + barrier, barrier + fit).flatMap(c => c.differences);
+    assert.deepEqual(changes.map(d => d.category), ["estimation order"], command);
+  }
+  assert.deepEqual(findResultChanges("expand w", "expand 2").flatMap(c => c.differences.map(d => d.category)), ["sample"]);
+  for (const cmd of ["duplicates report id", "duplicates list id", "recode x (1/5=0), g(check)",
+    "recode x (1/5=0), prefix(before_)", 'label variable y "Outcome"']) {
+    assert.deepEqual(findResultChanges(fit + cmd, cmd + "\n" + fit), [], cmd);
+  }
+});
+
+test("reported transformations, hypothesis expressions and intervals have separate meaning from the fitted model", () => {
+  const categories = (a,b) => findResultChanges(a,b).flatMap(c => c.differences.map(d => d.category));
+  for (const [a,b] of [
+    ["logit d x", "logit d x, or"], ["logistic d x", "logistic d x, coef"],
+    ["regress y x", "regress y x, ef(rate)"], ["ivregress 2sls y (d=z)", "ivregress 2sls y (d=z), eform(OR)"],
+    ["reg y x, ef(OR)", "reg y x, ef(RR)"], ["xtreg y x, fe", "xtreg y x, fe eform"],
+    ["stcox x", "stcox x, nohr"], ["mlogit d x", "mlogit d x, rr"], ["ologit d x", "ologit d x, or"],
+    ["xtpoisson y x, fe", "xtpoisson y x, fe ir"], ["xtlogit d x, re", "xtlogit d x, re or"],
+    ["poisson count x", "poisson count x, ir"], ["nbreg count x", "nbreg count x, irr"],
+    ["glm y x, family(poisson)", "glm y x, family(poisson) ef"],
+    ["lincom x, l(90)", "lincom x, level(99)"], ["margins, dydx(x) l(80)", "margins, dydx(x) level(90)"],
+    ["test x\ntest z", "test x\ntest z, a"], ["testparm x", "testparm x z"],
+    ["testnl _b[x]=0", "testnl _b[x]=_b[z]"], ["nlcom _b[x]^2", "nlcom _b[z]^2"],
+    ["nlcom _b[x]^2", "nlcom _b[x]^2, post"],
+  ]) assert.deepEqual(categories(a,b), ["reported results"], b);
+  for (const [a,b] of [
+    ["logistic d x", "logistic d x, or"], ["logi d x, or nolog", "logit d x, or"],
+    ["poisson count x, ir", "poisson count x, irr"], ["glm y x, ef le(90)", "glm y x, level(90) eform"],
+    ["reg y x, ef(rate)", 'reg y x, eform("rate")'], ["reg y x", 'reg y x, eform("")'],
+    ["xtreg y x, fe ef", "xtreg y x, fe eform(exp(b))"], ["stcox x", "stcox x, hr"],
+    ["mlogit d x, rr", "mlogit d x, rrr"], ["xtpoisson count x, fe ir", "xtpoisson count x, fe eform"],
+    ["xtlogit d x, ef pa", "xtlogit d x, pa or"],
+    ["test z, a", "test z, accumulate"], ["lincom x, l(90)", "lincom x, level(90)"],
+  ]) assert.deepEqual(categories(a,b), [], b);
+  assert.deepEqual(categories("local a \"x + z\"\nlincom `a'", "local a \"x - z\"\nlincom `a'"), ["local list"]);
+});
+
+test("default predictions depend on the preceding estimator", () => {
+  for (const [model, option] of [["logit d x", "p"], ["logistic d x", "pr"], ["probit d x", "pr"],
+    ["poisson count x", "n"], ["nbreg count x", "n"], ["glm count x, family(poisson)", "mu"]]) {
+    const a = model + "\npredict double value";
+    assert.deepEqual(findResultChanges(a, a + ", " + option), [], model);
+    assert.deepEqual(findResultChanges(a, a + ", xb").flatMap(c => c.differences.map(d => d.category)), ["prediction"]);
+  }
+});
+
+test("a literal progress message or estimates store keeps the fit available to the next consumer", () => {
+  const y = "reg y x i.year if year>=3\n", z = "reg z x i.year if year<=3\n";
+  const ya = y + "estimates store m1\n", za = z + "est sto m2\n";
+  for (const [a,b,tail] of [
+    [y, z, 'di "fit done"\npredict p'], [y, z, 'di as text "done"\ndi "saved"\nlincom x'],
+    [ya, za, "predict double p"], [y, z, "testparm i.year"], [y, z, "nlcom _b[x]^2"],
+  ]) assert.deepEqual(findResultChanges(a+b+tail, b+a+tail).flatMap(c => c.differences.map(d => d.category)),
+    ["estimation order"], tail);
+  const save = "estimates store current\n";
+  for (const [one, two] of [[y + 'di "done"\n', z + 'di "done"\n'], [ya, za]]) {
+    assert.deepEqual(findResultChanges(one+save+two, one+two+save).flatMap(c => c.differences.map(d => d.category)),
+      ["estimation order"]);
+    assert.deepEqual(findResultChanges(one+save+two, two+one+save), []);
+  }
+  const kept = "estimates restore m1\npredict double p";
+  assert.deepEqual(findResultChanges(ya+za+kept, za+ya+kept), []);
+  assert.deepEqual(findResultChanges(y+z+"myfit\npredict p", z+y+"myfit\npredict p"), []);
+  const log = 'di "fit done"\npredict p';
+  assert.deepEqual(findResultChanges("probit d x\n"+log, "probit d x\n"+log+", pr"), []);
+});
+
+test("only labels attached to an exported column affect the visible output", () => {
+  const def = 'label define group 0 Untreated 1 Treated\n';
+  const assign = "label values flag group\n";
+  const categories = (a,b) => findResultChanges(a,b).flatMap(c => c.differences.map(d => d.category));
+  const shared = def + "label values x flag group\nexport delimited using result.csv";
+  assert.deepEqual(findResultChanges(shared, shared.replace("Treated", "Control")), [{
+    oldLine: 1, newLine: 1,
+    differences: [{ category: "export labels", before: "group 0 Untreated 1 Treated", after: "group 0 Untreated 1 Control" }],
+  }]);
+  for (const output of ["export delimited flag using result.csv", "export excel flag using result.xlsx"]) {
+    for (const block of [def+assign, assign+def, def+"label values x flag group\nformat x %8.3f\n"]) {
+      assert.deepEqual(categories(block+output, block.replace("Treated", "Control")+output), ["export labels"]);
+    }
+    for (const block of [def+output, def+assign+output+", nolabel", def+assign+output.replace(" flag ", " x "),
+      def+assign+"label values flag .\n"+output, def+assign+"use other, clear\n"+output]) {
+      assert.deepEqual(categories(block, block.replace("Treated", "Control")), [], block);
+    }
+    for (const gap of ['di "ready"\n', "export delimited x using other.csv\n"]) {
+      const old = def + assign + gap + output;
+      assert.deepEqual(categories(old, old.replace("Treated", "Control")), ["export labels"]);
+    }
+    assert.deepEqual(categories(def+assign+output, (def+assign).replaceAll("group", "renamed")+output), []);
+    assert.deepEqual(categories(def+assign+output, def+output), ["export labels"]);
+    assert.deepEqual(categories(def+assign+output, def+assign.replace("group", "other")+output), ["export labels"]);
+    assert.deepEqual(categories(def+assign+output, 'la de group 0 "Untreated" 1 "Treated"\nlab val flag group\n'+output), []);
+  }
+  const text = 'label variable flag "Treatment"\nexport excel flag using out.xlsx, firstrow(';
+  for (const [first, expected] of [["varl", ["export header"]], ["variables", []]]) {
+    const a = text+first+")";
+    assert.deepEqual(categories(a, a.replace("Treatment", "Control")), expected);
+  }
+});
+
+test("export datafmt and Excel dates consume different parts of a Stata format", () => {
+  const csv = "export delim using result.csv", excel = "export excel x using result.xlsx";
+  for (const [before, after, output, expected] of [
+    ["format x %8.1f", "format x %8.3f", csv+", dataf", true],
+    ["format x %8.1f", "format x %8.3f", csv, false],
+    ["format x %8.1f", "form %8.1f x", csv+", datafmt", false],
+    ["format x %8.1f", "format x %8.3f", excel, false],
+    ["format x %9.0g", "format x %td", excel, true],
+    ["format x %td", "format x %tc", excel, true],
+    ["format x %d", "format x %tdCCYY-NN-DD", excel, false],
+    ["format z %td", "format z %tc", excel, false],
+  ]) {
+    const changes = findResultChanges(before+"\n"+output, after+"\n"+output);
+    assert.deepEqual(changes.flatMap(c => c.differences.map(d => d.category)), expected ? ["export format"] : [], output);
+  }
+});
+
+test("one format edit has one source warning across direct exports, independent formats commute", () => {
+  const x = "format x %8.1f\n", y = "format y %8.3f\n";
+  const out = "export delimited using one.csv, datafmt\nexport delimited using two.csv, datafmt\n";
+  assert.deepEqual(findResultChanges(x + y + out, y + x + out), []);
+  const reversed = out.trim().split("\n").reverse().join("\n");
+  assert.deepEqual(findResultChanges(x + out, x + reversed), []);
+  assert.deepEqual(findResultChanges(x + out, x + reversed.split("\n")[0]).flatMap(c =>
+    c.differences.map(d => d.category)), ["output file"]);
+  assert.deepEqual(findResultChanges(x + y + out, x.replace("1f", "2f") + y + out), [{
+    oldLine: 1, newLine: 1,
+    differences: [{ category: "export format", before: "x %8.1f", after: "x %8.2f" }],
+  }]);
+});
+
+test("the last active setting matters even when all of the lines remain", () => {
+  const defs = "label define g 0 no 1 yes\nlabel define h 0 control 1 treated\n";
+  const g = "label values flag g\n", h = "label values flag h\n";
+  const csv = "export delimited flag using result.csv, datafmt\n";
+  const a = "format flag %8.1f\n", b = "format flag %8.2f\n";
+  for (const [before, after, expected] of [
+    [defs + g + h + csv, defs + h + g + csv, "export labels"],
+    [defs + g + csv, defs + csv + g, "export labels"],
+    [defs + g + csv, csv, "export labels"],
+    [a + b + csv, b + a + csv, "export format"],
+    [defs + g + csv, defs + g + csv.replace(" flag ", " x "), "export columns"],
+    [defs + g + csv, defs + g + csv.replace("datafmt", "nolabel"), "output file"],
+  ]) {
+    assert.deepEqual(findResultChanges(before, after).flatMap(c => c.differences.map(d => d.category)), [expected]);
+  }
+});
+
+test("a single adjacent local can stand for one regressor without masking other edits", () => {
+  const a = "reg y x z if year>=3, vce(cluster id)";
+  const fit = a.replace(" z ", " `ctrl' "), b = "local ctrl z\n" + fit;
+  const categories = (left, right) => findResultChanges(left, right).flatMap(c => c.differences.map(d => d.category));
+  for (const code of [b, 'loc ctrl "z"\n' + fit]) {
+    assert.deepEqual(categories(a, code), []);
+    assert.deepEqual(categories(code, a), []);
+  }
+  assert.deepEqual(categories(a, b.replace(">=3", ">=4")), ["sample"]);
+  assert.deepEqual(categories(a, b.replace("vce(cluster id)", "robust")), ["VCE"]);
+  assert.deepEqual(categories(b, b.replace("ctrl z", "ctrl w")), ["local list"]);
+  assert.deepEqual(categories("local local w\nreg y x ctrl", "local local w\nqui local ctrl\nreg y x `local'"), ["model"]);
+  for (const code of [b.replace("ctrl z", "ctrl w"), "local ctrl w\nif 0 " + b, b.replace("x `", "x`"),
+    fit + "\nlocal ctrl z", "local src z\nlocal ctrl `src'\n" + fit, "local ctrl = \"z\"\n" + fit]) {
+    assert.ok(categories(a, code).includes("model"), code);
+  }
+});
+
+test("an adjacent literal local retains its link to a generated regressor", () => {
+  const source = "gen double treatment_wide=x+z\n";
+  const definition = "gen double treatment=z\n";
+  const direct = "reg y x treatment", viaLocal = "local rhs treatment\nreg y x `rhs'";
+  for (const original of [direct, viaLocal]) {
+    for (const edit of [viaLocal, viaLocal + "\n" + definition]) {
+      const findings = findResultChanges(source + definition + original, source + edit);
+      assert.deepEqual(findings.flatMap(c => c.differences.map(d => d.category)), ["expression"]);
+      assert.equal(findings[0].oldLine, 2);
+    }
+  }
+  assert.deepEqual(findResultChanges(source + definition + direct, source + definition + viaLocal), []);
+});
+
+test("a generated name may silently resolve to a longer variable in a direct input", () => {
+  const source = "gen double treatment_wide=x+z\n", definition = "gen double treatment=z\n";
+  for (const use of [
+    "gen exposure=treatment*2", "gen exposure=z if treatment>0", "egen exposure=std(treatment)",
+    "gen exposure=x\nreplace exposure=2*treatment", "replace treatment=z if year>=3",
+    "bysort id (treatment): gen first=z[1]", "sort treatment\nkeep in 1/96",
+    "collapse (mean) exposure=treatment x y, by(id)", "collapse (mean) y x, by(treatment)",
+    "egen exposure=mean(x), by(treatment)", "su treatment, meanonly\ngen high=x>r(mean)",
+    "su x if treatment>0, meanonly\nscalar cutoff=r(mean)",
+    "gen exposure=treatment*2\ngen other=treatment+1\nreg y x exposure treatment",
+  ]) {
+    const original = source + definition + use, edit = source + use;
+    for (const after of [edit, edit + "\n" + definition]) {
+      const changes = findResultChanges(original, after);
+      assert.deepEqual(changes.map(c => [c.oldLine, ...c.differences.map(d => d.category)]), [[2, "expression"]], use);
+      assert.equal(findResultChanges(after, original)[0].newLine, 2, use);
+    }
+    assert.deepEqual(findResultChanges(original, original), []);
+  }
+});
+
+test("literal variable references exclude new names, macro fragments and other namespaces", () => {
+  const source = "gen double treatment_wide=x+z\n";
+  for (const [name, use] of [
+    ["treatment", "gen result=scalar(treatment)*x"], ["treatment", "gen result=_b[1.treatment]"],
+    ["treatment", "local suffix _wide\ngen x1=treatment`suffix'"],
+    ["treatment", "local prefix pre\ngen x1=`prefix'treatment"],
+    ["treatment", 'gen phrase="treatment"'], ["treatment", "use other, clear\ngen x1=treatment*2"],
+    ["treatment", "collapse (mean) treatment=z x y, by(id)\nreg y x treatment"],
+    ["mean", "collapse (mean) exposure=x, by(id)"], ["mean", "egen exposure=mean(x)"],
+    ["mean", "su x\ngen x1=r(mean)"], ["treatment", "gen exposure=treatment_wide"],
+  ]) {
+    assert.deepEqual(findResultChanges(source + "gen " + name + "=z\n" + use, source + use), [], use);
+  }
+});
+
+test("the summary immediately supplying r() is still checked after relocating unchanged commands", () => {
+  const x = "su x, meanonly\n", z = "su z, meanonly\n";
+  const capture = "gen high=x>r(mean)\n";
+  for (const [a, b] of [[x, z], [x, "su x if id>18, meanonly\n"], [x, "su x [aw=w], meanonly\n"],
+    ["su x z, meanonly\n", "su z x, meanonly\n"]]) {
+    for (const use of [capture, "local cutoff=r(mean)", "scalar m=r(mean)"]) {
+      const changes = findResultChanges(a + b + use, b + a + use);
+      assert.deepEqual(changes.map(c => [c.oldLine, c.newLine, ...c.differences.map(d => d.category)]),
+        [[2, 2, "summary variables"]], a + b + use);
+      assert.notEqual(changes[0].differences[0].before, changes[0].differences[0].after);
+    }
+  }
+  const a = x + "gen sx=r(mean)\n", b = z + "gen sz=r(mean)\n";
+  for (const [left, right] of [
+    [a+b, b+a], [x+z, z+x], [x+z+x+capture, z+x+x+capture], [x+capture, "summarize x\n"+capture],
+    [x+"egen m=mean(y)", z+"egen m=mean(y)"], [x+"tabstat y, stat(mean)", z+"tabstat y, stat(mean)"],
+  ]) assert.deepEqual(findResultChanges(left, right), [], left);
+  assert.equal(findResultChanges(x+capture, x+z+capture).length, 1);
+});
+
+test("literal assignments and putexcel cells retain the estimate or test result they read", () => {
+  const fit = "reg y x z, vce(cluster id)\n";
+  for (const [before, after] of [
+    ["scalar effect=_b[x]", "sca effect=_b[z]"], ["scalar effect=_b[x]", "scalar effect=_se[x]"],
+    ["scalar effect=exp(_b[x])", "scalar effect=_b[x]"], ["scalar score=e(r2)", "scalar score=e(r2_a)"],
+    ["test x\nscalar sig=r(p)", "test x\nscalar sig=r(F)"], ["matrix m=e(b)", "mat m=e(V)"],
+    ["putexcel B2=(_b[x])", "putexcel B2=(_b[z])"], ["putexcel C2=(e(N))", "putexcel C2=(e(df_r))"],
+    ["putexcel A5=matrix(e(b)), names", "putexcel A5=matrix(e(V)), names"],
+    ["putexcel A1=(_b[x]) B1=(_se[x])", "putexcel A1=(_b[x]) B1=(_se[z])"],
+    ["putexcel A1=(_b[x]) B1=(_b[z])", "putexcel B1=(_b[x]) A1=(_b[z])"],
+    ["putexcel A1=(_b[x]) A1=(_b[z])", "putexcel A1=(_b[z]) A1=(_b[x])"],
+    ["putexcel A2=(_b[z]) a2=(_b[x])", "putexcel a2=(_b[x]) A2=(_b[z])"],
+  ]) {
+    const findings = findResultChanges(fit+before, fit+after);
+    assert.deepEqual(findings.flatMap(c => c.differences.map(d => d.category)), ["reported results"], before);
+  }
+  for (const [assignment, ref] of [["local effect", "`effect'"], ["global effect", "$effect"]]) {
+    for (const consume of ["putexcel A1=("+ref+")", "gen value="+ref]) {
+      const before = fit + assignment + "=_b[x]\n" + consume;
+      const changes = findResultChanges(before, before.replace("_b[x]", "_b[z]"));
+      assert.deepEqual(changes.map(c => [c.oldLine, c.differences.length]), [[2, 1]], before);
+    }
+  }
+});
+
+test("a format, literal title or reordering independent cells does not change a result expression", () => {
+  for (const [a,b] of [
+    ["sca effect=_b[x]", "scalar effect = (_b[x])"], ["mat m=e(b)", "matrix m = e(b)"],
+    ["loc m=(_b[x])", "local m = _b[x]"], ['local title "_b[x]"', 'local title "_b[z]"'],
+    ["putexcel A1=(_b[x])", 'putexcel A1=_b[x], nformat("0.00")'],
+    ["putexcel A1=(_b[x]) B1=(_se[x])", "putexcel B1=(_se[x]) A1=(_b[x])"],
+    ["putexcel A1=(_b[x]) A1=(_b[z])", "putexcel A1=(_b[z])"],
+    ["putexcel A2=(_b[z]) a2=(_b[x])", "putexcel A2=(_b[x])"],
+    ["putexcel A2=(_b[z]) b2=(_b[x])", "putexcel B2=(_b[x]) a2=(_b[z])"],
+    ['putexcel A1=("First") B1=(_b[x])', 'putexcel A1=("Second") B1=(_b[x])'],
+    ["scalar theta=1", "scalar theta=2"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("a stored summary retains its scale and destination when putexcel cells move", () => {
+  const a = "putexcel A1=(r(mean)) B1=(r(sd))";
+  const same = "putexcel B1=(r(sd)) A1=(r(mean))", swapped = "putexcel B1=(r(mean)) A1=(r(sd))";
+  assert.deepEqual(findResultChanges(a, same), []);
+  for (const [x,y] of [
+    [a,swapped], [a,a.replace("r(mean)", "100*r(mean)")],
+    ["scalar m=r(mean)", "scalar m=r(mean)*100"], ["loc m=r(mean)", "local m=100*r(mean)"],
+    ["su x\n"+a, "su z\n"+a],
+  ]) assert.equal(findResultChanges(x,y).length, 1, x);
+});
+
+test("post and file write keep result slots in order, and printed coefficients keep their source", () => {
+  for (const [a,b] of [
+    ["post scores (_b[x]) (_se[x])", "post scores (_se[x]) (_b[x])"],
+    ['frame post results ("slope") (_b[x])', 'frame post results ("slope") (_se[x])'],
+    ["post scores (_b[x]) (_se[x])", "post scores (100*_b[x]) (_se[x])"],
+    ["file write h %9.3f (_b[x]) _n", "file write h %9.3f (_b[z]) _n"],
+    ['di "R2=" %8.3f e(r2)', 'display "R2=" %8.3f e(r2_a)'],
+    ["local effect : di %9.3f _b[x]", "local effect : display %9.3f _b[z]"],
+    ["putexcel `cell'=(r(mean))", "putexcel `cell'=(r(sd))"],
+  ]) assert.equal(findResultChanges(a, b).length, 1, a);
+  for (const [a,b] of [
+    ['di "est _b[x]"', 'di "est _b[z]"'], ['di "x=" %8.2f _b[x]', 'display "coef=" %9.4f _b[x]'],
+    ['file write h "x=" %9.3f (_b[x]) _n', 'file write h "estimate=" %10.2f (_b[x]) _n'],
+    ["loc effect : di %9.3f _b[x]", "local effect : display %9.3f _b[x]"],
+  ]) assert.deepEqual(findResultChanges(a,b), [], a);
+});
+
+test("reported lincom and test statistics retain their destination and order", () => {
+  for (const [a, b] of [
+    ["putexcel A2=(r(estimate))", "putexcel A2=(r(se))"],
+    ["post h (r(lb)) (r(ub))", "post h (r(ub)) (r(lb))"],
+    ["frame post results (r(lb)) (r(ub))", "frame post results (r(ub)) (r(lb))"],
+    ["post h (r(chi2)) (r(p))", "post h (r(p)) (r(chi2))"],
+    ["file write h %9.3f (r(p)) _n", "file write h %9.3f (r(F)) _n"],
+    ["file write h (r(t))", "file write h (r(se))"],
+    ["display r(z)", "di r(se)"], ["scalar a=r(df)", "scalar a=r(level)"],
+    ["local a=r(estimate)", "local a=r(se)"],
+    ["local b : di %9.3f r(lb)", "local b : di %9.3f r(ub)"],
+  ]) assert.equal(findResultChanges(a, b).length, 1, a);
+  for (const [a, b] of [
+    ["putexcel A2=(r(estimate)) B2=(r(se))", "putexcel B2=(r(se)) a2=(r(estimate))"],
+    ['di "r(lb)"', 'di "r(ub)"'], ["di r(foo)", "di r(bar)"],
+    ['frame post titles ("r(lb)")', 'frame post titles ("r(ub)")'],
+    ["frame post results (_b[x])", "qui frame post results ( _b[x] )"],
+    ["di %9.3f r(estimate)", "display %10.2f r(estimate)"],
+    ["di e(N) r(foo)", "display e(N) r(bar)"],
+  ]) assert.deepEqual(findResultChanges(a, b), [], a);
+});
+
+test("capture can hide a failed ungrouped putexcel expression and leave a stale cell", () => {
+  const diff = (a, b) => findResultChanges("capture putexcel A2=" + a, "capture putexcel A2=" + b);
+  for (const value of ["r(estimate)", "e(N)", "r(mean)", "100*r(estimate)", "abs(_b[x])", "_b[x] + _b[z]"]) {
+    assert.equal(diff("(" + value + ")", value).length, 1, value);
+  }
+  assert.equal(diff("_b[x]+_b[z]", "_b[x] + _b[z]").length, 1);
+  for (const value of ["_b[x]", "_se[x]", "_b[x]+_b[z]", "100*_b[x]", "_b[x]/_se[x]"]) {
+    assert.deepEqual(diff("(" + value + ")", value), [], value);
+  }
+  assert.deepEqual(diff("( r( estimate ) )", "((r(estimate)))"), []);
+  assert.deepEqual(diff("(_b[x] + _b[z])", "_b[x]+_b[z]"), []);
+  const table = "putexcel set results, replace\n";
+  const a = "putexcel A2=(_b[x])\n", b = "putexcel B2=(_se[x])\n";
+  assert.deepEqual(findResultChanges(table + a + b, table + (b + a).replaceAll("=", " = ")), []);
+});
+
+test("putexcel distinguishes replacing a whole workbook from replacing only one sheet", () => {
+  const setup = 'putexcel set "results.xlsx", sheet("Model") modify';
+  for (const after of [
+    "putexcel set results, sheet(Model) replace", "putexcel set results, sheet(Model, replace) modify",
+    "putexcel set results, sheet(Other) modify", "putexcel set other.xlsx, sheet(Model) modify",
+    "putexcel set results, sheet(Model)",
+  ]) {
+    const events = findResultChanges(setup + "\nputexcel B2=(_b[x])", after + "\nputexcel B2=(_b[x])");
+    assert.deepEqual(events.flatMap(c => c.differences.map(d => d.category)), ["output file"], after);
+  }
+  for (const after of ["putexcel set results, mod sh(Model)", "putexcel set results.xlsx, shee(Model) modi"]) {
+    assert.deepEqual(findResultChanges(setup, after), []);
+  }
+  assert.deepEqual(findResultChanges("putexcel clear", ""), []);
+});
+
+test("integer precision, fixed string width and forced conversions can change keys or regressors", () => {
+  for (const [a, b, from, to] of [
+    ["gen exposure=z", "g byte exposure=z", "default exposure", "byte exposure"],
+    ["egen group=mean(z),by(id)", "egen int group=mean(z), by(id)", "default group", "int group"],
+    ["gen long key=raw", "gen key=raw", "long key", "default key"],
+    ["gen str key=rawcode", "gen str3 key=rawcode", "default key", "str3 key"],
+    ["gen str5 key=rawcode", "gen str3 key=rawcode", "str5 key", "str3 key"],
+    ["gen strL key=rawcode", "gen str3 key=rawcode", "strL key", "str3 key"],
+    ["recast str5 key, force", "recast str3 key, force", "str5 key", "str3 key"],
+  ]) {
+    assert.deepEqual(findResultChanges(a, b).flatMap(c => c.differences),
+      [{ category: "storage type", before: from, after: to }], b);
+  }
+  for (const [a, b] of [
+    ["replace exposure=z", "replace exposure=z, nop"],
+    ["recast int exposure", "recast int exposure, force"],
+    ["recast int exposure, force", "recast int score, force"],
+  ]) {
+    assert.deepEqual(findResultChanges(a, b).flatMap(c => c.differences.map(d => d.category)), ["variable options"], b);
+  }
+  const cast = "recast int exposure, force\n", fit = "reg y x exposure\n";
+  assert.deepEqual(findResultChanges(cast + fit, fit + cast).flatMap(c => c.differences.map(d => d.category)), ["estimation order"]);
+  for (const [a, b] of [
+    ["gen x=7", "generate float x=7"], ["gen float x=7", "gen x=7"],
+    ["gen str key=rawcode", "gen key=rawcode"], ["gen str03 key=raw", "gen str3 key=raw"],
+    ["gen byte x=raw", "gen y=raw"], ["replace x=z,nop", "replace x=z, nopromote"],
+  ]) assert.deepEqual(findResultChanges(a, b), [], b);
+});
+
+test("destring and tostring preserve input variables, units, conversion precision and destinations", () => {
+  const decimal = findResultChanges("destring rate, replace dpcomma", 'destring rate, replace ignore(",")');
+  assert.ok(decimal[0].differences[0].after.includes('ignore(",")'));
+  for (const [a, b] of [
+    ["destring rate, replace", "destring rate, force replace"],
+    ["destring rate, replace force dpcomma", 'destring rate, replace force i(",")'],
+    ["destring rate, replace force percent", "destring rate, replace force ignore(%)"],
+    ["destring code, replace", "destring code, replace float"],
+    ["destring code, gen(a)", "destring code, g(b)"],
+    ["destring code, gen(a)", "destring base, g(a)"],
+    ["destring, replace", "destring code, replace"],
+    ["tostring code, g(txt) force format(%7.4f)", "tostring code, g(txt) force format(%7.2f)"],
+    ["tostring code, g(txt) force", "tostring code, g(txt) force usedisplayformat"],
+    ["tostring code, g(txt) force", "tostring code, g(txt) force format(%9.0g)"],
+    ["destring code, replace\nreg y x", "reg y x"],
+  ]) {
+    assert.deepEqual(findResultChanges(a, b).flatMap(c => c.differences.map(d => d.category)), ["variable options"], b);
+  }
+  for (const [a, b] of [
+    ['destring rate, force i(",") gen(a)', 'destring rate, generate(a) ignore(",") force'],
+    ['destring rate, force ignore("%") gen(a)', "destring rate, ignore(%) g(a) force"],
+    ["tostring rate, force u g(a)", "tostring rate, usedisplayformat generate(a) force"],
+    ["tostring rate, g(a) force", 'tostring rate, generate("a") format("%12.0g") force'],
+    ["destring, replace", "destring _all, replace"],
+    ['di "tostring x, force"', 'di "destring x, force"'],
+  ]) assert.deepEqual(findResultChanges(a, b), [], b);
+});
+
+test("egen sums aggregate and accept missing, while generate sum is a running value", () => {
+  const categories = (a, b) => findResultChanges(a, b).flatMap(c => c.differences.map(d => d.category));
+  assert.deepEqual(categories("gen s=sum(x)", "egen s=sum(x)"), ["summary statistic"]);
+  for (const [short, full] of [["sum(x), by(id)", "total(x), by(id)"], ["rsum(x z)", "rowtotal(x z)"]]) {
+    const first = "egen s=" + short, second = "egen s=" + full;
+    const sep = short.includes(",") ? " " : ", ";
+    assert.deepEqual(categories(first, first + sep + "m"), ["missing-value handling"]);
+    assert.deepEqual(categories(first + sep + "m", second + sep + "missing"), []);
+  }
+});
+
+test("sample order affects the rows used for the same calculation", () => {
+  const categories = (a, b) => findResultChanges(a, b).flatMap(c => c.differences.map(d => d.category));
+  const keep = "keep if year>=3\n", fit = "reg y x exposure\n";
+  for (const line of ["egen exposure=mean(z), by(id)", "bysort id (year): egen exposure=total(z)",
+    "egen exposure=cut(z), group(4)", "egen exposure=rank(z)", "gen exposure=sum(z)",
+    "gen exposure=z[_n-1]", "bysort id: gen exposure=_N", "su z, detail\ngen exposure=z>r(p50)",
+    "replace z=0 if mod(_n,3)==1", "keep in 1/80", "drop if _n>80"]) {
+    const step = line + "\n";
+    for (const [a, b] of [[keep + step, step + keep], [step + keep, keep + step]]) {
+      assert.deepEqual(categories(a, b), ["sample order"], line);
+    }
+  }
+  const mean = "egen exposure=mean(z), by(id)\n";
+  for (const filter of ["expand 2 if year==1\n", "duplicates drop id, force\n", "drop if year<3\n"]) {
+    assert.deepEqual(categories(mean + filter, filter + mean), ["sample order"]);
+  }
+  const collapse = "collapse (mean) y x z, by(id)\n", positive = "keep if z>=0\n";
+  assert.deepEqual(categories(collapse + positive, positive + collapse), ["sample order"]);
+  assert.deepEqual(categories(keep + mean + fit, mean + fit + keep), ["estimation order"]);
+  assert.deepEqual(categories(keep + mean, mean + "keep if year>=4\n"), ["sample"]);
+  for (const line of ["gen exposure=z*z", "egen exposure=rowmean(z w)", "egen exposure=cut(z), at(-10(1)10)",
+    "egen exposure=mean(z) if year>=3,by(id)", 'gen txt="mean(z) _N"', "su z"]) {
+    assert.deepEqual(categories(keep + line, line + "\n" + keep), [], line);
+  }
+  assert.deepEqual(categories("drop alt\n" + mean, mean + "drop alt\n"), []);
+  for (const filter of ["drop if z==.", "drop if z>=.", "drop if missing(z)", "keep if z<.", "keep if z!=.", "keep if !mi(z)"]) {
+    const step = filter + "\n";
+    assert.deepEqual(categories(step + mean, mean + step), [], filter);
+    const other = "egen exposure=mean(x), by(id)\n";
+    assert.deepEqual(categories(step + other, other + step), ["sample order"], filter);
+  }
+});
+
+test("unchanged putexcel writes can leave a different estimate in the same sheet", () => {
+  const model = "putexcel set results, sheet(Model) modify\n";
+  const appendix = "putexcel set results, sheet(Appendix) modify\n";
+  const x = "putexcel A2=(_b[x])\n", z = "putexcel A2=(_b[z])\n";
+  const other = "putexcel B2=(_se[x])\n", zero = "putexcel A2=(0)\n";
+  const diff = (a, b) => findResultChanges(a, b).flatMap(c => c.differences);
+  assert.deepEqual(findResultChanges(model + x + other + z, model + z + other + x), [
+    { oldLine: 4, newLine: 4, differences: [{ category: "reported results", before: "A2 = _b [ z ]", after: "A2 = _b [ x ]" }] },
+  ]);
+  assert.deepEqual(diff(model + x + zero, model + zero + x),
+    [{ category: "reported results", before: "A2 = 0", after: "A2 = _b [ x ]" }]);
+  assert.equal(diff(model + x + appendix + x + z, model + x + appendix + z + x).length, 1);
+  assert.equal(diff(model + x + z, model + z + other.replace("B2", "A2")).length, 1);
+  const separate = "putexcel set second, replace\n";
+  const block = s => "if 0 {\n" + model + s + "}\n";
+  const loop = s => "forvalues j=1/0 {\n" + model + s + "}\n";
+  assert.equal(diff(model + x + other, model + other.replace("[x]", "[z]") + z).length, 2);
+  for (const [a, b] of [
+    [model + x + separate + z, separate + z + model + x],
+    [model + x + z + appendix + other, appendix + other + model + x + z],
+    [block(x + z), block(z + x)],
+    [loop(x + z), loop(z + x)],
+    ...["putexcel A2:B2, bold\n", "putexcel A`row'=1\n", "display 1\n", model, "if 1 "].map(
+      gap => [model + x + z + gap + zero, model + z + x + gap + zero]),
+    [model + other + other.replace("[x]", "[z]") + "putexcel A2=matrix(T)\n",
+      model + other.replace("[x]", "[z]") + other + "putexcel A2=matrix(T)\n"],
+    [model + x + z + zero, model + z + x + zero],
+    [model + x + other, model + other + x],
+    [model + x + "if 0 " + z, model + "if 0 " + z + x],
+  ]) assert.deepEqual(diff(a, b), [], b);
+});
+
+test("posting summary values retains units and column positions without treating captions as data", () => {
+  for (const command of ["post stats", "frame post results", "file write text"]) {
+    const start = "quietly summarize treated\n" + command;
+    const before = start + " (r(mean)) (r(sd)) (r(N))";
+    const after = before.replace("r(mean)", "100*r(mean)");
+    const changes = findResultChanges(before, after);
+    assert.deepEqual(changes.flatMap(row => row.differences.map(d => d.category)), ["summary statistic"]);
+    assert.match(changes[0].differences[0].after, /100 \* r\(mean\)/);
+    assert.deepEqual(findResultChanges(after, after.replace("100*", "100 * ")), []);
+    assert.equal(findResultChanges(after, after.replace("treated", "eligible")).length, 1);
+  }
+  assert.deepEqual(findResultChanges('file write f ("mean") %8.2f (r(mean))', 'file write f ("share") %9.3f (r(mean))'), []);
+});
+
+test("standalone estimator and comparison group choices appear once among model options", () => {
+  const iv = "ivreg2 y w (x=z1 z2), cluster(firm)";
+  const fe = "ivreghdfe y w (x=z1 z2), absorb(firm wave) cluster(firm)";
+  const did = "csdid y w, ivar(firm) time(wave) gvar(cohort) method(reg)";
+  for (const [fit, flag] of [[iv, "gmm2s"], [iv, "liml"], [fe, "gmm2s"], [fe, "liml"], [did, "notyet"]]) {
+    const edits = findResultChanges(fit, fit + " " + flag).flatMap(c => c.differences);
+    assert.deepEqual(edits.map(d => d.category), ["model options"], fit + " " + flag);
+    assert.equal(edits[0].after.split(" / ").filter(term => term === flag).length, 1);
+  }
+  const named = "ivreg2 y gmm2s (x=z1 z2), cluster(liml)";
+  assert.deepEqual(findResultChanges(named, iv).flatMap(c => c.differences.map(d => d.category)), ["model", "VCE"]);
+  assert.deepEqual(findResultChanges(fe, fe + " first"), []);
 });

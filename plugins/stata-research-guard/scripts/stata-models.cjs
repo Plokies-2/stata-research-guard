@@ -43,23 +43,28 @@ function snapshot(dir, members={}, receipt){
 }
 function compare(before,after,book,config={}){
   const names=s=>{
-    if(s.version!==1 || !s.files?.length) throw Error("Invalid snapshot");
-    return new Set(s.files.flatMap(f=>f.names));
+    if(s.version!==1 || !s.files?.length || s.files.some(f=>!Array.isArray(f.names)||!f.names.length)) throw Error("Invalid snapshot");
+    const list=s.files.flatMap(f=>f.names), ids=new Set(list);
+    if(ids.size!==list.length || list.some(id=>typeof id!=="string"||!id.trim())) throw Error("Invalid or duplicate model");
+    return ids;
   };
   const old=names(before), now=names(after), drop=new Set(config.drop||[]);
+  if(config.add?.some(id=>drop.has(id))) throw Error("Add and drop conflict");
   for(const id of drop) if(!old.has(id)) throw Error("Unknown removal: "+id);
   const expected=new Set([...old,...now,...(config.add||[])].filter(x=>!drop.has(x)));
   const labels=new Map(), hits=new Map();
   for(const id of [...expected,...drop]){
     const label=config.labels?.[id]??id;
-    if(typeof label!=="string" || !label.trim() || labels.has(label)) throw Error("Ambiguous label: "+label);
-    labels.set(label,id);
+    if(typeof label!=="string" || !label.trim() || labels.has(label.trim())) throw Error("Ambiguous label: "+label);
+    labels.set(label.trim(),id);
   }
   for(const id of Object.keys(config.labels||{})) if(!expected.has(id)&&!drop.has(id)) throw Error("Unknown model: "+id);
   // 세로형 표에서는 한 행의 결과변수와 사양을 묶어 구별한다.
-  const keys=config.keyColumns, grouped=new Map();
-  if(keys && (!Array.isArray(keys)||!keys.length||!keys.every(k=>/^[A-Z]+$/.test(k))||
-      new Set(keys).size!==keys.length||config.columns)) throw Error("Invalid keyColumns");
+  const keys=config.keyColumns, grouped=new Map(), unreadTableCells=[], seenRows=new Set();
+  if(config.rows && (!Array.isArray(config.rows)||!config.rows.length||!config.rows.every(n=>Number.isSafeInteger(n)&&n>=1))) throw Error("Invalid rows");
+  const columns=keys||config.columns;
+  if((keys&&config.columns) || (columns && (!Array.isArray(columns)||!columns.length||
+      !columns.every(k=>typeof k==="string"&&/^[A-Z]+$/.test(k))||new Set(columns).size!==columns.length))) throw Error("Invalid columns or keyColumns");
   function record(text,Sheet,cell){
     if(!labels.has(text))return;
     const id=labels.get(text);
@@ -68,28 +73,36 @@ function compare(before,after,book,config={}){
   }
   const sheets=inspect(book,{visit:({Sheet,cell,text})=>{
     if(config.sheet && Sheet!==config.sheet) return;
-    const [,col,row]=/^([A-Z]+)(\d+)$/.exec(cell);
+    const [,col,row]=/^([A-Z]+)([1-9]\d*)$/.exec(cell)??[];
+    if(!col) throw Error("Invalid cell address on "+Sheet);
     if(config.rows && !config.rows.includes(Number(row))) return;
-    if(config.columns && !config.columns.includes(col)) return;
-    if(!keys) return record(text,Sheet,cell);
-    if(!keys.includes(col))return;
+    if(columns && !columns.includes(col)) return;
+    if(text===undefined) return unreadTableCells.push({Sheet,cell});
+    if(!keys){
+      seenRows.add(Number(row));
+      return record(text,Sheet,cell);
+    }
     const k=JSON.stringify([Sheet,row]);
     if(!grouped.has(k))grouped.set(k,new Map());
     grouped.get(k).set(col,text);
   }});
   for(const [k,values] of grouped){
     const [Sheet,row]=JSON.parse(k);
-    if(keys.every(c=>values.has(c)))record(keys.map(c=>values.get(c)).join(" | "),Sheet,keys.map(c=>c+row).join(","));
+    if(!keys.every(c=>values.has(c)))continue;
+    seenRows.add(Number(row));
+    record(keys.map(c=>values.get(c)).join(" | "),Sheet,keys.map(c=>c+row).join(","));
   }
   if(config.sheet&&!sheets.some(s=>s.Sheet===config.sheet)) throw Error("Unknown sheet");
-  const confirmed=config.exact===true && Boolean(config.sheet && (config.rows?.length||config.columns?.length||keys?.length));
+  const confirmed=config.exact===true && config.sheet && (config.rows||columns) && !unreadTableCells.length &&
+    seenRows.size>0 && (!config.rows||config.rows.every(row=>seenRows.has(row)));
   const absent=[...expected].filter(id=>!hits.has(id));
   return {
     countsChecked:before.countsChecked===true && after.countsChecked===true,
     added:[...now].filter(id=>!old.has(id)),
     missingSaved:[...expected].filter(id=>!now.has(id)),
     missingTable:confirmed?absent:null,
-    unverified:confirmed?[]:absent,
+    unverified:[...expected].filter(id=>hits.has(id)?hits.get(id).length>1:!confirmed),
+    ...(unreadTableCells.length && {unreadTableCells}),
     retainedAfterDrop:[...drop].filter(id=>now.has(id)||hits.has(id)),
     tableMatches:Object.fromEntries(hits)
   };

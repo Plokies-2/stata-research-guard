@@ -10,13 +10,13 @@ For each built-in name, the probe passed each leading substring to `unabcmd` and
 | --- | --- |
 | Built-in estimation names | regress (reg), logit (logi), probit (prob), mlogit (mlog), ologit (olo), oprobit (opr), tobit (tob) |
 | Built-in commands and prefixes | generate (g), summarize (su), use (u), save (sa), local (loc), global (gl), forvalues (forv), capture (cap), quietly (qui), noisily (n), bysort (bys), tempfile (tempfil), run (ru), input (inp), program (pr), display (di), macro (ma), ereturn (eret), assert (as), matrix (mat), while (wh), sort (so) |
-| Other resolved names | scalar (sca), which (whic), confirm (conf), count (cou), return (ret), tabulate (ta), list (l), set (se), encode (en), decode (dec) |
+| Other resolved names | scalar (sca), which (whic), confirm (conf), count (cou), return (ret), tabulate (ta), list (l), set (se), encode (en), decode (dec), exit (ex) |
 | Base forwarding commands with consecutive spellings | merge (mer), append (ap), estimates (est), rename (ren) |
 | Base forwarding commands with exact spellings only | bootstrap (bs), graph (gr), twoway (tw, two), scatter (sc), xtpoisson (xtpois), didregress (didreg), xtdidregress (xtdidreg) |
 | Full estimation names only | areg, xtreg, ivregress, xtivreg, glm, stcox, heckman, logistic, poisson, nbreg, qreg, xtlogit, xtprobit |
 | Installed community commands, full names only | reghdfe, ivreg2, ivreghdfe, ppmlhdfe, csdid, sdid, rdrobust, eststo, esttab, estout, coefplot, estadd |
 | Existing estimator without local resolution | jwdid retains literal recognition only |
-| Other literal commands or syntax | replace, egen, recast, recode, keep, drop, collapse, tabstat, mvdecode, mvencode, joinby, foreach, xi, by, svy, mi, etable, tempname, tempvar, do, cd, chdir, log, file, args, include, frame, clear, margins, predict, if, else, end, unab, duplicates, findfile, ado, postfile, export, import, label, preserve, restore, compress, reshape, contract |
+| Other literal commands or syntax | replace, egen, recast, recode, destring, tostring, keep, drop, collapse, tabstat, mvdecode, mvencode, joinby, foreach, xi, by, svy, mi, etable, tempname, tempvar, do, cd, chdir, log, file, args, include, frame, clear, margins, predict, if, else, end, unab, duplicates, findfile, ado, postfile, export, import, label, preserve, restore, compress, reshape, contract |
 
 `cd` and `chdir`, and script calls through `do` and `run`, share existing caller checks. The spelling map does not add new result categories to every command. The storage review recognizes `estimates store` from `sto`, `restore` from `res`, and requires the full subcommand `save`. Smoke tests rejected `rep` for replace (199), `est sa` (198), and `boot, reps(3):` (101). The name `sca` denotes scalar, never scatter.
 
@@ -73,3 +73,49 @@ All shorter prefixes of append and replace returned 198 in estimates save. Neith
 Standalone ke and dro returned 199. Both conf command and confirm command returned 198. The hook flags either as an attempted installation check. The accepted conf variable probe verifies the command spelling independently.
 
 Inside a star comment, a whitespace-separated triple slash continued the comment through the following line. A block comment could span lines before the star comment ended. Quoted markers, an ordinary double-slash comment and a triple slash attached directly to the preceding word did not continue it. In semicolon mode the next unquoted delimiter outside a block or line comment ended the star comment.
+
+## Result comparison on Windows Stata/MP 18
+
+These checks used a synthetic panel and separate input, workbook and estimation files. An option in this table applies only in its indicated position.
+
+| Context | Observed behavior |
+| --- | --- |
+| xtreg, xtivreg, xtlogit, xtpoisson, xtprobit | Omitting re gave the same coefficient and standard error as explicit re. The first four accepted fe. xtprobit rejected fe, xtivreg accepted fd and xtreg rejected fd. |
+| xtset, tsset | del() through delta() selected the time step. de() failed. |
+| xtreg | With an unbalanced panel, re sa and be wls changed the defaults. pa used exchangeable correlation. c() through corr() accepted ind through independent and exc through exchangeable. in and ex failed. The default VCE for re, fe, be and pa was conventional. |
+| xtlogit, xtprobit | Random effects used 12 quadrature points and mvaghermite by default. intp() through intpoints() and intm() through intmethod() were accepted. int() failed. |
+| svyset, stset | str() through strata() worked for survey strata. st() failed. f() through failure() worked for the event indicator. |
+| Prefixes | frame, collect, version 18 and jackknife ran the supplied regress command. The frame and the jackknife cluster affected results. IF followed immediately by (1)reg without a separator returned 133. |
+| Variables | With variable abbreviations enabled, dropping proxy left regress y proxy able to fit proxy_raw. In an ordinary regress varlist c.(x z) matched x z. In a generated expression log(w) matched ln(w). |
+| ivregress | 2sls, gmm and liml worked. Splitting 2sls into two words or truncating it to 2, 2s or 2sl returned 198. |
+| Sample size | With regress and aw or pw, e(N) was 192 for 192 marked observations and stayed 192 after four rows were dropped. With fw or iw the same weights gave e(N) of 384 before any observations were dropped. |
+| Postestimation | Regress predictions defaulted to xb, and r through residuals gave residuals. Logit, logistic and probit predictions defaulted to pr, also accepted as p. Poisson and nbreg defaulted to n, glm to mu. |
+| Display | logit or and logistic gave odds ratios. logistic coef displayed the stored coefficient. poisson and nbreg accepted ir and irr. glm accepted ef through eform. These options changed the table even when e(b) stayed the same. |
+| Intervals | l() through level() worked with regress, logit, logistic, probit, poisson, nbreg, lincom, nlcom and margins. glm required le() through level() because l() is link(). |
+| Tests | test x matched test x=0. After test x, test z with a through accumulate tested both terms. testparm rejected accumulate. nlcom with post replaced the active estimate. |
+| reghdfe | absorb(id year) and absorb(i.id i.year) returned the same slope and standard error despite the spelling in e(absvars). id#c.year matched i.id#c.year. id##c.year changed the slope. areg rejected absorb(i.id) with 101. |
+| regress | hc and hc2 matched vce(hc2), hc3 matched vce(hc3). Standalone robust or cluster() took precedence over a bare hc2 or hc3. ms and mse matched mse1. The option m gave a different standard error. A numeric l() set level() and b requested beta. Unweighted vce(ols) matched the default. With pw it returned 198. |
+| regress weights | w through weight and cell through cellsize gave aw. freq through frequency gave fw. cel, fre and individual a, f, i, p returned 198. The default was robust for pw and ols for aw, iw and fw. In logit the same w meant fw. |
+| Sample expressions | Double parentheses around the entire condition and ~mi(x) gave the same observations as !missing(x). |
+| merge | keepus() through keepusing() worked, keepu() failed. keep(1 3) selected the same rows as keep(match master). update replace overwrote a conflicting value, while update retained the master value. Shortened update and replace failed. |
+| egen, recode | total(), m through missing changed an all-missing group from zero to missing. egen sum() and rsum() matched total() and rowtotal(), including missing. generate sum() was cumulative. pctile() defaulted to p(50). recode accepted g() for generate(). |
+| generate, replace, recast | str03 and str3 truncated the same keys. str used the input width. nop through nopromote kept a byte target and truncated fractional values. n and no failed. recast needed full force for a lossy conversion. |
+| destring, tostring | Both accepted g() through generate(). destring accepted i() through ignore(), tostring u through usedisplayformat. The default tostring format matched %12.0g. Full force and replace were required, as were destring float, percent, dpcomma and tostring format(). |
+| egen | m through missing matched for rowtotal(), group() and tag(). std() defaulted to mean(0) sd(1), also with decimal zeros. m(100) s(10) matched mean(100) sd(10). |
+| egen cut() | at() accepted spaces or commas. g() through group() implied icodes. ic through icodes worked, i failed. l through label gave the same codes, but exports with labels showed interval text. |
+| Active estimates | Reversing two fits before predict, generating e(sample), estimates save or lincom changed their inputs. Keeping each predict beside its fit preserved both predictions. Repeated cstat() and mstat() determined row order in etable. |
+| import excel | sh(), cellra(), first were accepted, while s(), cellr(), firs were rejected. |
+| putexcel set | The filename defaulted to .xlsx. sh() through sheet() and mod through modify worked. s(), mo and shortened replace failed. Workbook replace discarded other sheets. With modify, sheet(Model, replace) cleared only Model. |
+| label, format | la de, lab val and labe var worked. d and va failed. form and forma accepted both format orders. fo and for failed. Value labels affected CSV and Excel unless nolabel was set. Excel firstrow(varlabels) used variable labels. CSV datafmt used display precision. Excel treated %d and %td as dates and wrote 44917 for Stata day 23001. |
+| export excel, export delimited | Excel used .xlsx and delimited used .csv when omitted. Excel accepted first(var) for variable names, first(varl) for labels, and nol for nolabel. Delimited required nolab for nolabel and novar for novarnames. |
+| import/export delimited | Both defaulted to .csv. With no variable list, using was optional. Shortest accepted options included varn(), rowr(), colr(), stringc(), numericc(), delim() and export dataf. Under %8.1f, datafmt wrote 0.1 for .085822761. |
+| import excel, import delimited | case(l), case(u) and case(pre) were accepted, case(pr) failed. Defaults were preserve for Excel and lower for delimited. Excel accepted all with and without a format for allstring. Swapping two assigned input columns exchanged their values. |
+| export excel, export delimited | Both accepted if before or after using. The CSV bytes matched. An explicit _all matched an omitted list (CSV bytes and Excel data signatures). With x before id in memory, drop z then export wrote x,id, while export with id x wrote id,x and left z in memory. |
+| exit | ex and exi stopped the current file just like exit. An unconditional exit 9 returned 9 to the caller. Under capture, exit 9 continued to the next line while exit 0 stopped the file. |
+| save, use, import/export delimited | A shared .txt name worked for matching commands. Importing a Stata dataset as delimited text could succeed with the same dimensions but lose variable names. In Windows paths, one backslash before a macro stopped expansion while two backslashes or a forward slash allowed it. The name .sample stayed unchanged. |
+| save, do, run, include | sa and save added .dta. Saving over an existing data file required replace. rep and replac failed. The three script commands ran a .do file when the extension was omitted. |
+| do with CRLF input on Windows | The same regression ran on 144 observations as plain UTF-8. Adding a UTF-8 BOM or saving as UTF-16LE with a BOM returned 199, including with a leading comment or blank line. |
+| lincom, esttab, etable | eform transformed both the linear combination and its standard error. esttab se(3) reported standard errors and t(3) reported t statistics. etable accepted cstat(_r_se), cstat(_r_p), mstat(N) and mstat(r2). |
+| estimates use, etable | num() through number() worked. n() and nu() failed. The default slot was 1. etable accepted est() through estimates() and required the full keep(). |
+
+The hook compares visible definitions, spellings and order. It does not expand arbitrary macros or establish which branch ran. A unique direct store on each side ties the name to the fit. Reused names follow ordinary model matching. Label and format checks cover literal settings next to matching exports with the same column lists. Reading a saved fit with estimates use reset e(sample) to zero even when the active sample had 192 members before saving.

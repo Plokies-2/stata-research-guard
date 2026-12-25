@@ -65,6 +65,12 @@ function* tags(xml,key) {
 }
 const body=(xml,key)=>tags(xml,key).next().value?.[1]||"";
 const stringValue=xml=>[...tags(xml,"t")].map(([,v])=>decode(v)).join("");
+const hidden=entry=>entry.hidden==="1"||entry.hidden==="true";
+function columnNumber(letters=""){
+  let n=0;
+  for(const ch of letters) n=n*26+ch.charCodeAt(0)-64;
+  return n;
+}
 function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],visit}={}){
   const read=parts(Workbook);
   const styles=read("xl/styles.xml",true);
@@ -95,35 +101,66 @@ function inspect(Workbook,{variables=[],headerRows,rowsBySheet,allowHeaders=[],v
     const xml=read(part);
     if(!/<sheetData[\s/>]/.test(xml)) throw Error("Missing worksheet data");
     const sheetData=body(xml,"sheetData");
-    for(const [c,v] of tags(sheetData,"c")){
+    const hiddenSheet=sheet.state==="hidden"||sheet.state==="veryHidden";
+    const hiddenCols=Array.from(tags(body(xml,"cols"),"col"),([col])=>col).filter(hidden);
+    // putexcel can leave a value under a merged heading. Only its top-left cell is visible.
+    const merges=Array.from(tags(body(xml,"mergeCells"),"mergeCell"),([m])=>{
+      const [,first,left,top,right,bottom]=/^(([A-Z]+)(\d+)):([A-Z]+)(\d+)$/.exec(m.ref)??[];
+      if(!first)throw Error("Invalid merge range on "+Sheet);
+      return {first,left:columnNumber(left),top:Number(top),right:columnNumber(right),bottom:Number(bottom)};
+    }).sort((a,b)=>b.top-a.top);
+    let active=[], mergeRow;
+    for(const [line,cells] of tags(sheetData,"row")) for(const [c,v] of tags(cells,"c")){
       const raw=body(v,"v");
+      const formula=/<f[\s/>]/.test(v);
       // Worksheet rows may omit r even when the cell has a complete address.
       const rowNumber=checkHeaders && Number(c.r?.match(/\d+$/)?.[0]);
       const header=checkHeaders&&rows.has(rowNumber);
       if(header) seenRows.add(rowNumber);
+      const code=codes[c.s||0];
+      const masked=hiddenSheet||hidden(line)||code===";;;";
+      if(masked||hiddenCols.length||merges.length||active.length){
+        const [,col,row]=/^([A-Z]+)(\d+)$/.exec(c.r)??[];
+        const column=columnNumber(col);
+        // Worksheet rows are ordered. Keep only ranges crossing the current row.
+        if(row && mergeRow!==row){
+          mergeRow=row;
+          while(merges.length && merges.at(-1).top<=row) active.push(merges.pop());
+          active=active.filter(m=>row<=m.bottom);
+        }
+        if(masked||hiddenCols.some(c=>column>=c.min&&column<=c.max)||
+            active.some(m=>c.r!==m.first&&column>=m.left&&column<=m.right)){
+          if(header)unreadHeaders.push(c.r);
+          if(c.t||formula||!raw) visit?.({Sheet,cell:c.r});
+          continue;
+        }
+      }
       if(c.t && c.t!=="n"){
         const text=(c.t==="s"&&/^\d+$/.test(raw)?strings[Number(raw)]:
           c.t==="inlineStr"?stringValue(v):c.t==="str"&&raw?decode(raw):undefined)?.trim();
         if(text){
-          if(/^[+-]?[01]\.0+\**$/.test(text)){
+          if(/^(?:[+−-]?[01]\.0+|\([01]\.0+\))\**$/.test(text)){
             TextZeroOrOne++;
             if(textExamples.length<6) textExamples.push(c.r);
           }
-          visit?.({Sheet,cell:c.r,text});
-          if(header&&names.has(text)) headers.push({cell:c.r,text});
+          if(header&&!formula&&names.has(text)) headers.push({cell:c.r,text});
         }
-        if(header&&text===undefined) unreadHeaders.push(c.r);
+        // Formula caches may be stale. Preserve display flags but never rely on a cached label.
+        if(text||formula||text===undefined) visit?.({Sheet,cell:c.r,text:formula?undefined:text});
+        if(header&&(formula||text===undefined)) unreadHeaders.push(c.r);
         continue;
       }
-      if(header&&(/<f[\s/>]/.test(v)||raw.trim())) unreadHeaders.push(c.r);
+      if(formula) visit?.({Sheet,cell:c.r});
+      if(header&&(formula||raw.trim())) unreadHeaders.push(c.r);
       if(!raw.trim()) continue;
-      const m=/^[#0,]+(?:\.([0#]+))?(%)?$/.exec(codes[c.s||0]);
-      const value=Number(raw), digits=m?.[1]?.length||0;
+      // A trailing comma scales by 1,000. Interior commas only group digits.
+      const m=/^[#0]+(?:,[#0]+)*(?:\.([0#]+))?(,{0,2})(%)?$/.exec(code);
+      const value=Math.abs(Number(raw)), digits=m?.[1]?.length||0;
       if(!m || digits>15 || !Number.isFinite(value)){OtherFormats++;continue;}
       Checked++;
-      const scale=m[2]?100:1, factor=10**digits;
-      const shown=Math.sign(value)*Math.round(Math.abs(value)*scale*factor)/factor;
-      if((value!==0 && shown===0)||(value!==1 && shown===scale)){
+      // Compare half-unit boundaries directly. Multiplying 1.005 by 100 falls just below 100.5.
+      const unit=1000**m[2].length, half=unit/(2*(m[3]?100:1)*10**digits);
+      if((value!==0 && value<half && code.includes("0"))||(value!==unit && value>=unit-half && value<unit+half)){
         RoundedToZeroOrOne++;
         if(examples.length<6) examples.push(c.r);
       }

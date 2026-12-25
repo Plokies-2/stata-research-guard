@@ -74,6 +74,31 @@ function run(f, source, proposed, extra = [], {
   return { code: result.status, receipt };
 }
 
+test("CLI preflight protects preferences shared by later Stata sessions", t => {
+  const f = fixture(t);
+  const unavailable = { STATA_EXE: path.join(f.temporary, "no-stata") };
+  const local = 'set level 90\nset more off\ndisplay "set scheme economist, permanently"\n';
+  for (const setting of ["set level 90, permanently", "se l 90, perm", "quietly set more off, perm", "if 1 set scheme economist, perm"]) {
+    const { receipt } = run(f, local, local + setting + "\n", [], unavailable);
+    assert.match(receipt.reason, /Permanent Stata setting.*:4\b/);
+    assert.equal(receipt.stataLaunches, 0);
+  }
+  assert.match(run(f, local, local, [], unavailable).receipt.reason, /Stata executable unavailable/);
+});
+
+test("CLI preflight rejects a root-relative write joined to a possibly empty directory", t => {
+  const f = fixture(t);
+  const suffix = path.join(path.dirname(f.project), "sibling.txt").replaceAll("\\", "/").replace(/^[A-Za-z]:/, "");
+  const folder = "`folder'";
+  for (const expression of [`"${folder}${suffix}"`, `"${folder}" + "${suffix}"`]) {
+    const write = `local folder ""\ndi filewrite(${expression}, "changed", 1)\n`;
+    const { code, receipt } = run(f, "clear\n", write, [], { STATA_EXE: path.join(f.temporary, "no-stata") });
+    assert.equal(code, 2);
+    assert.match(receipt.reason, /(?:Empty directory macro|External path or process command).*:2/);
+    assert.equal(receipt.stataLaunches, 0);
+  }
+});
+
 test("CLI preflight rejects abbreviated and unknown external writes before either Stata run", t => {
   const f = fixture(t);
   const marker = path.join(path.dirname(f.project), "sibling marker.dta");
@@ -220,6 +245,7 @@ function mockSavedEstimateRunner() {
     fs.writeFileSync(path.join(cwd, "stored model.ster"), side);
     write("entry.txt", "0\t0\t0\n");
     write("active.txt", "none\n");
+    write("returned.txt", "none\n");
     write("stored.txt", "\n");
     if (side === "after") {
       const source = fs.readFileSync(path.join(cwd, driver), "utf8");
@@ -636,6 +662,18 @@ test("compares each saved DTA's values, schema, sorted-by state and label defini
 });
 
 
+test("the caller can use an unattached label even when the ordinary saved DTA omits it", t => {
+  const f = fixture(t);
+  const source = 'clear\nset obs 2\ngen byte arm=_n\nlabel define treatment 1 "Control" 2 "Intervention"\nsave result, replace\n';
+  const edited = source.replace('1 "Control" 2 "Intervention"', '1 "Intervention" 2 "Control"');
+  const { receipt } = run(f, source, edited);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "different", JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, ["returned data values or metadata differ"]);
+  const cleared = run(f, source + "clear\n", edited + "clear\n");
+  assert.equal(cleared.receipt.status, "equivalent", JSON.stringify(cleared.receipt));
+});
+
 test("compares columns and labels in zero-observation DTA files", t => {
   const f = fixture(t);
   const source = 'clear\ngenerate long id = .\nlabel variable id "Group"\nquietly save "empty.dta"\nclear\n';
@@ -674,4 +712,338 @@ test("runs the original absolute-root master in two copies and reports the rewri
     [["before", "run all.do", 1, root], ["after", "run all.do", 1, root]]);
   assert.notEqual(receipt.rewrites[0].to, receipt.rewrites[1].to);
   assert.equal(fs.existsSync(path.join(f.project, "output.dta")), false);
+});
+
+test("preflight follows explicitly executed inputs even with a non-do extension", t => {
+  const f = fixture(t);
+  const marker = path.join(path.dirname(f.project), "sibling marker.txt");
+  fs.writeFileSync(marker, "intact");
+  const write = 'display filewrite("' + marker.replaceAll("\\", "/") + '","changed",1)\n';
+  fs.writeFileSync(path.join(f.project, "step.txt"), write);
+  fs.writeFileSync(path.join(f.project, "common.doh"), "run step.txt\n");
+  const source = "clear\nset obs 2\ngen x = _n\n";
+  for (const entry of ["do step.txt", 'include "common.doh"', 'include "step.txt "', 'run "step.txt."',
+    "local cmd do\nif _N == 2 `cmd' step.txt"]) {
+    const { code, receipt } = run(f, source, source + entry + "\n",
+      ["--include", "common.doh", "--include", "step.txt"]);
+    assert.equal(code, 2, JSON.stringify(receipt));
+    assert.match(receipt.reason, entry.startsWith("local") ? /dynamic command/ : /External path or process command in step\.txt/);
+    assert.equal(receipt.stataLaunches, 0);
+    assert.equal(fs.readFileSync(marker, "utf8"), "intact");
+  }
+  fs.writeFileSync(path.join(f.project, "step.txt"), "display 42\n");
+  const { receipt } = run(f, source, source + "include common.doh\n", ["--include", "common.doh", "--include", "step.txt"]);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return;
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+});
+
+test("entry arguments cannot introduce a home directory or parent outside the staged project", t => {
+  const f = fixture(t);
+  for (const arg of ["~", "~/raw", ".. /outside", "https://example.invalid/data"]) {
+    const { receipt } = run(f, "clear\n", "clear\n", ["--arg", arg]);
+    assert.equal(receipt.stataLaunches, 0, arg);
+    assert.match(receipt.reason, /relative path/);
+  }
+});
+
+test("identical estimates can report a different absorbed group in active, named and saved e()", t => {
+  const f = fixture(t);
+  const source = "clear\nset obs 40\ngen id=ceil(_n/4)\nclonevar other=id\ngen x=mod(_n,7)\ngen y=_n + x^2\n" +
+    "areg y x, absorb(id)\nestimates store trend\nestimates save \"stored model.ster\", replace\n";
+  const { receipt } = run(f, source, source.replace("absorb(id)", "absorb(other)"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.deepEqual(receipt.differences, postedModels.map(name => "estimate " + name + ": e(absvar) differs"));
+});
+
+test("compare estimator and display metadata but ignore the command as typed", t => {
+  const f = fixture(t);
+  const source = postedEstimate.replace('ereturn local cmd "example_fit"',
+    'ereturn local cmd "example_fit"\n    ereturn local cmdline "example_fit, fe"\n    ereturn local model fe\n    ereturn local title "Firms"');
+  const typed = source.replace("example_fit, fe", "example_fit,  fe");
+  const edit = typed.replace("model fe", "model re").replace("Firms", "Industries");
+  const { receipt } = run(f, source, edit);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.deepEqual(receipt.differences, postedModels.flatMap(name => ["model", "title"].map(key =>
+    "estimate " + name + ": e(" + key + ") differs")));
+  assert.equal(run(f, source, typed).receipt.status, "equivalent");
+});
+
+test("live sample provenance survives a removed .ster and distinguishes manual resets", t => {
+  const f = fixture(t);
+  const fit = "clear\nset obs 12\ngen x=mod(_n-1,4)\ngen y=x^2\nreg y x if _n<=4\n";
+  const loaded = fit + "estimates save disk, replace\nestimates use disk\nerase disk.ster\n";
+  const disk = loaded + "estimates store diskfit\n";
+  const { receipt } = run(f, disk, disk);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  for (const name of ["active", "memory:diskfit"]) {
+    assert.ok(receipt.notes?.some(line => line.includes(name) && /e\(sample\).*unavailable/.test(line)), JSON.stringify(receipt));
+  }
+  const manual = loaded + "estimates esample: if _n<=4\n";
+  assert.match(run(f, manual, manual).receipt.notes?.join("\n"), /e\(sample\).*user/);
+  const removed = fit + "drop in 1/8\n";
+  const lost = run(f, removed, removed.replace("_n<=4", "inrange(_n,5,8)")).receipt;
+  assert.match(lost.notes?.join("\n"), /e\(sample\).*no marked rows/);
+  const partial = fit + "drop in 1/2\n";
+  assert.match(run(f, partial, partial).receipt.notes?.join("\n"), /e\(sample\).*e\(N\)/);
+  const weighted = fit.replace("reg y x if _n<=4", "gen n=2\nreg y x if _n<=4 [fw=n]");
+  const live = run(f, weighted, weighted.replace("reg y x", "regress y c.x")).receipt;
+  assert.equal(live.status, "equivalent", JSON.stringify(live));
+  assert.doesNotMatch((live.notes ?? []).join("\n"), /e\(sample\)/);
+});
+
+test("an explicitly invoked helper shares its bytes across sides and rewrites only when executed", t => {
+  const f = fixture(t);
+  const root = f.project.replaceAll("\\", "/");
+  const original = 'cd "' + root + '"\n';
+  const helper = path.join(f.project, "helper.doh");
+  fs.writeFileSync(helper, original);
+  fs.writeFileSync(path.join(f.project, "step.txt"), "include helper.doh\n");
+  const plain = "clear\nset obs 1\ngenerate x=1\n";
+  const invoked = plain + "do step.txt\n";
+  for (const side of ["after", "before"]) {
+    const { receipt } = run(f, side === "before" ? invoked : plain, side === "after" ? invoked : plain,
+      ["--include", "helper.doh", "--include", "step.txt", "--root-alias", root]);
+    if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+    assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+    assert.deepEqual(receipt.rewrites.map(r => [r.side, r.file]), [[side, "helper.doh"]]);
+    assert.equal(fs.readFileSync(helper, "utf8"), original);
+  }
+});
+
+test("analytical and probability weighted regress samples lose rows even when e(N) remains fixed", t => {
+  const source = "clear\nset obs 20\ngen x=_n\ngen y=mod(x,7)\ngen n=2\n" +
+    "reg y x [aw=n]\nestimates store analytical\nreg y x [pw=n]\ndrop in 1/4\n";
+  const { receipt } = run(fixture(t), source, source);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+  for (const name of ["active", "memory:analytical"]) {
+    assert.ok(receipt.notes?.some(line => line.includes(name) && /e\(sample\).*e\(N\)/.test(line)), JSON.stringify(receipt));
+  }
+});
+
+test("weight expression spacing is immaterial outside quoted values in all estimate sources", t => {
+  const f = fixture(t);
+  const source = 'clear\nset obs 32\ngen x=mod(_n,7)\ngen y=_n+x^2\ngen w=mod(_n,3)+1\ngen city="DC"\n' +
+    'reg y x [aw=cond(city=="new york",1,w*2)]\nestimates store trend\nestimates save "stored model.ster", replace\n';
+  const spaced = source.replace("w*2", "w * 2");
+  const { receipt } = run(f, source, spaced);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+  const literal = run(f, source, spaced.replace("new york", "new  york")).receipt;
+  assert.deepEqual(literal.differences, postedModels.map(name => "estimate " + name + ": e(wexp) differs"));
+});
+
+test("equal surviving fw and iw markers cannot certify different original samples after a drop", t => {
+  const f = fixture(t);
+  const data = "clear\nset obs 16\ngen x=mod(_n-1,4)\ngen y=x^2\ngen n=2\ngen double fraction=1+_n/23\n";
+  const fit = "reg y x if _n<=4 | _n>8 ";
+  const before = data + fit + "[fw=n]\nestimates store freq\n" + fit + "[iw=n*2]\nestimates store computed\n" +
+    fit + "[iw=n]\ndrop in 1/8\n";
+  const { receipt } = run(f, before, before.replaceAll("_n<=4 | _n>8", "_n>4"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+  for (const name of ["active", "memory:freq"]) {
+    assert.ok(receipt.notes?.some(note => note.includes(name) && /e\(sample\).*weight total differs/.test(note)),
+      JSON.stringify(receipt));
+  }
+  assert.match(receipt.notes.join("\n"), /memory:computed.*weight total unavailable/);
+  assert.doesNotMatch(receipt.notes.join("\n"), /weight total differs.*→ weight total differs/);
+  const control = data + fit + "[iw=fraction]\nestimates store intact\n" + fit + "[fw=n]\ngen n_more=2\ndrop n\n";
+  const check = run(f, control, control).receipt;
+  assert.match(check.notes?.join("\n"), /active.*weight total unavailable/);
+  assert.doesNotMatch(check.notes.join("\n"), /memory:intact/);
+});
+
+test("weighted models distinguish row counts, frequency totals and a missing exact iweight total", t => {
+  const f = fixture(t);
+  const data = "clear\nset obs 96\ngen x=mod(_n-1,8)\ngen y=mod(int((_n-1)/8)+x,3)\n" +
+    "gen byte d=y==1\ngen w=1+mod(x,3)\ngen z=x^2\ngen double fraction=1.0055\n";
+  const sample = " if _n<=24 | _n>48 ";
+  const models = data +
+    "program define example, eclass\ntempvar ok\nquietly gen byte `ok'=1\n" +
+    "ereturn post, obs(96) esample(`ok')\nereturn local cmd example\nereturn local wtype fweight\n" +
+    "end\nexample\nestimates store noexpr\n" +
+    "glm y x" + sample + "[aw=w]\nestimates store linear\n" +
+    "probit d x" + sample + "[iw=w]\nestimates store binary\n" +
+    "poisson y x" + sample + "[fw=w]\nestimates store counts\n" +
+    "ivregress 2sls y (x=z)" + sample + "[iw=fraction]\nestimates store rounded\n" +
+    "logit d x" + sample + "[pw=w]\n";
+  const edited = models.replaceAll("_n<=24 | _n>48", "_n>24");
+  const drop = "drop in 1/48\n";
+  const lost = run(f, models + drop, edited + drop).receipt;
+  if (lost.reason?.startsWith("Stata executable unavailable")) return t.skip(lost.reason);
+  assert.equal(lost.status, "equivalent", JSON.stringify(lost));
+  const notes = (lost.notes ?? []).join("\n");
+  for (const model of ["active", "memory:linear", "memory:binary"]) {
+    assert.ok(lost.notes?.some(note => note.includes(model) && note.includes("marked count differs")), notes);
+  }
+  assert.match(notes, /memory:counts.*weight total differs/);
+  assert.match(notes, /memory:rounded.*weight total unavailable/);
+  assert.match(notes, /memory:noexpr.*weight total unavailable/);
+  const intact = run(f, models, models).receipt;
+  assert.equal(intact.status, "equivalent", JSON.stringify(intact));
+  assert.doesNotMatch((intact.notes ?? []).join("\n"), /active|memory:(?:linear|binary|counts)/);
+});
+
+test("preflight stops an external path stored as a label before a helper can decode or expand it", t => {
+  const f = fixture(t);
+  const intro = "clear\nset obs 2\ngen x=_n\n";
+  const marker = path.join(path.dirname(f.project), "marker.txt");
+  fs.writeFileSync(marker, "untouched");
+  const label = 'label define names 1 "' + marker.replaceAll("\\", "/") + '"\n';
+  const write = "local dest : label names 1\ndisplay filewrite(\"`dest'\",\"changed\",1)\n";
+  const decode = 'label values x names\ndecode x, gen(field)\ndisplay filewrite(field[1],"changed",1)\n';
+  for (const [file, text, body] of [["step.txt", write, label + "include step.txt\n"],
+    ["setup.do", label, "do setup.do\n" + decode]]) {
+    fs.writeFileSync(path.join(f.project, file), text);
+    const { receipt } = run(f, intro, intro + body, ["--include", file], { STATA_EXE: path.join(f.project, "none") });
+    assert.equal(receipt.stataLaunches, 0);
+    assert.match(receipt.reason, /External path/);
+    assert.equal(fs.readFileSync(marker, "utf8"), "untouched");
+  }
+});
+
+test("survey subpopulations can be disjoint even when e(sample), coefficients and N match", t => {
+  const f = fixture(t);
+  const source = 'clear\nset obs 64\ngen id=_n\ngen x=ceil(id/2)\ngen y=mod(x,7)\ngen w=1\n' +
+    'gen treated=mod(id,2)\nsvyset id [pw=w]\nsvy, subpop(if treated!=0): reg y x\n' +
+    'assert e(sample) & e(N_sub)==32\nestimates store trend\nestimates save "stored model.ster", replace\n';
+  const { receipt } = run(f, source, source.replace("!=0", "!=1"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.deepEqual(receipt.differences, postedModels.map(name => "estimate " + name + ": e(subpop) differs"));
+  const alias = source.replace("subpop(if treated!=0)", "sub( if treated ~= 0 )");
+  assert.equal(run(f, source, alias).receipt.status, "equivalent");
+});
+
+test("a decimal comma does not hide changed results or alter the original entry's exports", t => {
+  const f = fixture(t);
+  const source = "set dp period\nclear\nset obs 37\ngen x=mod(_n,13)+.25\ngen y=x^2+mod(_n,3)\nreg y x\nsummarize y\n";
+  const comma = source.replace("dp period", "dp comma");
+  const { receipt } = run(f, source, comma);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+  const write = "file open f using slope.txt, write text\nfile write f %8.3f (_b[x]) _n\nfile close f\n";
+  assert.deepEqual(run(f, source + write, comma + write).receipt.differences, ["export slope.txt: bytes differ"]);
+  const changed = run(f, comma, comma.replace("reg y x", "reg y x, nocons")).receipt;
+  assert.ok(changed.differences?.some(line => line.includes("e(b)")), JSON.stringify(changed));
+});
+
+test("returned data comparison identifies additional Stata frames it cannot verify", t => {
+  const f = fixture(t);
+  const fit = "clear\nset obs 40\ngen x=mod(_n,9)\ngen y=x^2\nregress y x\n";
+  const source = fit + "frame create results double slope\nframe post results (_b[x])\n";
+  const { receipt } = run(f, source, source.replace("_b", "_se"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.match(receipt.notes?.join("\n") || "", /frame.*results.*not compared/i);
+  const control = run(f, source + "frame drop results\n", fit).receipt;
+  assert.equal(control.status, "equivalent", JSON.stringify(control));
+  assert.doesNotMatch((control.notes ?? []).join("\n"), /frame/i);
+});
+
+test("live alias variables retain their values and their link targets across sessions", t => {
+  const f = fixture(t);
+  const source = "clear\nset obs 30\ngen id=_n\ngen x=mod(_n,7)\nframe put id x, into(outputs)\n" +
+    "frame outputs: gen double score=x^2\nframe outputs: clonevar other=score\n" +
+    "frlink 1:1 id, frame(outputs)\nfralias add outcome=score, from(outputs)\n";
+  const { receipt } = run(f, source, source.replace("score=x^2", "score=100*x^2"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.deepEqual(receipt.differences, ["returned data values or metadata differ"]);
+  const relinked = source.replace("outcome=score", "outcome=other");
+  assert.deepEqual(run(f, source, relinked).receipt.differences, receipt.differences);
+  assert.equal(run(f, source, source).receipt.status, "equivalent");
+});
+
+test("reopening a broken alias against a valid frame cannot certify a repaired link", t => {
+  const f = fixture(t);
+  const source = "clear\nset obs 30\ngen id=_n\ngen x=mod(_n,7)\nframe put id x, into(ref)\n" +
+    "frame ref: gen double score=x^2\nfrlink 1:1 id, frame(ref)\nfralias add score, from(ref)\n";
+  const broken = source + "frame drop ref\n";
+  const { receipt } = run(f, broken, source);
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  for (const result of [receipt, run(f, source, broken).receipt]) {
+    assert.ok(["different", "not-measured"].includes(result.status), JSON.stringify(result));
+  }
+});
+
+test("a reposted fit without e(N) cannot validate surviving sample marks", t => {
+  const source = "clear\nset obs 36\ngen block=ceil(_n/12)\ngen x=mod(_n-1,12)\ngen y=x^2\n" +
+    "program define fitted, eclass\nregress y x if block!=1\ntempvar used\ngen byte `used'=e(sample)\n" +
+    "matrix b=e(b)\nmatrix V=e(V)\nereturn post b V, esample(`used')\nereturn local cmd fitted\nend\n" +
+    "fitted\nestimates store saved\nkeep if block==3\n";
+  const { receipt } = run(fixture(t), source, source.replace("block!=1", "block!=2"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+  for (const model of ["active", "memory:saved"]) {
+    assert.ok(receipt.notes?.some(note => note.startsWith(model + " original e(sample) unverified (e(N) unavailable)")));
+  }
+});
+
+test("a matching iweight sum cannot rule out dropped rows with opposite weights", t => {
+  const source = "clear\nset obs 80\ngen block=ceil(_n/20)\ngen x=mod(_n-1,10)\ngen y=x^2\n" +
+    "gen w=cond(block<=2,cond(mod(_n-1,20)<10,-1,1),1)\n" +
+    "regress y x if block!=1 [iw=w]\nestimates store fit\nkeep if block>=3\n";
+  const { receipt } = run(fixture(t), source, source.replace("block!=1", "block!=2"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "equivalent", JSON.stringify(receipt));
+  assert.equal(receipt.notes?.filter(note => /iweight.*cancel/i.test(note)).length, 1);
+});
+
+test("final margins estimates differ even when the underlying regression is identical", t => {
+  const f = fixture(t);
+  const source = "clear\nset obs 40\ngen x=mod(_n,7)\ngen y=x^2+mod(_n,3)\n" +
+    "regress y x\nmargins, at(x=0)\n";
+  const { receipt } = run(f, source, source.replace("at(x=0)", "at(x=3)"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "different", JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, [
+    "estimate r(V) values differ", "estimate r(at) values differ", "estimate r(b) values differ",
+  ]);
+  const same = run(f, source, source.replace("at(x=0)", "at( x = (0) )")).receipt;
+  assert.equal(same.status, "equivalent", JSON.stringify(same));
+  assert.deepEqual(same.inspected.after.estimates, ["active", "returned"]);
+});
+
+test("margins evaluation points identify equal slopes for different groups", t => {
+  const f = fixture(t);
+  const source = "clear\nset obs 90\ngen double x=mod(_n,7)\ngen byte treatment=mod(_n,2)\n" +
+    "gen double y=x^2+2*treatment+mod(_n,3)\nregress y x treatment\nmargins, dydx(x) at(treatment=0)\n";
+  const { receipt } = run(f, source, source.replace("at(treatment=0)", "at(treatment=1)"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "different", JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, ["estimate r(at) values differ"]);
+});
+
+test("the same fitted coefficients can be displayed on different scales", t => {
+  const f = fixture(t);
+  const fit = "clear\nset obs 40\ngen x=mod(_n,7)\ngen y=x^2+mod(_n,3)\nregress y x";
+  const { receipt } = run(f, fit + "\n", fit + ", ef(RR)\n");
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "different", JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, ["estimate r(table): coefficient scale (eform) differs"]);
+  const same = run(f, fit + ", ef(RR)\n", fit + ', eform("RR")\n').receipt;
+  assert.equal(same.status, "equivalent", JSON.stringify(same));
+});
+
+test("a confidence interval can cross zero with identical coefficients and standard errors", t => {
+  const f = fixture(t);
+  const source = "clear\nset obs 100\ngen x=(-1)^_n\ngen double y=.184*x+(-1)^floor((_n-1)/2)\n" +
+    "set level 90\nregress y x\nmargins, dydx(x)\n";
+  const { receipt } = run(f, source, source.replace("90", "95"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "different", JSON.stringify(receipt));
+  assert.deepEqual(receipt.differences, ["estimate r(table): confidence level differs (90 → 95)"]);
+  const same = run(f, source, source.replace("90", "95").replace("dydx(x)", "dydx(x) level(90)")).receipt;
+  assert.equal(same.status, "equivalent", JSON.stringify(same));
+});
+
+test("a matching unfinished fit cannot certify equivalence just because the entry returns zero", t => {
+  const f = fixture(t);
+  const source = "clear\nset obs 80\ngen x=mod(_n,20)\ngen byte d=(x>=11)!=(mod(_n,7)==0)\n" +
+    "logit d x, iterate(1)\nestimates store first\nestimates save fit, replace\n";
+  const { receipt, code } = run(f, source, source.replace("logit", "qui logit"));
+  if (receipt.reason?.startsWith("Stata executable unavailable")) return t.skip(receipt.reason);
+  assert.equal(receipt.status, "not-measured", JSON.stringify(receipt));
+  assert.equal(code, 2);
+  assert.match(receipt.reason, /e\(converged\)/);
+  for (const name of ["active", "memory:first", "file:fit.ster"]) assert.ok(receipt.reason.includes(name));
 });

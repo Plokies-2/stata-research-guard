@@ -122,3 +122,25 @@ test("CLI preserves CP949 bytes, UTF-8 BOM and mixed newlines outside marker pad
     assert.deepEqual(fs.readFileSync(file), bytes(" ".repeat(8)));
   }
 });
+
+test("a lone CR is a physical line break and marker alignment keeps every original delimiter", () => {
+  const source = "* header\rreg y x ///\r  z ///\n  , robust\r\n";
+  const aligned = alignContinuations(source);
+  assert.equal(aligned.text, source.replace("  z ///", "  z     ///"));
+  assert.deepEqual(aligned.changed, [[3, 3]]);
+});
+
+test("manual checks decline NUL-containing input without writing or claiming no changes", t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stata-utf16-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "model.do");
+  const original = Buffer.from("\ufeffreg y x ///\r\n  z ///\r\n  , robust\r\n", "utf16le");
+  fs.writeFileSync(file, original);
+  for (const [name, args] of [["align", ["--lines", "1-3"]], ["result-changes", [file]], ["repeats", ["--checks-only"]]]) {
+    const result = spawnSync(process.execPath, [path.join(__dirname, "../hooks/stata-" + name + ".cjs"), file, ...args], { encoding: "utf8" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /unsupported text encoding/i);
+    assert.doesNotMatch(result.stdout, /no tracked/i);
+    assert.deepEqual(fs.readFileSync(file), original);
+  }
+});

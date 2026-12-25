@@ -10,7 +10,6 @@
 // Options repeated across estimation or output commands are left alone: they belong in each command.
 // It reports locations only; whether to share one definition is the author's call.
 
-const fs = require("node:fs");
 const path = require("node:path");
 const { statements, estimators, spellings, commandName, subcommandName } = require("./stata-statements.cjs");
 
@@ -509,7 +508,7 @@ function findingsForLines(lines, changed) {
 function changedLineNumbers(text, added) {
   const wanted = new Set(added.map((line) => line.trim()).filter((line) => /[A-Za-z0-9]/.test(line)));
   const changed = new Set();
-  String(text).split(/\r?\n/).forEach((line, index) => {
+  String(text).split(/\r\n?|\n/).forEach((line, index) => {
     if (wanted.has(line.trim())) changed.add(index + 1);
   });
   return changed;
@@ -746,11 +745,12 @@ function sourceChecks(source) {
 module.exports = { sourceChecks, changedLineNumbers, findRepeats, reviewFindings, writingFindings, formatFinding, logicalLine, logicalLines };
 
 if (require.main === module) {
+  const { readSource } = require("./stata-align.cjs");
   const args = process.argv.slice(2);
   const checksOnly = args.includes("--checks-only");
   const writing = args.includes("--writing") && !checksOnly;
   for (const file of args.filter(arg => arg !== "--writing" && arg !== "--checks-only")) {
-    const source = fs.readFileSync(file, "utf8");
+    const { text: source } = readSource(file);
     const findings = checksOnly ? sourceChecks(source).findings : findRepeats(source);
     if (writing) findings.push(...writingFindings(source));
     for (const finding of findings) console.log(formatFinding(file, finding));

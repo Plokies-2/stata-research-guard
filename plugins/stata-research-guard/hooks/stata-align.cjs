@@ -15,6 +15,13 @@ const maxColumn = 100;
 // For legacy encodings, map each byte to one code unit and change only ASCII padding.
 const sourceEncoding = bytes => isUtf8(bytes) ? "utf8" : "latin1";
 
+function readSource(file) {
+  const bytes = fs.readFileSync(file);
+  if (bytes.includes(0)) throw new Error("Unsupported text encoding (NUL byte) in " + file);
+  const encoding = sourceEncoding(bytes);
+  return { text: bytes.toString(encoding), encoding };
+}
+
 // Use the same string and comment boundaries as the result and repeat checks.
 function continuationBlocks(text) {
   const markers = new Map();
@@ -36,7 +43,7 @@ function continuationBlocks(text) {
 function alignContinuations(text, ranges = null) {
   const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
   const source = text.slice(bom.length);
-  const pieces = source.split(/(\r?\n)/);
+  const pieces = source.split(/(\r\n?|\n)/);
   const lines = pieces.filter((_, i) => i % 2 === 0);
   const wanted = i => !ranges || ranges.some(([from, to]) => from <= i + 1 && i + 1 <= to);
   const changed = [];
@@ -92,7 +99,7 @@ function parseRanges(value) {
   });
 }
 
-module.exports = { alignContinuations, sourceEncoding };
+module.exports = { alignContinuations, sourceEncoding, readSource };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -104,9 +111,7 @@ if (require.main === module) {
     throw new Error("usage: node stata-align.cjs file.do [--lines 2-5,8] [--check]");
   }
   for (const file of files) {
-    const bytes = fs.readFileSync(file);
-    const encoding = sourceEncoding(bytes);
-    const before = bytes.toString(encoding);
+    const { text: before, encoding } = readSource(file);
     const { text, changed, review } = alignContinuations(before, ranges);
     for (const { from, to, reason } of review) console.log(`${file} lines ${from}-${to}: ${reason}`);
     if (review.length || (check && changed.length)) process.exitCode = 1;

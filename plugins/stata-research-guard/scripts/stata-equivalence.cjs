@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { prepareSource, normalizeRootAlias } = require("./stata-source-paths.cjs");
+const { absorbedTerms, statements } = require("../hooks/stata-statements.cjs");
 
 const { workbookDigest } = require("./stata-excel.cjs");
 
@@ -33,8 +34,9 @@ total allowance, or excess input, returns budget-exceeded without starting
 Stata. Unknown run times are bounded
 at execution. Each side has its own temporary project copy and Stata session.
 Review the local code first. The source check covers visible paths and process
-commands in do-files and is not a process sandbox. Project .ado, .mata and .dlg
-files are installed packages and are copied to both sides unchanged.
+commands in do-files and is not a process sandbox. A file called by do, run or
+include can have another extension. Package files are copied unchanged unless
+explicitly called as scripts.
 
 Set STATA_EXE or STATA_PATH if required. Successful entry points are compared
 on estimates, saved DTA contents, returned data and exports including PNG bytes
@@ -194,35 +196,71 @@ function inventory(dir, excluded) {
 // Retain all stored matrices and their stripes, including equation and base-level names.
 function estimateProgram(probe) {
   return `program define ${probe}
-args destination saved
+args destination mode
 tempname report result_matrix
-local matrices : e(matrices)
-local scalars : e(scalars)
-local macros : e(macros)
-local functions : e(functions)
+if "\`mode'" == "returned" {
+    local source r
+    local matrices : r(matrices)
+    local wanted b V table
+    if strpos(" \`matrices' ", " b ") local wanted \`wanted' at
+    local matrices : list matrices & wanted
+}
+else {
+    local source e
+    local matrices : e(matrices)
+    local scalars : e(scalars)
+    local macros : e(macros)
+    local functions : e(functions)
+}
 file open \`report' using "\`destination'", write text
 if "\`matrices'\`scalars'\`macros'\`functions'" == "" {
     file write \`report' "none" _n
 }
 else {
     file write \`report' "estimate" _n
-    foreach key in cmd depvar vce vcetype clustvar wtype wexp {
+    foreach key in cmd depvar vce vcetype clustvar wtype wexp model estimator ivar tvar absvar absvars endog exog offset link varfunc subpop title {
         if \`: list key in macros' {
             file write \`report' "macro" _tab "\`key'" _tab (e(\`key')) _n
         }
     }
-    if "\`saved'" == "" & strpos(" \`functions' ", " sample ") & _N > 0 {
+    if "\`mode'" == "" & strpos(" \`functions' ", " sample ") & _N > 0 {
+        quietly estimates esample
+        local origin "\`r(who)'"
+        // Frequency weights count replications. Regress and ivregress truncate iweight N.
+        if "\`origin'" == "cmd" & strpos(" \`macros' ", " wtype ") {
+            if e(wtype) == "fweight" | (e(wtype) == "iweight" & inlist(e(cmd), "regress", "ivregress")) {
+                local origin "weight total unavailable"
+                local total = cond(e(wtype) == "fweight", "N", "sum_w")
+                // Require an exact total and an existing variable, never evaluate the expression.
+                if strpos(" \`macros' ", " wexp ") {
+                    if regexm(e(wexp), "^= *([A-Za-z_][A-Za-z0-9_]*)$") local weight = regexs(1)
+                }
+                if "\`weight'" != "" & !missing(e(\`total')) {
+                    capture confirm numeric variable \`weight', exact
+                    if !_rc {
+                        quietly summarize \`weight' if e(sample), meanonly
+                        local origin = cond(reldif(r(sum), e(\`total')) <= 1e-12, "weight total checked", "weight total differs from e(\`total')")
+                    }
+                }
+            }
+        }
         tempvar member
         quietly generate byte \`member' = e(sample)
         format \`member' %1.0f
+        quietly count if \`member'
+        file write \`report' "sample" _tab "\`origin'" _tab %21.0f (r(N)) _n
         quietly outfile \`member' using "\`destination'.sample", noquote
-        file write \`report' "sample" _n
     }
     foreach scalar of local scalars {
         file write \`report' "scalar" _tab "\`scalar'" _tab %24.17g (e(\`scalar')) _n
     }
     foreach m of local matrices {
-        matrix \`result_matrix' = e(\`m')
+        matrix \`result_matrix' = \`source'(\`m')
+        if "\`source'" == "r" & "\`m'" == "table" {
+            local layout : rownames \`result_matrix'
+            if !inlist("\`layout'", "b se z pvalue ll ul df crit eform", "b se t pvalue ll ul df crit eform") continue
+            matrix \`result_matrix' = \`result_matrix'["crit"...,1...]
+        }
         local rows : rowfullnames \`result_matrix', quoted
         local cols : colfullnames \`result_matrix', quoted
         local nr = rowsof(\`result_matrix')
@@ -256,13 +294,22 @@ function readEstimate(file) {
     const fields = lines[index++].split("\t");
     const [kind, name, rows, cols, nr, nc] = fields;
     if (kind === "sample") {
+      assert(fields.length === 3 && name && /^\s*\d+$/.test(rows) && !model.macros.has("sample"), "Invalid sample record");
+      model.origin = name;
+      model.marked = Number(rows);
       // Hash the ordered indicator vector. A one-column _datasignature can miss permutations.
       model.macros.set("sample", sha(file + ".sample"));
       continue;
     }
     if (kind === "macro") {
       assert(fields.length === 3 && name && !model.macros.has(name), "Invalid estimate macro");
-      model.macros.set(name, rows);
+      let value = rows;
+      if (name === "absvars") value = absorbedTerms(model.macros.get("cmd"), rows);
+      // Survey e(sample) also includes observations outside the target subpopulation.
+      if ((name === "wexp" && rows.startsWith("=")) || (name === "subpop" && rows)) {
+        value = statements(rows)[0].map(({ text }) => text === "~=" ? "!=" : text).join(" ");
+      }
+      model.macros.set(name, value);
       continue;
     }
     if (kind === "scalar") {
@@ -337,7 +384,9 @@ function followupChecks(before, after, probe) {
   const estimates = [];
   const graphs = [];
   if (before.data.cols) {
-    data.push({ before: before.dataSnapshot, after: after.dataSnapshot, key: "returned data values or metadata differ" });
+    const key = "returned data values or metadata differ";
+    data.push({ before: before.dataSnapshot, after: after.dataSnapshot, key });
+    if (fs.existsSync(before.aliasSnapshot)) data.push({ before: before.aliasSnapshot, after: after.aliasSnapshot, key });
   }
   for (const name of before.exports.keys()) {
     if (/\.dta$/i.test(name)) {
@@ -392,18 +441,34 @@ function study(executable, state, options, before) {
   const probe = id + "_p";
   const receipt = path.join(evidence, "entry.txt");
   const active = path.join(evidence, "active.txt");
+  const returned = path.join(evidence, "returned.txt");
   const stored = path.join(evidence, "stored.txt");
   state.dataSnapshot = path.join(evidence, "returned.dta");
+  state.aliasSnapshot = path.join(evidence, "aliases.dta");
   const repairOnly = options.repair || (before && before.rc !== 0);
   const checks = !repairOnly && before ? followupChecks(before, state, probe) : null;
   const snapshot = repairOnly ? "" : `if !\`entry_rc' {
 ${estimateProgram(probe)}
+${probe} ${stataPath(returned)} returned
 ${probe} ${stataPath(active)}
-if c(k) > 0 quietly save ${stataPath(state.dataSnapshot)}, emptyok
+if c(k) > 0 quietly save ${stataPath(state.dataSnapshot)}, emptyok orphans
 quietly estimates dir
 local named "\`r(names)'"
 file open \`result' using ${stataPath(stored)}, write text
 file write \`result' "\`named'" _n
+if c(stata_version) >= 16 {
+    quietly frames dir
+    file write \`result' (c(frame)) _tab (r(frames)) _n
+    // When both DTAs reopen in the second session their aliases point to the same frame.
+    if c(stata_version) >= 18 & c(k) > 0 & r(frames) != c(frame) {
+        quietly fralias describe
+        if "\`r(varlist)'" != "" {
+            tempname aliases
+            quietly frame put \`r(varlist)', into(\`aliases')
+            frame \`aliases': quietly save ${stataPath(state.aliasSnapshot)}, emptyok
+        }
+    }
+}
 file close \`result'
 local position = 0
 foreach model of local named {
@@ -415,6 +480,7 @@ ${checks?.source ?? ""}
 }`;
   runStata(executable, state, id, `capture noisily do ${[options.entry, ...options.arg].map(stataPath).join(" ")}
 local entry_rc = _rc
+set dp period
 tempname result
 file open \`result' using ${stataPath(receipt)}, write text
 file write \`result' "\`entry_rc'" _tab %21.0f (c(N)) _tab %21.0f (c(k)) _n
@@ -445,16 +511,27 @@ ${snapshot}`, options);
     const [name, value] = line.split("\t");
     return [name, readNumber(value.trim())];
   }));
+  const returnedResult = readEstimate(returned);
   const activeResult = readEstimate(active);
+  if (activeResult?.matrices.has("b")) result.table = returnedResult?.matrices.get("table");
+  returnedResult?.matrices.delete("table");
+  if (returnedResult?.matrices.size) result.models.set("returned", returnedResult);
   if (activeResult) result.models.set("active", activeResult);
-  const names = fs.readFileSync(stored, "utf8").trim().split(/\s+/).filter(Boolean);
+  const [named, current, frames = ""] = fs.readFileSync(stored, "utf8").trimEnd().split(/\r?\n|\t/);
+  result.frame = current;
+  result.otherFrames = frames.split(/\s+/).filter(name => name && name !== current);
+  const names = named.split(/\s+/).filter(Boolean);
   names.forEach((name, index) => {
     const model = readEstimate(path.join(evidence, `stored-${index + 1}.txt`));
     assert(model, `${side}: estimates store ${name} has no e() results`);
     result.models.set("memory:" + name, model);
   });
   if (checks) {
-    if (before.data.rows !== rows || before.data.cols !== cols) result.differences.push("returned data values or metadata differ");
+    // A missing link can resolve again when a saved DTA is opened in the other session.
+    if (before.data.rows !== rows || before.data.cols !== cols ||
+        fs.existsSync(before.aliasSnapshot) !== fs.existsSync(state.aliasSnapshot)) {
+      result.differences.push("returned data values or metadata differ");
+    }
     for (const pair of checks.data) {
       if (pair.name ? !exports.has(pair.name) : result.differences.length > 0) continue;
       const code = fs.readFileSync(pair.stem + ".rc", "utf8").trim();
@@ -495,8 +572,23 @@ ${snapshot}`, options);
   return result;
 }
 
+function sampleStatus(model) {
+  if (!model.origin) return "unavailable";
+  if (model.origin === "user") return "set by user";
+  if (!model.marked) return "no marked rows";
+  if (model.origin === "weight total checked") return "live";
+  if (model.origin !== "cmd") return model.origin;
+  const n = model.scalars.get("N");
+  if (typeof n !== "number") return "e(N) unavailable";
+  return model.marked === n ? "live" : "marked count differs from e(N)";
+}
+
 function compare(before, after) {
   const differences = after.differences;
+  const notes = [], unconverged = [];
+  if (before.frame !== after.frame) notes.push(`Current data frame changed from ${before.frame} to ${after.frame}.`);
+  const others = [...new Set([...before.otherFrames, ...after.otherFrames])];
+  if (others.length) notes.push(`Additional frames (${others.join(", ")}) not compared in memory. Save or check them separately.`);
   for (const name of new Set([...before.exports.keys(), ...after.exports.keys()])) {
     const prior = before.exports.get(name);
     const next = after.exports.get(name);
@@ -518,6 +610,14 @@ function compare(before, after) {
       differences.push(`estimate ${name}: estimate set differs`);
       continue;
     }
+    if (old.scalars.get("converged") === 0 && next.scalars.get("converged") === 0) unconverged.push(name);
+    if (name !== "returned" && !name.startsWith("file:")) {
+      const a = sampleStatus(old), b = sampleStatus(next);
+      if (a !== "live" || b !== "live") {
+        const reason = a === b ? a : `${a} → ${b}`;
+        notes.push(`${name} original e(sample) unverified (${reason}).`);
+      }
+    }
     for (const key of new Set([...old.macros.keys(), ...next.macros.keys()])) {
       if (old.macros.get(key) !== next.macros.get(key)) differences.push(`estimate ${name}: e(${key}) differs`);
     }
@@ -538,7 +638,7 @@ function compare(before, after) {
       const tolerance = index => key === "V"
         ? 1e-12 * standardError(Math.floor(index / a.colCount)) * standardError(index % a.colCount)
         : 0;
-      const label = `estimate ${name}: e(${key})`;
+      const label = name === "returned" ? `estimate r(${key})` : `estimate ${name}: e(${key})`;
       if (!a || !b) {
         differences.push(`${label} differs (${a ? "present" : "absent"} → ${b ? "present" : "absent"})`);
       } else if (a.rowCount !== b.rowCount || a.colCount !== b.colCount || a.rows !== b.rows || a.cols !== b.cols) {
@@ -549,15 +649,27 @@ function compare(before, after) {
       }
     }
   }
-  // The caller may use r(), but the last diagnostic is not necessarily a requested result.
-  const notes = [];
+  if ([...before.models.values(), ...after.models.values()].some(m =>
+      m?.origin === "weight total checked" && m.macros.get("wtype") === "iweight")) {
+    notes.push("Matching iweight totals cannot verify the original e(sample) when dropped weights cancel or are too small to detect.");
+  }
   if ([...before.models.keys(), ...after.models.keys()].some(name => name.startsWith("file:"))) {
     notes.push("Saved .ster files cannot verify e(sample) after estimates use. Live samples are compared by row position when available.");
   }
+  // Matching coefficient tables retain two rows, crit followed by eform.
+  const table = before.table?.cols === after.table?.cols && before.table;
+  if (table && table.values.some((flag, i) => i >= table.colCount && flag !== after.table.values[i])) {
+    differences.push("estimate r(table): coefficient scale (eform) differs");
+  }
+  // The caller may use r(), but the last diagnostic is not necessarily a requested result.
   for (const name of new Set([...before.returned.keys(), ...after.returned.keys()])) {
     const a = before.returned.get(name) ?? "absent";
     const b = after.returned.get(name) ?? "absent";
-    if (a !== b) notes.push(`returned r(${name}): ${a} -> ${b}`);
+    if (a === b) continue;
+    if (name === "level" && typeof a === "number" && typeof b === "number" && table &&
+        table.values.some((crit, i) => i < table.colCount && crit !== after.table.values[i])) {
+      differences.push(`estimate r(table): confidence level differs (${a} → ${b})`);
+    } else notes.push(`returned r(${name}): ${a} -> ${b}`);
   }
   const inspected = Object.fromEntries(Object.entries({ before, after }).map(([side, result]) =>
     [side, { exports: [...result.exports.keys()].filter(name => !/\.ster$/i.test(name)).sort(),
@@ -565,6 +677,11 @@ function compare(before, after) {
       data: { rows: result.data.rows, columns: result.data.cols } }]));
   const hasEvidence = [before, after].some(result => result.exports.size || result.models.size ||
     result.removed.length || result.data.rows || result.data.cols);
+  if (unconverged.length) {
+    const reason = `Estimation did not converge in either run for ${unconverged.join(", ")} (e(converged) = 0).`;
+    if (!differences.length) return { status: "not-measured", inspected, ...(notes.length && { notes }), reason };
+    notes.push(reason);
+  }
   if (!hasEvidence && !differences.length) {
     return { status: "not-measured", inspected, ...(notes.length && { notes }), reason: "No exported files, file deletions, estimates or returned data were observed." };
   }
@@ -617,7 +734,8 @@ function main(args) {
       assert(!/(?:^|\/)(?:sysprofile|profile)\.do$/i.test(name), "Stata startup files cannot be used as the entry or target");
     }
     for (const arg of options.arg) {
-      assert(!/(?:^|[\s"=,(])(?:[A-Za-z]:|[\\/])|\.\.(?:[\\/]|$)/.test(arg), "Use a relative path or literal for --arg");
+      assert(!/(?:^|[\s"=,(])(?:[A-Za-z]:|[\\/]|~(?:[\\/]|$)|\w+:\/\/)|\.\.[ .]*(?:[\\/]|$)/.test(arg),
+        "Use a relative path or literal for --arg");
       stataPath(arg);
     }
     const profile = fs.readdirSync(options.project).find(name => samePath(name, "profile.do"));
@@ -674,7 +792,7 @@ function main(args) {
     options.snapshots.after ??= fs.readFileSync(options.after);
     const sources = new Map();
     for (const [name, file] of inputs) {
-      // Installed packages (.ado, .mata, .dlg) are shared environment: both sides copy them unchanged.
+      // Ordinary package and data files are not do-files.
       if (file && /\.do$/i.test(name)) sources.set(name, fs.readFileSync(file));
     }
     const temporary = fs.realpathSync(os.tmpdir());
@@ -683,14 +801,27 @@ function main(args) {
       "OS temporary directory must be outside the project");
     scratch = fs.mkdtempSync(path.join(temporary, "stata-equivalence-"));
     options.prepared = {};
+    const helpers = new Map();
     for (const side of ["before", "after"]) {
       options.prepared[side] = new Map();
       const files = new Map(sources).set(options.target, options.snapshots[side]);
       for (const [name, bytes] of files) {
         const prepared = prepareSource(bytes, name, options.rootAlias, path.join(scratch, side));
+        // A script may change directory. Check each staged namesake once,
+        // including nested calls, without opening anything outside the inputs.
+        if (prepared.called.size) for (const [input, file] of inputs) {
+          if (file && !files.has(input) && prepared.called.has(path.basename(input).toLowerCase())) {
+            if (!helpers.has(input)) helpers.set(input, fs.readFileSync(file));
+            files.set(input, helpers.get(input));
+          }
+        }
         options.prepared[side].set(name, prepared.buffer);
         for (const edit of prepared.rewrites) options.rewrites.push({ side, ...edit });
       }
+    }
+    // A helper called on just one side is ordinary input on the other. Stage the same original bytes there.
+    for (const [name, bytes] of helpers) for (const prepared of Object.values(options.prepared)) {
+      if (!prepared.has(name)) prepared.set(name, bytes);
     }
     const executable = findStata();
     assert(executable, "Stata executable unavailable. Set STATA_EXE to its installed path.");

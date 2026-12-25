@@ -35,6 +35,8 @@ function starCommentEnd(text, start, semicolon) {
 }
 
 function statements(text, firstLine = 1, markers, comments) {
+  // Stata also executes CR-only files. Keep every source offset unchanged.
+  text = text.replace(/\r(?!\n)/g, "\n");
   const commands = [];
   let command = [];
   let line = firstLine;
@@ -78,6 +80,26 @@ function statements(text, firstLine = 1, markers, comments) {
   return commands;
 }
 
+function syntax(pieces) {
+  const ends = new Map();
+  const open = [];
+  const level = [];
+  for (const [i, { text }] of pieces.entries()) {
+    level.push(open.length);
+    if (text === "(" || text === "[") open.push(i);
+    if ((text === ")" || text === "]") && open.length) ends.set(open.pop(), i);
+  }
+  return { ends, level };
+}
+
+// In "if exp command", the command starts where an operand follows another operand.
+function inlineCommand(command, start, allowMacro = false) {
+  const { level } = syntax(command);
+  return command.findIndex(({ text, offset }, i) => i >= start + 2 && !level[i] && (/^[A-Za-z_]/.test(text)
+    || allowMacro && /^[`$](?!")/.test(text))
+    && /[\w)\]}"'.]$/.test(command[i - 1].text) && offset > command[i - 1].offset + command[i - 1].text.length);
+}
+
 const estimators = ("regress areg reghdfe xtreg ivreg2 ivregress ivreghdfe xtivreg glm stcox heckman " +
   "logit logistic probit mlogit ologit oprobit tobit poisson nbreg ppmlhdfe qreg xtlogit xtprobit xtpoisson " +
   "didregress xtdidregress csdid jwdid sdid rdrobust").split(" ");
@@ -91,7 +113,7 @@ for (const [full, minimum] of Object.entries({
   forvalues: 4, capture: 3, quietly: 3, noisily: 1, bysort: 3, estimates: 3,
   tempfile: 7, run: 2, input: 3, program: 2, display: 2, macro: 2, ereturn: 4,
   assert: 2, matrix: 3, while: 2, sort: 2, append: 2, scalar: 3, which: 4, confirm: 4,
-  count: 3, return: 3, tabulate: 2, list: 1, set: 2, rename: 3, encode: 2, decode: 3,
+  count: 3, return: 3, tabulate: 2, list: 1, set: 2, rename: 3, encode: 2, decode: 3, label: 2, format: 4, exit: 2,
 })) {
   for (let i = minimum; i < full.length; i++) aliases.set(full.slice(0, i), full);
 }
@@ -113,6 +135,10 @@ const subcommands = {
   import: { delimited: 5, excel: 3 },
   export: { delimited: 5, excel: 3 },
   estimates: { store: 3, restore: 3, replay: 1 },
+  set: { level: 1, obs: 2 }, fvset: { base: 1, design: 1 },
+  "fvset base": { first: 1, last: 1, frequent: 4, none: 1 },
+  "fvset design": { asbalanced: 5, asobserved: 5 },
+  label: { define: 2, values: 3, variable: 3 },
 };
 function subcommandName(command, word) {
   const kind = commandName(command);
@@ -123,4 +149,9 @@ function subcommandName(command, word) {
   return word;
 }
 
-module.exports = { statements, estimators, spellings, commandName, subcommandName };
+// reghdfe treats bare absorb variables as categorical in both source and e(absvars).
+function absorbedTerms(command, text) {
+  return command === "reghdfe" ? text.replace(/(^|[\s#])i\s*\.\s*(?=[A-Za-z_]\w*(?:[\s#]|$))/g, "$1") : text;
+}
+
+module.exports = { statements, syntax, inlineCommand, estimators, spellings, commandName, subcommandName, absorbedTerms };
