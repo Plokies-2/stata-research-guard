@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026122601-245B78?style=flat-square" alt="Build 0.7.2+codex.2026122601"></a>
+  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2B2026123001-245B78?style=flat-square" alt="Build 0.7.2+2026123001"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -272,10 +272,10 @@ The assistant reviews the code. You decide which research choices to keep.
 | Command help | Lookup information for 118 topics, including 5 base topics. Two other commands have no verified help file. |
 | Local lookup | Reads the exact topic from your Stata installation, including topics outside the index. Availability varies by version and installed packages. |
 | Expanded documentation | On-demand lookup for 69 commands in local Stata PDF manuals and one separately licensed author supplement |
-| Paper examples | 167 original code blocks with selected-command context |
+| Paper examples | 160 original code blocks with selected-command context |
 | Raw logs/artifacts | 12 directly attached original run logs or artifact records |
 
-The 167 code excerpts come from replication packages whose licenses permit redistribution under their stated terms. [Source credits and licenses](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md) identify each source. Examples marked `editorial_adaptation` explain the changes and assumptions.
+The 160 code excerpts come from replication packages whose licenses permit redistribution under their stated terms. [Source credits and licenses](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md) identify each source. Examples marked `editorial_adaptation` explain the changes and assumptions.
 
 ## Try it
 
@@ -446,7 +446,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-On Windows with Stata 18, build `0.7.2+codex.2026122601` passed 471 Node.js tests across the full run and a targeted rerun, with no skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 142 listed files and the manifest, 143 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
+On Windows with Stata 18, build `0.7.2+2026123001` passed 471 Node.js tests across the full run and a targeted rerun, with no skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 143 listed files and the manifest, 144 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. The visible path and process checks are static safeguards, not an operating-system sandbox. Judge research validity from the actual code, logs, tables, and figures.
 
@@ -456,6 +456,6 @@ These checks cover tool calls, source delivery, and bundle integrity. The equiva
 
 Stata Research Guard’s own code is available under the [MIT License](LICENSE).
 
-**All 167 replication code excerpts come from sources that permit redistribution under their licenses.** Of the 32 sources, 26 use CC BY 4.0, two use MIT, two use BSD 3-Clause and two use [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The noncommercial condition applies to code from those last two sources. [Third-party notices](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md) list authors, original sources and licenses.
+**All 160 replication code excerpts come from sources that permit redistribution under their licenses.** Of the 30 sources, 26 use CC BY 4.0, two use MIT and two use BSD 3-Clause. [Third-party notices](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md) list authors, original sources and licenses.
 
 Stata manuals and Stata or package help files are read locally and excluded from the distribution. The host receives the requested text. Check your license terms and host data settings before sharing it with a model.

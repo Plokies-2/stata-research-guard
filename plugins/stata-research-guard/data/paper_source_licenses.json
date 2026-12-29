@@ -97,21 +97,6 @@
       "checked_on": "2026-09-07"
     },
     {
-      "project_id": "160101",
-      "title": "Age Discrimination across the Business Cycle",
-      "paper_authors": [
-        "Gordon B. Dahl",
-        "Matthew Knepper"
-      ],
-      "repository_doi": "10.3886/E160101V1",
-      "repository_url": "https://doi.org/10.3886/E160101V1",
-      "code_license": "CC-BY-NC-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
-      "notice_files": [],
-      "license_evidence_url": "https://www.icpsr.umich.edu/sites/view/studies/160101",
-      "checked_on": "2026-09-07"
-    },
-    {
       "project_id": "173341",
       "title": "Vulnerability and Clientelism",
       "paper_authors": [
@@ -308,25 +293,6 @@
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "notice_files": [],
       "license_evidence_url": "https://zenodo.org/records/10611203",
-      "checked_on": "2026-09-07"
-    },
-    {
-      "project_id": "z14968164",
-      "title": "The Economics and Econometrics of Gene-Environment Interplay",
-      "paper_authors": [
-        "Pietro Biroli",
-        "Titus Galama",
-        "Stephanie von Hinke",
-        "Hans van Kippersluis",
-        "Cornelius A. Rietveld",
-        "Kevin Thom"
-      ],
-      "repository_doi": "10.5281/zenodo.14968164",
-      "repository_url": "https://zenodo.org/records/14968164",
-      "code_license": "CC-BY-NC-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
-      "notice_files": [],
-      "license_evidence_url": "https://zenodo.org/records/14968164",
       "checked_on": "2026-09-07"
     },
     {

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.2%2Bcodex.2026122601-245B78?style=flat-square" alt="Build 0.7.2+codex.2026122601"></a>
+  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.2%2B2026123001-245B78?style=flat-square" alt="Build 0.7.2+2026123001"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Codex, Claude Code, Google Antigravity 지원">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -272,10 +272,10 @@ Stata source changes to check
 | 명령 도움말 | 기본 주제 5개를 포함한 118개 주제의 조회 정보가 있습니다. 2개 명령에는 확인된 도움말이 없습니다. |
 | 로컬 조회 | 사전에 없는 주제까지 설치된 Stata에서 찾아 읽습니다. 제공 범위는 버전과 설치 패키지에 따라 달라집니다. |
 | 확장 문서 | 로컬 Stata PDF 매뉴얼에서 명령 69개의 항목을 요청할 때 찾아 읽습니다. 저자 보충 자료 1개는 별도로 제공합니다. |
-| 논문 용례 | 선택한 명령의 맥락을 담은 원본 코드 블록 167개 |
+| 논문 용례 | 선택한 명령의 맥락을 담은 원본 코드 블록 160개 |
 | 원본 로그와 산출물 | 직접 첨부한 원본 실행 로그 또는 산출물 기록 12개 |
 
-재배포를 허용하는 라이선스를 확인한 논문 재현 패키지에서 코드 167개를 발췌했습니다. [출처와 라이선스](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md)를 자료별로 기록했습니다. `editorial_adaptation`으로 표시한 예시는 원본에서 바꾼 부분과 가정을 함께 설명합니다.
+재배포를 허용하는 라이선스를 확인한 논문 재현 패키지에서 코드 160개를 발췌했습니다. [출처와 라이선스](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md)를 자료별로 기록했습니다. `editorial_adaptation`으로 표시한 예시는 원본에서 바꾼 부분과 가정을 함께 설명합니다.
 
 ## 써 보기
 
@@ -445,7 +445,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Windows의 Stata 18에서 빌드 `0.7.2+codex.2026122601`은 전체 실행과 관련 항목 재검사를 합쳐 Node.js 테스트 471개를 모두 통과했습니다. 건너뛴 테스트는 없습니다. 선택적 PDF 구간 검사에서는 설치된 회귀분석 매뉴얼의 레이아웃을 확인하지 못했습니다. 번들 목록에 기록된 142개 파일과 목록 파일 자체를 포함해 총 143개 파일을 확인했습니다. Stata가 없는 환경에서는 해당 실행이 필요한 테스트를 건너뜁니다. Node 테스트만으로 macOS의 설치나 Stata 실행을 검증할 수는 없습니다.
+Windows의 Stata 18에서 빌드 `0.7.2+2026123001`은 전체 실행과 관련 항목 재검사를 합쳐 Node.js 테스트 471개를 모두 통과했습니다. 건너뛴 테스트는 없습니다. 선택적 PDF 구간 검사에서는 설치된 회귀분석 매뉴얼의 레이아웃을 확인하지 못했습니다. 번들 목록에 기록된 143개 파일과 목록 파일 자체를 포함해 총 144개 파일을 확인했습니다. Stata가 없는 환경에서는 해당 실행이 필요한 테스트를 건너뜁니다. Node 테스트만으로 macOS의 설치나 Stata 실행을 검증할 수는 없습니다.
 
 도구 호출, 원문 전달, 번들 무결성을 점검합니다. Stata를 쓸 수 있는 환경에서는 검증용 예제를 격리된 폴더에서 실행해 전후 결과도 비교합니다. 연구 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 
@@ -455,6 +455,6 @@ Windows의 Stata 18에서 빌드 `0.7.2+codex.2026122601`은 전체 실행과 �
 
 Stata Research Guard의 자체 코드는 [MIT](LICENSE)로 배포합니다.
 
-**논문 재현 코드 167개는 모두 재배포를 허용하는 출처에서 선별했습니다.** 출처 32곳 중 26곳은 CC BY 4.0, 2곳은 MIT, 2곳은 BSD 3-Clause, 2곳은 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)입니다. 이 중 비상업 조건은 마지막 두 출처의 코드에 적용됩니다. [제3자 고지](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md)에 저자와 원본 링크, 라이선스를 정리했습니다.
+**논문 재현 코드 160개는 모두 재배포를 허용하는 출처에서 선별했습니다.** 출처 30곳 중 26곳은 CC BY 4.0, 2곳은 MIT, 2곳은 BSD 3-Clause입니다. [제3자 고지](plugins/stata-research-guard/THIRD_PARTY_NOTICES.md)에 저자와 원본 링크, 라이선스를 정리했습니다.
 
 Stata 매뉴얼과 Stata 및 외부 패키지의 도움말 본문은 배포하지 않고 로컬에서 읽습니다. 요청한 본문은 AI 호스트에 전달되므로 사용 전에 해당 자료의 이용 조건과 호스트의 데이터 처리 설정을 확인하세요.

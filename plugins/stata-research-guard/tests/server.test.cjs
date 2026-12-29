@@ -408,6 +408,11 @@ test("Phase 3 delivers the original code-specific license notice", async () => {
 test("each delivered paper source, archived script and author supplement keeps its own terms", async () => {
   const sources = readJson("paper_source_licenses.json").sources;
   const byId = new Map(sources.map(s => [s.project_id, s]));
+  const reviewedCodeLicenses = new Set(["CC-BY-4.0", "MIT", "BSD-3-Clause"]);
+  for (const source of sources) assert.ok(reviewedCodeLicenses.has(source.code_license), source.project_id);
+  for (const entry of readJsonl("paper_usage_occurrences.jsonl")) {
+    assert.ok(byId.has(entry.provenance.project_id), entry.occurrence_id);
+  }
   const archive = readJson("source_archive/index.json").sources;
   for (const [name, file] of Object.entries(archive)) {
     const id = name.split("/")[name.startsWith("openicpsr/") ? 1 : 2];

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.2 (2026-12-30)
+
+Build `0.7.2+2026123001`.
+
+- Remove seven replication-code excerpts from two sources with noncommercial code terms, including their profiles and source links. Keep 160 original blocks from 30 sources under CC BY, MIT, and BSD licenses.
+- Preserve command help for all previously supported commands and the 68 default paper flows by using the retained licensed examples.
+- Update the plugin prompts to focus on readable specifications, preservation of research choices, and review of results. Add an owl logo to the Antigravity plugin and present the plugin README in English.
+
+Windows/Stata 18: all 471 Node.js tests passed. Bundle verification covers 143 listed files and the manifest.
+
 ## 0.7.2 (2026-12-17)
 
 Build `0.7.2+codex.2026121701`.

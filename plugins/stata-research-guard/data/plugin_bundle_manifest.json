@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.7.2+codex.2026122601"
+    "version": "0.7.2+2026123001"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
-      "bytes": 1239,
-      "sha256": "17e09a74b72b231846b1a9935b9bc771292466c71029a3284e3ff43f0041dd95"
+      "bytes": 1233,
+      "sha256": "133cf86bcedfe4d9816ecfaeb3ea45ee72ba1b568d0552797a40b4fb62590dcb"
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "bytes": 942,
-      "sha256": "68263a61515637b456a13cf449dfa811ac6a499c229295fee54b092599d79453"
+      "bytes": 1031,
+      "sha256": "fa15105daaaa8025326fcac18238166d4e31ff458fbc7dd38799d56d3264592b"
     },
     {
       "path": ".mcp.json",
@@ -21,9 +21,14 @@
       "sha256": "9b27c4e09fba639ccbfca8187bbd3aacb5d5dd422c4dab2763497948996e1dcd"
     },
     {
+      "path": "assets/logo.png",
+      "bytes": 859793,
+      "sha256": "00c0244caf0875121b66b51ad7308b4328c0102117a7b8fa26f7ead9907e8c6f"
+    },
+    {
       "path": "CHANGELOG.md",
-      "bytes": 61072,
-      "sha256": "3cc07bd66ab2e96c3b49b492e752591a7c8ef1123d2e829039a927b933118e2e"
+      "bytes": 61783,
+      "sha256": "a4be846e0b4099109d563dea28adf29dd8a22cbce0ba78b4114e9a8e03207509"
     },
     {
       "path": "data/command_help_guides.json",
@@ -57,8 +62,8 @@
     },
     {
       "path": "data/high_quality_paper_blocks.jsonl",
-      "bytes": 389492,
-      "sha256": "046db690e75f08a144c8195b2d1dc581bf0fb9a715b26766e548ef4591233b66"
+      "bytes": 374824,
+      "sha256": "0e055b1ed024b35a97c95e47da14fd227cbb575d3f2534b1ffca62b0d957d849"
     },
     {
       "path": "data/live_help_sections.json",
@@ -67,8 +72,8 @@
     },
     {
       "path": "data/paper_example_profiles.jsonl",
-      "bytes": 218135,
-      "sha256": "0d87e3ae095e25b647817ec51e3f874da0e8c34e89af54185145f73bafd1d71b"
+      "bytes": 208687,
+      "sha256": "62ebb389c37215029df01ec9af8207a61d4e2b3cb8575d952151ae811fdbc424"
     },
     {
       "path": "data/paper_execution_contexts.jsonl",
@@ -77,18 +82,18 @@
     },
     {
       "path": "data/paper_flows.json",
-      "bytes": 10023,
-      "sha256": "4b3e6d7ab9f3de5aa9eeae7ce78a3aad01a087f2e0ab840ace1be50ab04391d0"
+      "bytes": 10002,
+      "sha256": "2c723a0dbc948bee4fecf190f2f5df9eb53aec9e9e3ec59499dc66bac3e9f078"
     },
     {
       "path": "data/paper_source_licenses.json",
-      "bytes": 21183,
-      "sha256": "b79d55572f6db24d0e2072380c6bde9b4afff210c6db4d37bab2d40569260b72"
+      "bytes": 19918,
+      "sha256": "c264715160e5d4917414be422f584e7ff241d292e838d04cb1224674853f322d"
     },
     {
       "path": "data/paper_usage_occurrences.jsonl",
-      "bytes": 618585,
-      "sha256": "79370d763e13cf9c05ed474b8fb47f01088b8b771156d6d98d66b178850a305c"
+      "bytes": 596995,
+      "sha256": "f7a6be3e4d08ecdd5215a404d7e516428cbf49617a307d5b03f6839d7eb6e6ad"
     },
     {
       "path": "data/source_archive/documents/197984-V1-Read_me.pdf",
@@ -462,13 +467,13 @@
     },
     {
       "path": "plugin.json",
-      "bytes": 661,
-      "sha256": "ed03bde3ab666ad09eebbb80c28f1614ad5c483523c8c8485faa09ab4c5d1d06"
+      "bytes": 867,
+      "sha256": "6160dbf4f51dfef5cf84084a04c435216d774a5b1cf2a33fd13f3ad2c315bf60"
     },
     {
       "path": "README.md",
-      "bytes": 23635,
-      "sha256": "937685b9c9fedb0547d63ca4c0128004da0510ac74de361db2b068bfaaab52f5"
+      "bytes": 21697,
+      "sha256": "5063d7d76041151c941d7d5c141308f4b96cf6fac44d11b04c1057645ef3619c"
     },
     {
       "path": "scripts/prepare_package_help.cjs",
@@ -657,8 +662,8 @@
     },
     {
       "path": "tests/server.test.cjs",
-      "bytes": 55970,
-      "sha256": "a0c3bfe39050686ff6fe6e106bfbb97db306b79bc53daa19bfad33ccd905ae50"
+      "bytes": 56304,
+      "sha256": "9fa6bfb627ed6b9ca11681881c3bfb2b9413fbf1e0cf33b322656649c0d38183"
     },
     {
       "path": "tests/stata-aliases.md",
@@ -712,8 +717,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 13828,
-      "sha256": "0a89f0ff10c71e3560a99c3961bcf780eb77faa0abc8c183d9be1fb217c63fc4"
+      "bytes": 12984,
+      "sha256": "8782e51ebfc98060f23f2f6a377867935fb11027b29b750b048d0343611e475e"
     }
   ],
   "semantic_anchors": [
@@ -729,7 +734,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.7.2+codex.2026122601"
+      "value": "0.7.2+2026123001"
     },
     {
       "id": "readme.heading",

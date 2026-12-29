@@ -2,11 +2,9 @@
 
 Paper excerpts retain their original authorship and source license. Any `editorial_adaptation` is explicitly prepared by Stata Research Guard and lists its changes and assumptions; it is not presented as the authors original code, endorsement, or observed paper results.
 
-The original plugin software is licensed under [MIT](LICENSE). Third-party material retains its original terms. The plugin does not distribute StataCorp manuals, installed help files, or package help text. Guard reads these locally. Check the applicable licenses and your host's data policy before sending excerpts to a model. An installed package's license does not extend to other sources it quotes or includes.
+The original plugin software is licensed under [MIT](LICENSE). Third-party material retains its original terms. The plugin does not distribute StataCorp manuals, installed help files, or package help text. Guard reads these locally. Check the applicable licenses and your host's data policy before sending excerpts to a model. An installed package's license does not extend to other sources it quotes or includes. The code-specific terms apply even where the deposit lists broader terms. No license to restricted data is implied.
 
-The code excerpts from **160101** and **z14968164** are for **noncommercial use only** under CC BY-NC 4.0. This includes their fragments in workflow examples. The original code-specific terms apply even where a repository lists broader terms for the deposit. No license to restricted data is implied.
-
-For CC BY and CC BY-NC material, preserve the attribution, source and license links, existing notices, and indication of modifications. For MIT/BSD material, retain the corresponding copyright, permission, conditions and disclaimer in LICENSES/.
+For CC BY material, preserve the attribution, source and license links, existing notices, and indication of modifications. For MIT/BSD material, retain the corresponding copyright, permission, conditions and disclaimer in LICENSES/.
 
 ## Sources
 
@@ -48,12 +46,6 @@ Code license: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
 Paper authors: Dario Caldara; Matteo Iacoviello.
 Replication source: [10.3886/E154781V1](https://doi.org/10.3886/E154781V1).
 Code license: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
-
-### 160101 — Age Discrimination across the Business Cycle
-
-Paper authors: Gordon B. Dahl; Matthew Knepper.
-Replication source: [10.3886/E160101V1](https://doi.org/10.3886/E160101V1).
-Code license: [CC-BY-NC-4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
 ### 173341 — Vulnerability and Clientelism
 
@@ -128,12 +120,6 @@ Code license: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
 Paper authors: Quamrul H. Ashraf; Francesco Cinnirella; Oded Galor; Boris Gershman; Erik Hornung.
 Replication source: [10.5281/zenodo.10611203](https://zenodo.org/records/10611203).
 Code license: [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
-
-### z14968164 — The Economics and Econometrics of Gene-Environment Interplay
-
-Paper authors: Pietro Biroli; Titus Galama; Stephanie von Hinke; Hans van Kippersluis; Cornelius A. Rietveld; Kevin Thom.
-Replication source: [10.5281/zenodo.14968164](https://zenodo.org/records/14968164).
-Code license: [CC-BY-NC-4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
 ### z15288849 — The Effect of Provider Diversity on Racial Health Disparities: Evidence from the Military
 

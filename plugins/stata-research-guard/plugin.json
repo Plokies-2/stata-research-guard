@@ -1,7 +1,8 @@
 {
   "name": "stata-research-guard",
   "displayName": "Stata Research Guard",
-  "version": "0.7.2+codex.2026122601",
+  "logo": "assets/logo.png",
+  "version": "0.7.2+2026123001",
   "description": "AI-written Stata that reads like a careful coauthor wrote it: visible specifications, real command help, reviewed edits.",
   "author": {
     "name": "Plokies-2"
@@ -10,8 +11,8 @@
   "license": "MIT",
   "keywords": ["stata", "econometrics", "replication", "research"],
   "suggestedPrompts": [
-    "Fix this Stata do-file.",
-    "Fix the merge in my Stata data preparation script.",
-    "Review my Stata analysis and point out anything that could change the results."
+    "Write a readable Stata do-file with sample restrictions, controls, fixed effects, and inference visible in the models.",
+    "Clean up this do-file, preserve its research specification, and verify whether the results still match.",
+    "Audit this Stata analysis: trace the specifications to the tables and flag anything that could alter the results."
   ]
 }
