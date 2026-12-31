@@ -113,7 +113,7 @@ agy plugin list
 
 If Codex shows that a hook requires trust, inspect the hook and choose whether to trust it. Depending on host and edit method, Guard may review changes at the end without showing an intermediate notification.
 
-Immediately after an edit, hooks identify `///` alignment and result-changing lines within changed regions of research `.do` files. They do not automatically propose combining loops or restructuring tables. Test inputs and temporary verification files are excluded from review. Review changed commands and relevant definitions directly to establish whether the same work genuinely repeats. The Stop hook summarizes remaining result changes only; it does not edit files or require a rewritten final reply.
+Immediately after an edit, hooks identify `///` alignment and result-changing lines within changed regions of research `.do` files. They do not automatically propose combining loops or restructuring tables. Test inputs and temporary verification files are excluded from review. Review changed commands and relevant definitions directly to establish whether the same work genuinely repeats. The Stop hook summarizes remaining result changes only; it does not edit files or require a rewritten final reply. Explicit reshape long/wide edits flag changes to direction, stub patterns, identifiers, the j() variable and values, or the string suffix option. Reordering options alone is not flagged; stored reshape settings are not inferred.
 
 Define paths and outcome groups for new analyses once, using purpose-specific globals at the top or in a master. Iterate an explicitly named list with `foreach y of global scores`. Expand variable ranges or wildcards after opening the data using `foreach y of varlist $scores`. Regression formulas, samples, and table and figure options should remain visible at each command. Preserve existing analysis logs, output settings, and call conditions.
 
@@ -157,7 +157,7 @@ After updating the plugin, refresh Codex and verify an actual tool call in a new
 
 After related changes, verify the affected transport and bundle. For example, check server and live-help changes with the commands below.
 
-The current bundle build is `0.7.2+2026123001`.
+The current bundle build is `0.7.2+2027010100`.
 
 ```powershell
 node --test tests/*.test.cjs

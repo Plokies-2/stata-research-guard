@@ -2044,3 +2044,27 @@ test("standalone estimator and comparison group choices appear once among model 
   assert.deepEqual(findResultChanges(named, iv).flatMap(c => c.differences.map(d => d.category)), ["model", "VCE"]);
   assert.deepEqual(findResultChanges(fe, fe + " first"), []);
 });
+
+test("reshape reports direction, stubs, identifiers and suffix interpretation", () => {
+  const before = "reshape long wage hours, i(id firm) j(year 2000-2005)";
+  for (const [from, to, category] of [
+    ["long", "wide", "reshape direction"],
+    ["wage hours", "salary hours", "reshape stubs"],
+    ["wage hours", "wa@ge hours", "reshape stubs"],
+    ["id firm", "id", "reshape i"],
+    ["year 2000-2005", "month 2000-2005", "reshape j"],
+    ["2000-2005", "2001-2005", "reshape j"],
+    ["2000-2005)", "2000-2005) string", "reshape suffix type"],
+  ]) {
+    const findings = findResultChanges(before, before.replace(from, to));
+    assert.deepEqual(findings.flatMap(f => f.differences.map(d => d.category)), [category]);
+  }
+  for (const after of [
+    "quietly reshape long wage hours , j(year 2000 - 2005) i(id firm)",
+    "reshape long wage@ hours@, i(id firm) j(year 2000-2005)",
+    before + " favor(memory)",
+    before + " favor(speed)",
+  ]) assert.deepEqual(findResultChanges(before, after), [], after);
+  assert.deepEqual(findResultChanges("reshape long", "reshape long // reuse settings"), []);
+  assert.equal(findResultChanges(before, "")[0].differences[0].category, "reshape direction");
+});

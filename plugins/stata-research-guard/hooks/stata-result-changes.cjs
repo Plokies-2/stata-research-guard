@@ -323,6 +323,12 @@ function resultTerms(command) {
     terms[dataProjection] = [show(args)];
   }
 
+  // Compare explicit reshape commands without inferring stored reshape settings.
+  const reshape = kind === "reshape" && /^(?:long|wide)$/.test(body[0]?.text);
+  if (reshape) {
+    terms["reshape direction"] = [body[0].text];
+    if (body.length > 1) terms["reshape stubs"] = [words(body.slice(1)).map(stub => stub.replace(/^(\w+)@$/, "$1")).join(" ")];
+  }
   if (kind === "collapse") {
     variables = end < 0 ? [] : args.slice(end);
     let statistic = "mean";
@@ -465,6 +471,10 @@ function resultTerms(command) {
     const call = pieces[i + 1]?.text === "(" && ends.has(i + 1);
     let option = optionNames.get((tabular ? format : kind) + " " + text + (call ? "(" : "")) ?? text;
     if (importing && option === "delimiters") option = "delimiter";
+    if (reshape && call && /^(?:i|j)$/.test(option)) {
+      terms["reshape " + option] = [show(pieces.slice(i + 2, ends.get(i + 1)))];
+    }
+    if (reshape && !call && option === "string") terms["reshape suffix type"] = ["string"];
     if (kind === "tabstat" && option === "statistics" && call) {
       summaries.push(show(pieces.slice(i + 2, ends.get(i + 1))));
     }
@@ -656,7 +666,7 @@ function resultTerms(command) {
   if ((kind === "xtset" || kind === "tsset") && pieces.length > 1) {
     terms["panel/time settings"] = [show(pieces).replace(/ , delta \( 1 \)$/, "")];
   }
-  if (condition && (terms.model || terms.sample || expression)) terms["execution condition"] = [condition];
+  if (condition && (terms.model || terms.sample || expression || reshape)) terms["execution condition"] = [condition];
   const openFile = kind === "file" && args[1]?.text === "open" && args[3]?.text === "using" && args.length > 4
     ? { handle: args[2].text, destination: args.slice(4).map(({ text }) => text).join("").replace(/^"|"$/g, ""), code: show(pieces) }
     : undefined;
@@ -690,7 +700,7 @@ function resultTerms(command) {
   const comparable = unwrappedArgs ? unwrappedArgs.concat(pieces.slice(argumentsEnd)) : pieces;
   const usesSeed = randomDraw || (expression || terms.sample) && args.some(({ text }, i) =>
     /^(?:runiform|rnormal|rbinomial)$/.test(text) && args[i + 1]?.text === "(");
-  const boundary = input || terms["sort order"] || terms.prediction || expression?.includes("e ( sample )") ||
+  const boundary = reshape || input || terms["sort order"] || terms.prediction || expression?.includes("e ( sample )") ||
     keepDrop && !terms[dataProjection] || duplicatesDrop || kind === "recode" && comma < 0 ||
     randomDraw && !drawWeight || kind === "recast" && terms["variable options"] ||
     /^(?:restore|replace|collapse|expand)$/.test(kind);
@@ -1250,7 +1260,8 @@ function usesDropCount({ before, after }) {
 }
 
 const primary = new Set(["sample", "model", "VCE", "weights", "fixed effects", "model options",
-  "merge keys", "join keys", "collapse groups", "collapse statistic", "panel model", "estimation prefix"]);
+  "merge keys", "join keys", "collapse groups", "collapse statistic", "panel model", "estimation prefix",
+  "reshape direction", "reshape stubs", "reshape i", "reshape j", "reshape suffix type"]);
 
 function formatResultSummary(entries) {
   const moves = possibleMoves(entries);

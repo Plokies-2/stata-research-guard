@@ -1095,3 +1095,21 @@ test("Claude discards unedited wildcard targets even after an earlier edit", t =
   }
   assert.match(run({ hook_event_name: "Stop" }).systemMessage, /if original → if selected/);
 });
+
+test("Antigravity agy-fast reports a changed reshape identifier without flagging option order", t => {
+  const { dir, run } = antigravityFixture(t);
+  const original = "reshape long wage, i(id) j(year)";
+  for (const [target, replacement, changed] of [
+    [original, "reshape long wage, j(year) i(id)", false],
+    [original, "reshape long wage, i(firm) j(year)", true],
+  ]) {
+    fs.writeFileSync(path.join(dir, "model.do"), replacement + "\n");
+    const response = run({ hookEventName: "PostToolUse", toolCall: {
+      name: "mcp_agy-fast_fast_apply_edits", args: {
+        edits: [{ path: "model.do", hunks: [{ target, replacement }] }],
+      },
+    } });
+    if (changed) assert.match(response.overwriteResult, /reshape i.*id.*firm/);
+    else assert.deepEqual(response, {});
+  }
+});

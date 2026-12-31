@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2 (2027-01-01)
+
+Build `0.7.2+2027010100`.
+
+- Flag changes to explicit reshape long/wide directions, stub patterns, identifiers, j() values and string suffixes. Ignore option reordering and do not infer stored reshape settings.
+- Test reshape change detection and the Antigravity edit-hook path.
+
+Windows/Stata 18: all 473 Node.js tests passed. Bundle verification covers 143 listed files and the manifest.
+
 ## 0.7.2 (2026-12-30)
 
 Build `0.7.2+2026123001`.

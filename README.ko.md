@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.2%2B2026123001-245B78?style=flat-square" alt="Build 0.7.2+2026123001"></a>
+  <a href="#기여하기"><img src="https://img.shields.io/badge/build-0.7.2%2B2027010100-245B78?style=flat-square" alt="Build 0.7.2+2027010100"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Codex, Claude Code, Google Antigravity 지원">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -203,6 +203,8 @@ Stata source changes to check
 ```
 
 추가된 조건으로 실제로 어떤 관측치가 빠졌는지는 AI가 확인합니다. 훅 자체가 답변 문구를 평가하거나 Stata를 다시 실행하거나 AI에게 재검토를 강제하지는 않습니다.
+
+명시적인 `reshape long`이나 `reshape wide` 명령에서는 변환 방향, 변수명 패턴, `i()`, `j()`, `string` 옵션의 변경을 알립니다. 옵션 순서만 바뀐 경우에는 알리지 않으며 저장된 reshape 설정을 추론하지 않습니다.
 
 한 번의 편집으로 파일을 나누면 훅은 새 위치가 하나로 확인된 명령을 묶어서 표시합니다. 후보가 여러 개이거나 대응하는 명령을 찾지 못하면 따로 알려줍니다. 실행 결과가 같은지 판단하려면 입력 자료와 실행 순서도 확인해야 합니다.
 
@@ -445,7 +447,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-Windows의 Stata 18에서 빌드 `0.7.2+2026123001`은 전체 실행과 관련 항목 재검사를 합쳐 Node.js 테스트 471개를 모두 통과했습니다. 건너뛴 테스트는 없습니다. 선택적 PDF 구간 검사에서는 설치된 회귀분석 매뉴얼의 레이아웃을 확인하지 못했습니다. 번들 목록에 기록된 143개 파일과 목록 파일 자체를 포함해 총 144개 파일을 확인했습니다. Stata가 없는 환경에서는 해당 실행이 필요한 테스트를 건너뜁니다. Node 테스트만으로 macOS의 설치나 Stata 실행을 검증할 수는 없습니다.
+Windows의 Stata 18에서 빌드 `0.7.2+2027010100`은 전체 실행에서 Node.js 테스트 473개를 모두 통과했습니다. 건너뛴 테스트는 없습니다. 선택적 PDF 구간 검사에서는 설치된 회귀분석 매뉴얼의 레이아웃을 확인하지 못했습니다. 번들 목록에 기록된 143개 파일과 목록 파일 자체를 포함해 총 144개 파일을 확인했습니다. Stata가 없는 환경에서는 해당 실행이 필요한 테스트를 건너뜁니다. Node 테스트만으로 macOS의 설치나 Stata 실행을 검증할 수는 없습니다.
 
 도구 호출, 원문 전달, 번들 무결성을 점검합니다. Stata를 쓸 수 있는 환경에서는 검증용 예제를 격리된 폴더에서 실행해 전후 결과도 비교합니다. 연구 타당성은 실제 코드, 로그, 표, 그림을 읽고 판단합니다.
 

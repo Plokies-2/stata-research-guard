@@ -2,18 +2,18 @@
   "schema_version": "1.0",
   "plugin": {
     "name": "stata-research-guard",
-    "version": "0.7.2+2026123001"
+    "version": "0.7.2+2027010100"
   },
   "inventory": [
     {
       "path": ".claude-plugin/plugin.json",
       "bytes": 1233,
-      "sha256": "133cf86bcedfe4d9816ecfaeb3ea45ee72ba1b568d0552797a40b4fb62590dcb"
+      "sha256": "d9cb5b6e8dd3cce04620028a4286f7b47689ae92c73039c2cae1cc4e9cb3001b"
     },
     {
       "path": ".codex-plugin/plugin.json",
       "bytes": 1031,
-      "sha256": "fa15105daaaa8025326fcac18238166d4e31ff458fbc7dd38799d56d3264592b"
+      "sha256": "c509a1f8a03b5549d10c648f4b6a819fe6f99b6b135d0c291c22a656c61caf32"
     },
     {
       "path": ".mcp.json",
@@ -27,8 +27,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 61783,
-      "sha256": "a4be846e0b4099109d563dea28adf29dd8a22cbce0ba78b4114e9a8e03207509"
+      "bytes": 62197,
+      "sha256": "e55cc0bc1ec4763f68c32d8a36b4ce623cc2302b9c88974253bd73ba030a3c26"
     },
     {
       "path": "data/command_help_guides.json",
@@ -392,8 +392,8 @@
     },
     {
       "path": "hooks/stata-result-changes.cjs",
-      "bytes": 81212,
-      "sha256": "d553ba707423c9bc65c4c5904ba17de5a4d6e48e5da293c5c1810c4b8b884eb3"
+      "bytes": 81916,
+      "sha256": "16076c750b97c4d9844bd54c69d06684be441921d10291dda8fc63a8542300b2"
     },
     {
       "path": "hooks/stata-statements.cjs",
@@ -468,12 +468,12 @@
     {
       "path": "plugin.json",
       "bytes": 867,
-      "sha256": "6160dbf4f51dfef5cf84084a04c435216d774a5b1cf2a33fd13f3ad2c315bf60"
+      "sha256": "3c16e5404be8742b07c14a25735f1adf187d15d8075ddd9ea254c462a7327b0d"
     },
     {
       "path": "README.md",
-      "bytes": 21697,
-      "sha256": "5063d7d76041151c941d7d5c141308f4b96cf6fac44d11b04c1057645ef3619c"
+      "bytes": 21926,
+      "sha256": "6fc53decbded83e51978b4734c16549394d87d70c4aaa5d0476864ffed55aad7"
     },
     {
       "path": "scripts/prepare_package_help.cjs",
@@ -687,8 +687,8 @@
     },
     {
       "path": "tests/stata-diff.test.cjs",
-      "bytes": 60702,
-      "sha256": "bdb7c773a9bf3daf7f8fd38abf664cefc60646e58c27f8e201fdea03c39dccdf"
+      "bytes": 61495,
+      "sha256": "777abe5b0c2e9024daf507439525a4dac28e20a30120bb1cd641b0e9993c648c"
     },
     {
       "path": "tests/stata-equivalence.test.cjs",
@@ -707,8 +707,8 @@
     },
     {
       "path": "tests/stata-result-changes.test.cjs",
-      "bytes": 125272,
-      "sha256": "2d730ca476091e0ba3f9d4cc053d4bb8c4eb8bb51036d94f496291d8ce356c21"
+      "bytes": 126481,
+      "sha256": "8b44922cb121c7e05fc1a4ab85e036ddfb5eb08437a8a8e06ff2e5bad56fd435"
     },
     {
       "path": "tests/stata-source-paths.test.cjs",
@@ -734,7 +734,7 @@
       "path": ".codex-plugin/plugin.json",
       "kind": "json",
       "selector": "version",
-      "value": "0.7.2+2026123001"
+      "value": "0.7.2+2027010100"
     },
     {
       "id": "readme.heading",

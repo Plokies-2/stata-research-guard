@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2B2026123001-245B78?style=flat-square" alt="Build 0.7.2+2026123001"></a>
+  <a href="#contributing"><img src="https://img.shields.io/badge/build-0.7.2%2B2027010100-245B78?style=flat-square" alt="Build 0.7.2+2027010100"></a>
   <img src="https://img.shields.io/badge/works_with-Codex_%7C_Claude_Code_%7C_Antigravity-222222?style=flat-square" alt="Works with Codex, Claude Code, and Google Antigravity">
   <img src="https://img.shields.io/badge/developed_with-Stata_18-1A6B70?style=flat-square" alt="Developed with Stata 18">
   <a href="https://hub.xerj.org/contributors/Plokies-2"><img src="https://hub.xerj.org/contributors/Plokies-2/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -203,6 +203,8 @@ Stata source changes to check
 ```
 
 The assistant checks which observations the new condition excludes. The hook itself does not evaluate the final answer, rerun Stata or require more edits.
+
+For explicit `reshape long` and `reshape wide` edits, the hook identifies changes to direction, stub patterns, `i()`, `j()`, and the `string` option. It does not flag option reordering or infer stored reshape settings.
 
 When you split a script, the hook groups commands it can match to a single destination in the same edit. It flags ambiguous matches and unmatched changes. Check the inputs and execution order before treating the scripts as equivalent.
 
@@ -446,7 +448,7 @@ node --test tests/*.test.cjs
 node scripts/verify_plugin_bundle.cjs
 ```
 
-On Windows with Stata 18, build `0.7.2+2026123001` passed 471 Node.js tests across the full run and a targeted rerun, with no skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 143 listed files and the manifest, 144 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
+On Windows with Stata 18, build `0.7.2+2027010100` passed all 473 Node.js tests in the full run, with no skips. The optional PDF section check could not verify the installed regression manual layout. Bundle verification covered 143 listed files and the manifest, 144 files in total. On systems without Stata, tests requiring Stata are skipped. Node tests alone do not verify installation or Stata on macOS.
 
 These checks cover tool calls, source delivery, and bundle integrity. The equivalence tests also run isolated fixtures when Stata is available. The visible path and process checks are static safeguards, not an operating-system sandbox. Judge research validity from the actual code, logs, tables, and figures.
 
