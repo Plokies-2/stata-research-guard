@@ -672,7 +672,7 @@ test("verified option prefixes compare as their full spelling only in the docume
     ["didreg (y) (d)", "g(id) t(year)", "group(id) time(year)"],
     ["xtdidreg (y) (d)", "g(id) t(year)", "group(id) time(year)"],
     ["joinby id using d", "unm(master)", "unmatched(master)", "sample"],
-    ["tabstat x y", "s(mean)", "statistics(mean)", "summary statistic"],
+    ["tabstat x y", "s(sd)", "statistics(sd)", "summary statistic"],
     ["tabstat x y", "case", "casewise", "missing-value handling"],
   ]) {
     const a = fit + ", " + short;
@@ -2067,4 +2067,422 @@ test("reshape reports direction, stubs, identifiers and suffix interpretation", 
   ]) assert.deepEqual(findResultChanges(before, after), [], after);
   assert.deepEqual(findResultChanges("reshape long", "reshape long // reuse settings"), []);
   assert.equal(findResultChanges(before, "")[0].differences[0].category, "reshape direction");
+});
+
+// Ordinary syntax variation pairs. Stata 18 spellings are checked against the installed command help and execution.
+
+test("ordinary sample variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["drop x*","drop y*",["data projection"]],
+    ["keep x1-x5","keep x1-x4",["data projection"]],
+    ["keep x*","keep x *",["data projection"]],
+    ["keep x1 x2","keep x2 x1",[]],
+    ["drop x1 x2","drop x2 x1",[]],
+    ["keep if x>=1.0","keep if x>=1",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary generate variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["encode s, gen(g)","encode s, gen(h)",["variable options"]],
+    ["encode s, gen(g) label(l1)","encode s, gen(g) label(l2)",["variable options"]],
+    ["decode g, gen(s)","decode h, gen(s)",["variable options"]],
+    ["clonevar a=x","clonevar a=y",["expression"]],
+    ["recode x (1=0) if y==1, gen(q)","recode x (1=0) if y==1, gen(q) copyrest",["recode"]],
+    ["recode x (1=0), prefix(a_)","recode x (1=0), prefix(b_)",["recode"]],
+    ["recode x (1=0 \"bad\") (2=1 \"good\"), gen(q) label(a)","recode x (1=0 \"bad\") (2=1 \"good\"), gen(q) label(b)",["recode"]],
+    ["decode g, gen(s) maxlength(2)","decode g, gen(s) maxlength(4)",["variable options"]],
+    ["encode s, gen(q) noe label(l)","encode s, generate(q) label(l) noextend",["variable options"]],
+    ["encode s, gen(q) label(l) noextend","encode s, gen(q) label(l)",["variable options"]],
+    ["recode x (1=0), prefix(a_)","recode x (1=0), prefix(b_)",["recode"]],
+    ["gen q=1.0","gen q=1",[]],
+    ["gen q=1e3","gen q=1000",[]],
+    ["gen q=.5","gen q=0.5",[]],
+    ["gen q=2.0^2","gen q=2^2",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary egen variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["egen x=rank(y), field","egen x=rank(y), track",["variable options"]],
+    ["egen x=rank(y), unique","egen x=rank(y)",["variable options"]],
+    ["egen x=group(id), label","egen x=group(id)",["variable options"]],
+    ["egen x=anymatch(y), values(1 2)","egen x=anymatch(y), values(1 3)",["variable options"]],
+    ["egen x=anycount(y z), values(1 2)","egen x=anycount(y z), values(1 3)",["variable options"]],
+    ["egen x=anyvalue(y), values(1 2)","egen x=anyvalue(y), values(1 3)",["variable options"]],
+    ["egen x=concat(s t), punct(\"-\")","egen x=concat(s t), punct(\"_\")",["variable options"]],
+    ["egen x=concat(s t), format(%8.0g)","egen x=concat(s t), format(%9.0g)",["variable options"]],
+    ["egen x=mode(y), minmode","egen x=mode(y), maxmode",["variable options"]],
+    ["egen x=mode(y), nummode(1)","egen x=mode(y), nummode(2)",["variable options"]],
+    ["egen x=max(y), missing","egen x=max(y)",["missing-value handling"]],
+    ["egen x=min(y), missing","egen x=min(y)",["missing-value handling"]],
+    ["egen x=pc(y), prop","egen x=pc(y)",["variable options"]],
+    ["egen x=group(y), label(foo)","egen x=group(y), label(bar)",["variable options"]],
+    ["egen x=concat(y), decode","egen x=concat(y)",["variable options"]],
+    ["egen x=concat(y), maxlength(2) decode","egen x=concat(y), maxlength(3) decode",["variable options"]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary quantile variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["xtile g=x, nq(4)","xtile g=x, nq(5)",["quantile calculation"]],
+    ["xtile g=x, nq(4)","xtile g=y, nq(4)",["quantile calculation"]],
+    ["xtile g=x, cutpoints(c)","xtile g=x, cutpoints(d)",["quantile calculation"]],
+    ["pctile g=x, nq(4)","pctile g=x, nq(5)",["quantile calculation"]],
+    ["pctile g=x, nq(4)","pctile g=y, nq(4)",["quantile calculation"]],
+    ["pctile g=x, nq(4)","pctile g=x, nq(4) altdef",["quantile calculation"]],
+    ["_pctile x, p(10 90)\nlocal a=r(r1)","_pctile x, p(5 95)\nlocal a=r(r1)",["quantile calculation"]],
+    ["pctile q=x, nq(4) genp(p)","pctile q=x, nq(4) genp(z)",["quantile calculation"]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary duplicates/order variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["duplicates drop id year, force","duplicates drop id year",["sample"]],
+    ["duplicates tag id year, gen(d)","duplicates tag id month, gen(d)",["variable options"]],
+    ["duplicates tag id year, gen(d)","duplicates tag id year, gen(e)",["variable options"]],
+    ["order x y","order y x",["column order"]],
+    ["gsort +id -year","gsort id -year",[]],
+    ["gsort id, g(s)","gsort +id, generate(s)",[]],
+    ["order id year, after(x)","order id year, before(x)",["column order"]],
+    ["by id, s: gen q=_n","bysort id: gen q=_n",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary panel/time variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["tsfill","tsfill, full",["panel/time settings"]],
+    ["gen x=L1.y","gen x=L.y",[]],
+    ["reg y L1.x","reg y L.x",[]],
+    ["tsset date, daily delta(2)","tsset date, delta(2) daily",[]],
+    ["gen x=F1.y","gen x=F.y",[]],
+    ["gen x=D1.y","gen x=D.y",[]],
+    ["gen q=L.x","gen q=l.x",[]],
+    ["gen q=S1.x","gen q=S.x",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary join variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["merge m:1 id using x, gen(flag)","merge m:1 id using x, gen(m)",["merge options"]],
+    ["merge m:1 id using x, nogen","merge m:1 id using x",["merge options"]],
+    ["append using x, keep(id y)","append using x, keep(id z)",["append options"]],
+    ["append using x, gen(flag)","append using x, gen(m)",["append options"]],
+    ["append using x, force","append using x",["append options"]],
+    ["joinby id using x, update","joinby id using x, update replace",["joinby options"]],
+    ["joinby id using x, _merge(flag)","joinby id using x, _merge(m)",["joinby options"]],
+    ["cross using x","cross using y",["input data"]],
+    ["joinby id using x, unmatched(none)","joinby id using x",[]],
+    ["merge m:1 id using x, assert(3)","merge m:1 id using x, assert(1 3)",["merge options"]],
+    ["merge m:1 id using x, sorted","merge m:1 id using x",["merge options"]],
+    ["append using x, nolabel","append using x",["append options"]],
+    ["append using x, nonotes","append using x",["append options"]],
+    ["joinby id using x, unmatched(m)","joinby id using x, unmatched(master)",[]],
+    ["joinby id using x, unmatched(both) _merge(a)","joinby id using x, unmatched(both) _merge(b)",["joinby options"]],
+    ["merge m:1 id using x, assert(match)","merge m:1 id using x, assert(master match)",["merge options"]],
+    ["joinby id using x, unmatched(n)","joinby id using x",[]],
+    ["joinby id using x, _merge(_merge)","joinby id using x",["joinby options"]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary reshape/collapse variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["contract id year","contract id month",["contract"]],
+    ["contract id year, freq(n)","contract id year, freq(count)",["contract"]],
+    ["contract id year, nomiss","contract id year",["contract"]],
+    ["collapse (mean) x, by(id)","collapse x=x, by(id)",[]],
+    ["reshape long x, i(id) j(year) s","reshape long x, i(id) j(year) string",[]],
+    ["contract id year, freq(n) percent(p)","contract id year, freq(n) percent(q)",["contract"]],
+    ["contract id year, zero","contract id year",["contract"]],
+    ["reshape long x, i(id) j(year) string","reshape long x, i(id) j(year) s",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary model variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["summarize x, detail\nlocal p=r(p50)","summarize x\nlocal p=r(p50)",["summary options"]],
+    ["tabstat x, by(id)","tabstat x, by(firm)",["reported results"]],
+    ["tabulate x y, row","tabulate x y, col",["reported results"]],
+    ["tabulate x y, missing","tabulate x y",["reported results"]],
+    ["table (id) (year), statistic(mean y)","table (id) (year), statistic(sum y)",["reported results"]],
+    ["summarize x, meanonly\nlocal sd=r(sd)","summarize x\nlocal sd=r(sd)",["summary options"]],
+    ["table (id) (year), statistic(mean y) statistic(sd y)","table (id) (year), statistic(sd y) statistic(mean y)",["reported results"]],
+    ["table (id) (year), listwise statistic(mean y z)","table (id) (year), statistic(mean y z)",["reported results"]],
+    ["summarize x, detail\nlocal skew=r(skewness)","summarize x\nlocal skew=r(skewness)",["summary options"]],
+    ["reg y x if id>=1.0","reg y x if id>=1",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary macro/flow variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["while `i'<10 {\n replace x=1\n}","while `i'<5 {\n replace x=1\n}",["loop condition"]],
+    ["foreach v in x y {\n sum `v'\n}","foreach v in \"x\" \"y\" {\n sum `v'\n}",[]],
+    ["while `t'<10 {\n replace x=1\n}","while `t'<=10 {\n replace x=1\n}",["loop condition"]],
+    ["if (1) replace x=0","if 1 replace x=0",[]],
+    ["if (1) {\n reg y x\n}","if 1 {\n reg y x\n}",[]],
+    ["if 1 {\n reg y x\n}\nelse if 0 {\n reg y z\n}","if 1 {\n reg y x\n}\nelse if 1 {\n reg y z\n}",["execution condition"]],
+    ["if x==1 replace y=0\nelse if x==2 replace y=1","if x==1 replace y=0\nif x==2 replace y=1",["execution condition"]],
+    ["foreach v in `\"x\"' y {\n sum `v'\n}","foreach v in x y {\n sum `v'\n}",[]],
+    ["forval i=1/4 {\n sum x\n}","forval i=1(1)4 {\n sum x\n}",[]],
+    ["forval i=1/4 {\n sum x\n}","forvalues i=1 2 to 4 {\n sum x\n}",[]],
+    ["forval i=-2/2 {\n sum x\n}","forvalues i=-2(1)2 {\n sum x\n}",[]],
+    ["local xs `\"x y\"'\nreg y `xs'","local xs x y\nreg y `xs'",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("ordinary files/output variants distinguish changed semantics from spelling", () => {
+  for (const [before, after, expected] of [
+    ["import delimited using a.csv, encoding(\"UTF-8\")","import delimited using a.csv, encoding(\"Windows-1252\")",["input data"]],
+    ["import delimited using a.csv, bindquote(strict)","import delimited using a.csv, bindquote(nobind)",["input data"]],
+    ["do a.do x","do a.do y",["script arguments"]],
+    ["import delimited using a.csv, emptylines(skip)","import delimited using a.csv, emptylines(include)",["input data"]],
+    ["import delimited using a.csv, asfloat","import delimited using a.csv, asdouble",["input data"]],
+    ["import delimited using a.csv, maxquotedrows(20) bindquote(strict)","import delimited using a.csv, maxquotedrows(50) bindquote(strict)",["input data"]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test('mixed multi-line edits retain the location of the material change only', () => {
+  for (const [before, after, expected] of [
+    ["gen x=y\nreg y x","gen z=y\nreg y z",[2,2,"model"]],
+    ["gen x=y\nreg y x","gen z=y\nreg y x",[1,null,"expression"]],
+    ["xtile a=x, nq(4)\nxtile b=y, nq(5)","xtile a=x, nquantiles(4)\nxtile b=y, nq(6)",[2,2,"quantile calculation"]],
+    ["duplicates tag id, gen(d)\nduplicates tag firm, gen(f)","duplicates tag id, generate(d)\nduplicates tag firm, gen(g)",[2,2,"variable options"]],
+    ["gen x=L2.y\ngen z=F1.y","gen x=L3.y\ngen z=F.y",[1,1,"expression"]],
+    ["merge m:1 id using x, keep(3)\nappend using y, gen(a)","merge m:1 id using x.dta, keep(match)\nappend using y, gen(b)",[2,2,"append options"]],
+    ["collapse (mean) x, by(id)\ncollapse (sum) z, by(id)","collapse x, by(id)\ncollapse (mean) z, by(id)",[2,2,"collapse statistic"]],
+    ["tabstat x y, stat(mean)\ntabstat z, stat(sd)","tabstat x y, statistics(mean)\ntabstat z, stat(mean)",[2,2,"summary statistic"]],
+    ["reg y x, r\nreg z x, r","regress y x, vce(robust)\nreg z x, vce(cluster id)",[2,2,"VCE"]],
+    ["reg y x [aw=w]\nreg z x [pw=w]","regress y x [aweight=w]\nreg z x [pw=v]",[2,2,"weights"]],
+    ["areg y x, a(id)\nareg z x, a(id)","areg y x, absorb(id)\nareg z x, absorb(firm)",[2,2,"fixed effects"]],
+    ["foreach v in x y {\n sum `v'\n}\nforval t=1/5 {\n sum x\n}","foreach v in \"x\" \"y\" {\n sum `v'\n}\nforvalues t=1/4 {\n sum x\n}",[4,4,"forvalues range"]],
+    ["do a.do x\ndo b.do y","run a.do \"x\"\ndo b.do z",[2,2,"script arguments"]],
+    ["#delimit ;\nreg y x; reg z y;\n#delimit cr","regress y x\nreg z x",[2,2,"model"]],
+    ["reg y x ///\n z\nreg z x","regress y x z\nreg z y",[3,2,"model"]],
+    ["gen a=x // comment\nreplace y=3","gen a=x /* note */\nreplace y=4",[2,2,"expression"]],
+    ["egen a=rank(x), field\negen b=rank(y), field","egen a=rank(x), f\negen b=rank(y), track",[2,2,"variable options"]],
+    ["tabulate x y, col\ntabulate id year, row","tabulate x y, column\ntabulate id year, cell",[2,2,"reported results"]],
+    ["keep id x1-x3\nkeep if age>18","keep id x1 - x3\nkeep if age>=18",[2,2,"sample"]],
+    ["keep if age>18\nkeep if city==1","keep if age>18.0\nkeep if city==2",[2,2,"sample"]],
+  ]) {
+    const actual = findResultChanges(before, after).flatMap(row => row.differences.map(d => [row.oldLine ?? null, row.newLine ?? null, d.category]));
+    assert.deepEqual(actual, [expected], before + ' -> ' + after);
+  }
+});
+
+test("additional data and output commands preserve material differences and silence spelling-only edits", () => {
+  for (const [before, after, expected] of [
+    ["export excel using a.xlsx, sheet(S) sheetreplace","export excel using a.xlsx, sheet(S) sheetmodify",["output file"]],
+    ["expand 2, gen(flag)","expand 2, gen(marker)",["variable options"]],
+    ["expand 2, gen(flag)","expand 2, generate(flag)",[]],
+    ["fillin id year","fillin firm year",["sample"]],
+    ["split s, parse(\",\") gen(v)","split s, parse(\";\") gen(v)",["variable options"]],
+    ["split s, parse(\",\") gen(v)","split s, parse(\",\") gen(w)",["variable options"]],
+    ["split s, limit(3)","split s, limit(2)",["variable options"]],
+    ["split s, destring force","split s, destring",["variable options"]],
+    ["split s, parse(a b)","split s, parse(ab)",["variable options"]],
+    ["split s, g(v) p(\",\") l(3)","split s, limit(3) parse(\",\") generate(v)",[]],
+    ["separate y, by(id)","separate y, by(firm)",["variable options"]],
+    ["separate y, by(id) gen(a)","separate y, by(id) gen(b)",["variable options"]],
+    ["separate y, by(id) missing","separate y, by(id)",["variable options"]],
+    ["separate y, by(id) gen(a) seq","separate y, sequential generate(a) by(id)",[]],
+    ["levelsof id, local(ids)","levelsof firm, local(ids)",["level list"]],
+    ["levelsof id, local(ids)","levelsof id, local(firms)",["level list"]],
+    ["levelsof id, local(ids) missing","levelsof id, local(ids)",["level list"]],
+    ["levelsof s, local(vals) clean","levelsof s, local(vals)",["level list"]],
+    ["levelsof id, l(ids) miss","levelsof id, missing local(ids)",[]],
+    ["egen x=rownonmiss(y s), strok","egen x=rownonmiss(y s)",["variable options"]],
+    ["egen x=rownonmiss(y s), s","egen x=rownonmiss(y s), strok",[]],
+    ["egen x=seq(), from(2)","egen x=seq(), from(3)",["variable options"]],
+    ["egen x=seq(), block(2)","egen x=seq(), block(3)",["variable options"]],
+    ["egen x=seq(), to(3)","egen x=seq(), to(4)",["variable options"]],
+    ["egen x=seq(), f(1) b(1)","egen x=seq()",[]],
+    ["egen x=ends(s), head","egen x=ends(s), tail",["variable options"]],
+    ["egen x=ends(s), p(\",\")","egen x=ends(s), p(\";\")",["variable options"]],
+    ["egen x=ends(s), h","egen x=ends(s), head",[]],
+    ["import excel using a.xlsx, sheet(S)","import excel using a.xlsx, sheet(\"S\")",[]],
+    ["import delimited using a.csv, encoding(UTF-8)","import delimited using a.csv, encoding(\"UTF-8\")",[]],
+    ["import delimited using a.csv, bindquote(strict) maxquotedrows(20)","import delimited using a.csv, bindquote(strict)",[]],
+    ["import delimited using a.csv, bindquote(strict) maxquotedrows(0)","import delimited using a.csv, bindquote(strict) maxquotedrows(unlimited)",[]],
+    ["export excel using a.xlsx, sheet(S) sheetreplace","export excel using a.xlsx, sheet(\"S\", replace)",[]],
+    ["export excel using a.xlsx, sheet(S) sheetrep","export excel using a.xlsx, sheet(S, replace)",[]],
+    ["export excel using a.xlsx, sheet(S) sheetmod","export excel using a.xlsx, sheet(S, modify)",[]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("normalization safeguards preserve material differences and silence spelling-only edits", () => {
+  for (const [before, after, expected] of [
+    ["use \"file1.0.dta\", clear","use \"file1.dta\", clear",["input data"]],
+    ["save \"file1.0.dta\", replace","save \"file1.dta\", replace",["output file"]],
+    ["import excel using \"a.xlsx\", sheet(\"1.0\")","import excel using \"a.xlsx\", sheet(\"1\")",["input data"]],
+    ["gen q=\"1.0\"","gen q=\"1\"",["expression"]],
+    ["gen q=9007199254740992","gen q=9007199254740993",["expression"]],
+    ["gen q=0.00000000000000000001","gen q=0.00000000000000000002",["expression"]],
+    ["gen q=100000000000000000000","gen q=1e20",[]],
+    ["gen q=0.00000000000000000001","gen q=1e-20",[]],
+    ["gen q=`v'1.0","gen q=`v'1",["expression"]],
+    ["gen q=$v+1.0","gen q=$v+1",["expression"]],
+    ["local code \"1.0\"\nreg y x if state==\"`code'\"","local code \"1\"\nreg y x if state==\"`code'\"",["local list"]],
+    ["local code 1.0\nreg y x if state==\"`code'\"","local code 1\nreg y x if state==\"`code'\"",["local list"]],
+    ["foreach v in 1.0 2 {\n sum x\n}","foreach v in 1 2 {\n sum x\n}",["foreach list"]],
+    ["reg y x z","reg y z x",["model"]],
+    ["sort id year","sort year id",["sort order"]],
+    ["order id year","order year id",["column order"]],
+    ["gen q=(x+y)*z","gen q=x+y*z",["expression"]],
+    ["gen q=L2.y","gen q=F.y",["expression"]],
+    ["reg y L2.x","reg y F.x",["model"]],
+    ["keep x*\nsort id year","keep x*\nsort year id",["sort order"]],
+    ["keep x y\nreg y x","keep y x\nreg y x",[]],
+    ["keep x y z\nreg y x z","keep z x y\nreg y z x",["model"]],
+    ["replace q=1.0 if s==\"1.0\"","replace q=1 if s==\"1\"",["sample"]],
+    ["forval i=9007199254740992/9007199254740993 {\n sum x\n}","forval i=9007199254740993/9007199254740994 {\n sum x\n}",["forvalues range"]],
+    ["gen q=x1","gen q=x01",["expression"]],
+    ["reg y x1 x2","reg y x01 x2",["model"]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test("direct consumers and command movement preserve material differences and silence spelling-only edits", () => {
+  for (const [before, after, expected] of [
+    ["summarize x, detail\nsummarize x\nlocal p=r(p50)","summarize x\nsummarize x, detail\nlocal p=r(p50)",["summary options"]],
+    ["summarize x, detail\nsummarize x\nlocal m=r(mean)","summarize x\nsummarize x, detail\nlocal m=r(mean)",[]],
+    ["levelsof id, local(ids)\nforeach i of local ids {\n summarize x if id==`i'\n}","levelsof firm, local(ids)\nforeach i of local ids {\n summarize x if id==`i'\n}",["level list"]],
+    ["levelsof id, local(ids)\nforeach i of local ids {\n summarize x if id==`i'\n}","foreach i of local ids {\n summarize x if id==`i'\n}\nlevelsof id, local(ids)",["local list"]],
+    ["levelsof id, l(ids)\nforeach i of local ids {\n summarize x if id==`i'\n}","levelsof id, local(ids)\nforeach i of local ids {\n summarize x if id==`i'\n}",[]],
+    ["levelsof id, local(ids)\nforeach i of local ids {\n summarize x if id==`i'\n}","foreach i of local ids {\n summarize x if id==`i'\n}",["local list"]],
+    ["fillin id year\nreg y x","reg y x\nfillin id year",["estimation order"]],
+    ["fillin id year\negen n=count(y)","egen n=count(y)\nfillin id year",["sample order"]],
+  ]) assert.deepEqual(findResultChanges(before, after).flatMap(row => row.differences.map(d => d.category)), expected, before + ' -> ' + after);
+});
+
+test('verified defaults and repeated commands retain the changed line', () => {
+  for (const [before, after, expected] of [
+    ["split s","split s, gen(s)",[]],
+    ["split s","split s, parse(\" \")",[[1,1,"variable options"]]],
+    ["separate y, by(id)","separate y, by(id) gen(y)",[]],
+    ["egen q=ends(s)","egen q=ends(s), head",[]],
+    ["levelsof s, local(vals)","levelsof s, local(vals) separate(\" \")",[]],
+    ["tabstat y, save","tabstat y, statistics(mean) save",[]],
+    ["table (id) (year)","table (id) (year), statistic(frequency)",[]],
+    ["keep if (age>=18)\nkeep if age>=18","keep if age >= 18\nkeep if age>18",[[2,2,"sample"]]],
+    ["encode s, gen(q) noext label(l)\ndrop q\nencode s, gen(q) label(l) noextend","encode s, generate(q) label(l) noextend\ndrop q\nencode s, gen(q) label(l)",[[3,3,"variable options"]]],
+    ["reg y x if id>=1.0\nreg y x","reg y x if id>=1\nreg y z",[[2,2,"model"]]],
+    ["export excel using a.xlsx, sheet(S) sheetmod\nexport excel using a.xlsx, sheet(S) sheetreplace","export excel using a.xlsx, sheet(S, modify)\nexport excel using a.xlsx, sheet(S) sheetmodify",[[2,2,"output file"]]],
+  ]) {
+    const actual = findResultChanges(before, after).flatMap(row => row.differences.map(d => [row.oldLine ?? null, row.newLine ?? null, d.category]));
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
+});
+
+// Independent holdout and targeted controls, including actual Stata and workbook comparisons.
+
+test("independent holdout factor retains changed result context" , () => {
+  for (const [before, after, expected] of [
+    ["reg y i.g##(c.x c.z)","reg y i.g##(x c.z)",[[1,1,["model"]]]],
+    ["reg y i.g##c.x","reg y i.g##(c.x)",[]],
+    ["reg y i.g##(c.x c.z)","reg y i.g##c.(x z)",[]],
+    ["reg y i.g##(c.x c.z)","reg y i.g##(c.x z)",[[1,1,["model"]]]],
+    ["reg y c.(x z)","reg y x z",[]],
+    ["reg y c.x#c.z","reg y x#c.z",[[1,1,["model"]]]],
+    ["reg y c.x i.g##(c.z c.w)","reg y x i.g##c.(z w)",[]],
+  ]) {
+    const actual = findResultChanges(before, after).map(row => [row.oldLine ?? null, row.newLine ?? null, row.differences.map(d => d.category)]);
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
+});
+
+test("independent holdout macro adjacency retains changed result context" , () => {
+  for (const [before, after, expected] of [
+    ["local a firm\nmerge 1:1 x `a'z using raw","local a firm\nmerge 1:1 x `a' z using raw",[[2,2,["merge keys"]]]],
+    ["local a firm\nkeep x `a'z","local a firm\nkeep x `a' z",[[2,2,["data projection"]]]],
+    ["local a firm\nexport excel x `a'z using out.xlsx, replace","local a firm\nexport excel x `a' z using out.xlsx, replace",[[2,2,["export columns"]]]],
+    ["local a firm\nuse x `a'z using raw","local a firm\nuse x `a' z using raw",[[2,2,["data projection"]]]],
+    ["global a firm\nkeep x ${a}z","global a firm\nkeep x ${a} z",[[2,2,["data projection"]]]],
+    ["local a firm\nkeep x `a'z","local a firm\nkeep   x  `a'z",[]],
+    ["local a firm\nkeep x `a'z","local a plant\nkeep x `a'z",[[1,1,["local list"]]]],
+    ["local a firm\nlocal rhs `a'z\nreg y `rhs'","local a firm\nlocal rhs `a' z\nreg y `rhs'",[[2,2,["local list"]]]],
+    ["local a firm\nlocal rhs `a'z\nreg y `rhs'","local a firm\nlocal rhs    `a'z\nreg y `rhs'",[]],
+    ["local spec x, robust\nreg y `spec'","local spec x, cluster(id)\nreg y `spec'",[[1,1,["VCE","local list"]]]],
+  ]) {
+    const actual = findResultChanges(before, after).map(row => [row.oldLine ?? null, row.newLine ?? null, row.differences.map(d => d.category)]);
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
+});
+
+test("independent holdout matrix export retains changed result context" , () => {
+  for (const [before, after, expected] of [
+    ["putexcel set probe.xlsx, replace\nputexcel A1=matrix(V)","putexcel set probe.xlsx, replace\nputexcel A2=matrix(V)",[[2,2,["reported results"]]]],
+    ["putexcel set probe.xlsx, replace\nputexcel A1=matrix(V)","putexcel set probe.xlsx, replace\nputexcel A1=matrix(U)",[[2,2,["reported results"]]]],
+    ["reg y x\nputexcel set probe.xlsx, replace\nputexcel A1=matrix(r(table))","reg y x\nputexcel set probe.xlsx, replace\nputexcel B1=matrix(r(table))",[[3,3,["reported results"]]]],
+    ["putexcel A1=matrix(V)","putexcel A1 = matrix( V )",[]],
+    ["putexcel A1=matrix(V)","putexcel A1=matrix(V), names",[[1,1,["reported results"]]]],
+    ["putexcel A1=matrix(V), rownames","putexcel A1=matrix(V), colnames",[[1,1,["reported results"]]]],
+    ["putexcel set out.xlsx, replace\nputexcel A1=matrix(V)\nputexcel A1=matrix(U)","putexcel set out.xlsx, replace\nputexcel A1=matrix(U)\nputexcel A1=matrix(V)",[[3,2,["output order"]]]],
+    ["putexcel set out.xlsx, replace\nputexcel A1=matrix(V)\nputexcel Z1=matrix(U)","putexcel set out.xlsx, replace\nputexcel Z1=matrix(U)\nputexcel A1=matrix(V)",[]],
+  ]) {
+    const actual = findResultChanges(before, after).map(row => [row.oldLine ?? null, row.newLine ?? null, row.differences.map(d => d.category)]);
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
+});
+
+test("independent holdout saved columns retains changed result context" , () => {
+  for (const [before, after, expected] of [
+    ["tsset t\ngen lag=L.x\nsave out, replace","tsset t\ngen lag2=L2.x\nsave out, replace",[[2,2,["data projection"]]]],
+    ["tsset t\ngen lag=L.x\nsave out, replace","tsset t\nsave out, replace",[[2,null,["data projection"]]]],
+    ["tsset t\ngen lag=L.x","tsset t\ngen lag2=L2.x",[]],
+    ["tsset t\ngen lag=L.x\nuse other, clear\nsave out, replace","tsset t\ngen lag2=L2.x\nuse other, clear\nsave out, replace",[]],
+    ["tsset t\ngen lag=L.x\nkeep x\nsave out, replace","tsset t\ngen lag2=L2.x\nkeep x\nsave out, replace",[]],
+    ["frame other: gen lag=L.x\nsave out, replace","frame other: gen lag2=L2.x\nsave out, replace",[]],
+    ["tsset t\nsave out, replace","tsset t\ngen lag=L.x\nsave out, replace",[[null,2,["data projection"]]]],
+    ["tsset t\ngen lag=L.x\nexport excel using out.xlsx, replace","tsset t\nexport excel using out.xlsx, replace",[[2,null,["data projection"]]]],
+    ["tsset t\ngen lag=L.x\nexport excel lag using out.xlsx, replace","tsset t\nexport excel lag using out.xlsx, replace",[[2,null,["expression"]]]],
+    ["tsset t\ngen lag=L.x\nsave out, replace","tsset t\nsave out, replace\ngen lag=L.x",[[2,3,["data projection"]]]],
+  ]) {
+    const actual = findResultChanges(before, after).map(row => [row.oldLine ?? null, row.newLine ?? null, row.differences.map(d => d.category)]);
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
+});
+
+test("independent holdout overwrite retains changed result context" , () => {
+  for (const [before, after, expected] of [
+    ["export excel x if h==1 using out.xlsx, replace\nexport excel x if h==2 using out.xlsx, replace","export excel x if h==2 using out.xlsx, replace\nexport excel x if h==1.0 using out.xlsx, replace",[[2,1,["output order"]]]],
+    ["export excel x if h==1 using out.xlsx, replace\nexport excel x if h==2 using out.xlsx, replace","export excel x if h==2 using out.xlsx, replace\nexport excel x if h==1 using out.xlsx, replace",[[2,1,["output order"]]]],
+    ["export excel x if h==1 using a.xlsx, replace\nexport excel x if h==2 using b.xlsx, replace","export excel x if h==2 using b.xlsx, replace\nexport excel x if h==1.0 using a.xlsx, replace",[]],
+    ["export excel x if h==1 using out.xlsx, sheet(S, replace)\nexport excel x if h==2 using out.xlsx, sheet(T, replace)","export excel x if h==2 using out.xlsx, sheet(T, replace)\nexport excel x if h==1.0 using out.xlsx, sheet(S, replace)",[]],
+    ["export excel x if h==1 using out.xlsx, sheet(S, replace)\nexport excel x if h==2 using out.xlsx, sheet(S, replace)","export excel x if h==2 using out.xlsx, sheet(S, replace)\nexport excel x if h==1.0 using out.xlsx, sheet(S, replace)",[[2,1,["output order"]]]],
+    ["export excel x if h==1 using out.xlsx, sheet(S) replace\nexport excel x if h==2 using out.xlsx, sheet(T, replace)","export excel x if h==2 using out.xlsx, sheet(T, replace)\nexport excel x if h==1.0 using out.xlsx, sheet(S) replace",[[2,1,["output order"]]]],
+    ["export excel x if h==1 using out.xlsx, sheet(S, modify) cell(A1)\nexport excel x if h==2 using out.xlsx, sheet(S, modify) cell(A1)","export excel x if h==2 using out.xlsx, sheet(S, modify) cell(A1)\nexport excel x if h==1.0 using out.xlsx, sheet(S, modify) cell(A1)",[[2,1,["output order"]]]],
+    ["export excel x if h==1 using out.xlsx, sheet(S, modify) cell(A1)\nexport excel x if h==2 using out.xlsx, sheet(T, modify) cell(A1)","export excel x if h==2 using out.xlsx, sheet(T, modify) cell(A1)\nexport excel x if h==1.0 using out.xlsx, sheet(S, modify) cell(A1)",[]],
+    ["export delimited x if h==1 using out.csv, replace\nexport delimited x if h==2 using out.csv, replace","export delimited x if h==2 using out.csv, replace\nexport delimited x if h==1.0 using out.csv, replace",[[2,1,["output order"]]]],
+  ]) {
+    const actual = findResultChanges(before, after).map(row => [row.oldLine ?? null, row.newLine ?? null, row.differences.map(d => d.category)]);
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
+});
+
+test("independent holdout summary mode retains changed result context" , () => {
+  for (const [before, after, expected] of [
+    ["sum x\nscalar v=r(Var)","sum x, meanonly\nscalar v=r(Var)",[[1,1,["summary options"]]]],
+    ["sum x\nscalar v=r(var)","sum x, meanonly\nscalar v=r(var)",[]],
+    ["sum x\nscalar v=r(p50)","sum x, meanonly\nscalar v=r(p50)",[]],
+    ["sum x, detail\nscalar v=r(p50)","sum x, meanonly\nscalar v=r(p50)",[[1,1,["summary options"]]]],
+    ["sum x\nscalar v=r(sd)","sum x, meanonly\nscalar v=r(sd)",[[1,1,["summary options"]]]],
+    ["sum x\nscalar v=r(mean)","sum x, meanonly\nscalar v=r(mean)",[]],
+  ]) {
+    const actual = findResultChanges(before, after).map(row => [row.oldLine ?? null, row.newLine ?? null, row.differences.map(d => d.category)]);
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
+});
+
+test("independent holdout active fit retains changed result context" , () => {
+  for (const [before, after, expected] of [
+    ["reg y x\nreg y q\nreg y x","reg y x\nreg y x\nreg y q",[]],
+    ["reg y x\nreg y q\nreg y x\nputexcel A1=matrix(r(table))","reg y x\nreg y x\nreg y q\nputexcel A1=matrix(r(table))",[[4,4,["estimation order"]]]],
+    ["reg y x\nreg y q\nreg y x\nscalar c=e(r2)","reg y x\nreg y x\nreg y q\nscalar c=e(r2)",[[4,4,["estimation order"]]]],
+    ["reg y x\nreg y q\nreg y x\npredict fitted","reg y x\nreg y x\nreg y q\npredict fitted",[[4,4,["estimation order"]]]],
+    ["reg y x\nreg y q\nreg y x\netable","reg y x\nreg y x\nreg y q\netable",[[4,4,["estimation order"]]]],
+    ["reg y x\nreg y q\nreg y x\nestimates store m","reg y x\nreg y x\nreg y q\nestimates store m",[[2,2,["model"]],[3,3,["model"]]]],
+    ["reg y x\nreg y q\nreg y x\nputexcel set out.xlsx, replace\nputexcel A1=matrix(r(table))","reg y x\nreg y x\nreg y q\nputexcel set out.xlsx, replace\nputexcel A1=matrix(r(table))",[[5,5,["estimation order"]]]],
+  ]) {
+    const actual = findResultChanges(before, after).map(row => [row.oldLine ?? null, row.newLine ?? null, row.differences.map(d => d.category)]);
+    assert.deepEqual(actual, expected, before + ' -> ' + after);
+  }
 });

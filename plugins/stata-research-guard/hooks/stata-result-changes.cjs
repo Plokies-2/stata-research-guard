@@ -25,15 +25,43 @@ for (const [commands, full, min, call = true] of [
   ["sample", "count", 1, false], ["bsample", "cluster", 2], ["bsample", "idcluster", 2], ["bsample", "weight", 1],
   ["svyset bsample", "strata", 3], ["stset", "failure", 1], ["xtreg", "corr", 1],
   ["xtlogit xtprobit", "intpoints", 4], ["xtlogit xtprobit", "intmethod", 4],
-  ["merge", "keepusing", 6], ["recode destring tostring", "generate", 1],
+  ["merge", "keepusing", 6], ["recode destring tostring encode decode duplicates", "generate", 1],
+  ["merge append", "generate", 3], ["merge", "nogenerate", 5, false],
+  ["encode recode", "label", 1], ["encode", "noextend", 5, false], ["decode", "maxlength", 4],
+  ["recode", "prefix", 3], ["recode", "copyrest", 4, false],
+  ["xtile pctile _pctile", "nquantiles", 1], ["xtile", "cutpoints", 1],
+  ["pctile", "genp", 1], ["_pctile", "percentiles", 1],
+  ["xtile pctile _pctile", "altdef", 3, false],
+  ["contract", "freq", 1], ["contract", "cfreq", 2], ["contract", "percent", 1], ["contract", "cpercent", 2],
+  ["contract", "zero", 1, false],
+  ["order", "before", 1], ["order", "after", 1],
+  ["order", "alphabetic", 5, false], ["order", "sequential", 3, false],
+  ["gsort", "generate", 1], ["gsort", "mfirst", 1, false],
+  ["expand", "generate", 3], ["split separate", "generate", 1],
+  ["split", "parse", 1], ["split", "limit", 1], ["split", "notrim", 3, false],
+  ["split", "ignore", 1], ["separate", "sequential", 3, false],
+  ["separate levelsof", "missing", 4, false],
+  ["levelsof", "local", 1], ["levelsof", "clean", 1, false],
+  ["levelsof", "separate", 1], ["levelsof", "hexadecimal", 3, false],
+  ["merge append joinby", "nolabel", 3, false],
+  ["tabulate", "column", 2, false], ["tabulate", "row", 1, false], ["tabulate", "cell", 2, false],
+  ["tabulate", "missing", 1, false], ["tabulate", "chi2", 2, false],
+  ["tabulate", "generate", 1], ["tabulate", "nofreq", 3, false],
+  ["table", "statistic", 4], ["table", "missing", 3, false],
+  ["reshape", "string", 1, false],
   ["destring", "ignore", 1], ["tostring", "usedisplayformat", 1, false], ["replace", "nopromote", 3, false],
   ["excel putexcel", "sheet", 2], ["putexcel", "modify", 3, false],
+  ["excel", "sheetreplace", 8, false], ["excel", "sheetmodify", 8, false],
   ["excel", "cellrange", 6], ["excel", "firstrow", 5, false],
   ["excel", "firstrow", 5], ["excel", "nolabel", 3, false],
   ["delimited", "nolabel", 5, false], ["delimited", "novarnames", 5, false],
   ["delimited", "varnames", 4], ["delimited", "rowrange", 4], ["delimited", "colrange", 4],
   ["delimited", "stringcols", 7], ["delimited", "numericcols", 8],
   ["delimited", "delimiter", 5], ["delimited", "datafmt", 5, false], ["excel", "allstring", 3, false],
+  ["delimited", "encoding", 3], ["delimited", "emptylines", 6], ["delimited", "stripquotes", 6],
+  ["delimited", "bindquote", 5], ["delimited", "maxquotedrows", 10], ["delimited", "parselocale", 6],
+  ["delimited", "decimalseparator", 8], ["delimited", "groupseparator", 6],
+  ["delimited", "asfloat", 5, false], ["delimited", "asdouble", 5, false],
   ["excel", "allstring", 3],
   ["glm", "family", 1], ["glm", "link", 1],
   ["glm poisson nbreg xtpoisson", "exposure", 3],
@@ -51,7 +79,7 @@ for (const [commands, full, min, call = true] of [
 }
 optionNames.set("tabstat stats(", "statistics");
 
-const summaryName = /^(?:mean|p\d+|min|max|sd|sum|n|var)$/i;
+const summaryName = /^(?:mean|p\d+|min|max|sd|sum|n|var|skewness|kurtosis|sum_w)$/i;
 const postestimationName = /^(?:estimate|se|lb|ub|level|df|t|z|F|chi2|p)$/;
 const estimateReference = /\be \( \w+ \)|\b_(?:b|se) \[/;
 const postestimation = /^(?:lincom|nlcom|margins|test|testnl|testparm)$/;
@@ -61,7 +89,7 @@ const defaultPrediction = { regress: "xb", logit: "pr", logistic: "pr", probit: 
 const commandAliases = new Map([["chdir", "cd"], ["run", "do"], ["generate", "gen"]]);
 const missingValue = /^\.[a-z]?$/;
 const comparator = /^(?:==|!=|~=|<=|>=|<|>)$/;
-const rewrite = /^(?:gen(?:erate)?|replace|egen|recode)$/;
+const rewrite = /^(?:gen(?:erate)?|replace|egen|recode|clonevar|xtile|pctile)$/;
 const literalName = /^[A-Za-z_]\w*$/;
 const localHandle = /^`[A-Za-z_]\w*'$/;
 const handleScope = "file-handle scope";
@@ -100,6 +128,102 @@ function unwrapped(pieces, from, to, ends, offset = 0) {
   return pieces.slice(from, to);
 }
 
+// Compare exactly equal decimal literals without evaluating an expression, macro or name.
+function numberKey(text) {
+  // A numeric-looking suffix next to a macro can become part of a name or string.
+  // Do not normalize anything in an expression whose expansion is unknown.
+  if (/[`$]/.test(text)) return text;
+  const norm = token => {
+    const m = /^(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/.exec(token);
+    if (!m || !(m[1] || m[2]) || token.length > 40 || Math.abs(Number(m[3] ?? 0)) > 300) return token;
+    let digits = (m[1] + (m[2] ?? "")).replace(/^0+/, "");
+    if (!digits) return "0";
+    const trailing = digits.match(/0+$/)?.[0].length ?? 0;
+    const scale = Number(m[3] ?? 0) - (m[2]?.length ?? 0) + trailing;
+    if (trailing) digits = digits.slice(0, -trailing);
+    return digits + "e" + scale;
+  };
+  return statements(text).map(line => line.map(p => norm(p.text)).join(" ")).join("\n");
+}
+
+function projectionFields(parts) {
+  const fields = words(parts);
+  // Stata accepts spaces on either side of a literal varlist range.
+  for (let i = 0; i < fields.length - 1; i++) {
+    if (/^\w+$/.test(fields[i]) && fields[i + 1] === "-" && /^\w+$/.test(fields[i + 2])) {
+      fields.splice(i, 3, fields[i] + "-" + fields[i + 2]);
+    } else if (/^\w+-$/.test(fields[i]) && /^\w+$/.test(fields[i + 1]) ||
+        /^\w+$/.test(fields[i]) && /^-\w+$/.test(fields[i + 1])) {
+      fields.splice(i, 2, fields[i] + fields[i + 1]);
+    }
+  }
+  const opaque = field => /[`$]/.test(field) && /^(?:[\w*?-]+|`[A-Za-z_]\w*'|\$\{[A-Za-z_]\w*\}|\$[A-Za-z_]\w*)+$/.test(field);
+  return fields.every(field => /^(?:[A-Za-z_*?][\w*?]*)(?:-[A-Za-z_]\w*)?$/.test(field) || opaque(field)) ? fields : null;
+}
+
+function guardText(command, from, to) {
+  const guard = command.slice(from, to);
+  const prefix = guard[0]?.text === "else" && guard[1]?.text === "if" ? 2 : 1;
+  const { ends } = syntax(guard);
+  return show(guard.slice(0, prefix).concat(unwrapped(guard, prefix, guard.length, ends)));
+}
+
+// The three literal forvalues forms use the same ascending arithmetic sequence.
+function rangeKey(range) {
+  if (!range) return range;
+  const text = range.replace(/- (\d)/g, "-$1");
+  const slash = /^= (-?\d+) \/ (-?\d+)$/.exec(text);
+  const step = /^= (-?\d+) \( (\d+) \) (-?\d+)$/.exec(text);
+  const sequence = /^= (-?\d+) (-?\d+) to (-?\d+)$/.exec(text);
+  const [start, increment, end] = slash ? [Number(slash[1]), 1, Number(slash[2])] :
+    step ? step.slice(1).map(Number) : sequence ? [Number(sequence[1]), Number(sequence[2]) - Number(sequence[1]), Number(sequence[3])] : [];
+  return [start,increment,end].every(Number.isSafeInteger) && increment > 0 && end >= start
+    ? [start,increment,end].join(":") : range;
+}
+
+// Bare regressors are continuous outside an interaction, but categorical inside
+// one. Preserve the factor context while equating the two explicit group forms.
+function regressRhs(body) {
+  const { ends, level } = syntax(body);
+  const tokens = [];
+  const at = i => body[i]?.text;
+  const interacting = (from,to) => at(from - 1) === "#" || at(to + 1) === "#";
+  for (let i = 0; i < body.length; i++) {
+    if (i > 0 && at(i) === "c" && at(i + 1) === "." && at(i + 2) === "(" && ends.has(i + 2)) {
+      const close = ends.get(i + 2);
+      const names = body.slice(i + 3, close);
+      if (names.length && names.every(p => literalName.test(p.text))) {
+        if (interacting(i,close)) {
+          if (names.length > 1) tokens.push("(");
+          for (const name of names) tokens.push("c", ".", name.text);
+          if (names.length > 1) tokens.push(")");
+          i = close;
+          continue;
+        }
+        if (!level[i] && at(i - 1) !== ".") {
+          tokens.push(...names.map(p => p.text));
+          i = close;
+          continue;
+        }
+      }
+    }
+    if (at(i) === "(" && ends.get(i) === i + 4 && interacting(i,i + 4) &&
+        /^(?:c|i)$/.test(at(i + 1)) && at(i + 2) === "." && literalName.test(at(i + 3))) {
+      tokens.push(at(i + 1), ".", at(i + 3));
+      i += 4;
+      continue;
+    }
+    if (i > 0 && !level[i] && at(i) === "c" && at(i + 1) === "." && at(i + 2) && literalName.test(at(i + 2)) &&
+        !interacting(i,i + 2) && at(i - 1) !== ".") {
+      tokens.push(at(i + 2));
+      i += 2;
+      continue;
+    }
+    tokens.push(at(i));
+  }
+  return tokens.join(" ");
+}
+
 function sampleTerms(pieces, level, ends, offset = 0) {
   const terms = [];
   for (let i = 1; i < pieces.length; i += 1) {
@@ -129,7 +253,7 @@ function resultTerms(command) {
     if (/^(?:if|else)$/.test(prefix) && command.at(-1).text !== "{") {
       const at = prefix === "else" ? start + 1 : inlineCommand(command, start);
       if (at > 0) {
-        condition = show(command.slice(start, at));
+        condition = [condition, guardText(command, start, at)].filter(Boolean).join(" ");
         start = at;
         continue;
       }
@@ -140,7 +264,7 @@ function resultTerms(command) {
     if (colon < 0) break;
     const body = show(command.slice(start + 1, colon));
     if (prefix === "eststo") store = body;
-    else if (prefix === "by" && / , sort$/.test(body)) group = "bysort " + body.replace(/ , sort$/, "");
+    else if (prefix === "by" && / , (?:s|so|sor|sort)$/.test(body)) group = "bysort " + body.replace(/ , (?:s|so|sor|sort)$/, "");
     else if (prefix === "by" || prefix === "bysort") group = prefix + " " + body;
     else {
       const options = command.slice(start + 1, colon);
@@ -168,7 +292,7 @@ function resultTerms(command) {
     pieces[3] = { ...pieces[3], text: subcommandName(kind, pieces[3].text) };
   }
   // Keep a macro adjoining a name and the leading digit in 2sls in the same word.
-  const nameInputs = estimator || /^(?:gen|replace|egen|collapse|summarize|sort|gsort)$/.test(kind);
+  const nameInputs = estimator || /^(?:gen|replace|egen|clonevar|xtile|pctile|_pctile|collapse|summarize|sort|gsort|merge|joinby|keep|drop|use|import|export|reshape|order|rename|contract|fillin|levelsof|split|separate|encode|decode|duplicates|xtset|tsset|append|cross|local|global)$/.test(kind);
   for (let i = pieces.length - 1; nameInputs && i > 1; i--) {
     const left = pieces[i - 1], right = pieces[i];
     if (left.offset + left.text.length === right.offset &&
@@ -183,6 +307,13 @@ function resultTerms(command) {
       pieces[i] = { ...pieces[i], text: pieces[i].text.replace(/\$\{(\w+)\}(?!\w)/g, (_, name) => "$" + name) };
     }
     if (pieces[i].text === "~=") pieces[i] = { ...pieces[i], text: "!=" };
+    // Only normalize an explicit first-order time operator at a dotted reference.
+    if ((estimator || /^(?:gen|replace|egen|clonevar|xtile|pctile|_pctile|collapse|summarize)$/.test(kind)) &&
+        /^[LFDS]\d*$/i.test(pieces[i].text) && pieces[i + 1]?.text === "." &&
+        pieces[i].offset + pieces[i].text.length === pieces[i + 1].offset &&
+        literalName.test(pieces[i + 2]?.text)) {
+      pieces[i] = { ...pieces[i], text: pieces[i].text.toUpperCase().replace(/^([LFDS])1$/, "$1") };
+    }
     if (pieces[i].text === "mi" && pieces[i + 1]?.text === "(") pieces[i] = { ...pieces[i], text: "missing" };
     if (kind === "egen" && pieces[i - 1].text === "=" && /^r?sum$/.test(pieces[i].text) && pieces[i + 1]?.text === "(") {
       pieces[i] = { ...pieces[i], text: pieces[i].text === "sum" ? "total" : "rowtotal" };
@@ -203,9 +334,13 @@ function resultTerms(command) {
   const comma = pieces.findIndex(({ text }, i) => text === "," && level[i] === 0);
   const argumentsEnd = comma < 0 ? pieces.length : comma;
   const args = pieces.slice(0, argumentsEnd);
-  const terms = {};
+  const terms = {}, pairedTerms = {};
   const keepDrop = /^(?:keep|drop)$/.test(kind);
   const conversion = kind === "destring" || kind === "tostring";
+  const quantile = /^(?:xtile|pctile|_pctile)$/.test(kind);
+  const coding = /^(?:encode|decode)$/.test(kind);
+  const splitting = /^(?:split|separate)$/.test(kind);
+  const joining = /^(?:merge|append|joinby|cross)$/.test(kind);
 
   // Keep model arguments separate from sample, weight and option diagnostics.
   const end = args.findIndex(({ text }, i) => i > 0 && !level[i]
@@ -214,22 +349,20 @@ function resultTerms(command) {
   const setup = kind === "svyset" ? "survey design" : kind === "stset" ? "survival settings" : null;
   if (setup && body.length) terms[setup] = [show(body)];
   if (kind === "frame" && body[0]?.text === "change") terms["data frame"] = [show(body)];
-  let identity, expression, unwrappedArgs, macroList, variables, drawWeight;
+  let identity, expression, unwrappedArgs, macroList, variables, drawWeight, levelLocal;
   if (estimator && body.length) {
     if (design.length) terms["estimation prefix"] = design;
     // An isolated c.x is continuous by default. Bare x inside x#z is categorical.
-    const rhs = kind === "regress" ? show(body)
-      .replace(/(?<![.#] )\bc \. \( (\w+(?: \w+)*) \)(?! #)/g, "$1")
-      .replace(/(?<![.#] )\bc \. (\w+)\b(?! #)/g, "$1") : show(body);
+    const rhs = kind === "regress" ? regressRhs(body) : show(body);
     terms.model = [kind + " " + rhs];
     if (panelMethods.has(kind)) terms["panel model"] = ["re"];
     identity = store ? "eststo " + store : "outcome " + body[kind === "ivregress" || body[0].text === "(" ? 1 : 0]?.text;
   }
-  let input;
+  let input, fileTarget;
   const tabular = format === "excel" || format === "delimited";
   const importing = kind === "import" && tabular;
   const exporting = kind === "export" && tabular;
-  const readsFile = importing || /^(?:use|merge|joinby|append)$/.test(kind);
+  const readsFile = importing || kind === "use" || joining;
   // Export accepts if/in before or after using. Only the varlist ends at the qualifier.
   const using = readsFile || exporting || kind === "esttab" ? args.findIndex(({ text }, i) => !level[i] && text === "using") : -1;
   const columns = tabular && using > 2 ? show(body.slice(1, using - 1)) : "";
@@ -250,16 +383,19 @@ function resultTerms(command) {
     const paths = words(using > 0 ? args.slice(using + 1) : body.slice(exporting ? 1 : 0));
     const extension = exporting ? (format === "excel" ? ".xlsx" : ".csv") : /^save/.test(kind) ? ".dta" : "";
     const target = paths.slice(0, kind === "copy" ? 2 : 1).map(p => filename(p, extension)).join(" to ");
+    fileTarget = target;
     terms["output file"] = [(exporting ? "export " + format : kind) + " " + (target || "(current file)")];
   }
   if (kind === "putexcel" && body[0]?.text === "set" && body.length > 1) {
-    terms["output file"] = ["putexcel set " + filename(words(body.slice(1))[0], ".xlsx")];
+    fileTarget = filename(words(body.slice(1))[0], ".xlsx");
+    terms["output file"] = ["putexcel set " + fileTarget];
   }
   const macro = /^(?:local|global)$/.test(kind) && args.length > 1 && literalName.test(args[1].text);
+  const macroSource = macro ? show(pieces) : undefined;
   if (macro) identity = kind + " " + args[1].text;
   if (macro && comma < 0 && !/^(?:title|subtitle|label|labels|note|caption|format|path|file|output)$/i.test(args[1].text)) {
     // Compare literal lists, numbers and clears without expanding macros or evaluating expressions.
-    const value = show(args.slice(2)).replace(/^"([^"]*)"$/, "$1").trim()
+    const value = show(args.slice(2)).replace(/^(?:`)?"([^"]*)"'?$/, "$1").trim()
       .replace(/\s*([.#])\s*/g, "$1").replace(/\s+/g, " ");
     const numeric = /^(?:= )?[-+]?\s*(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(value);
     if (!value || numeric || value.split(" ").every(word => /^[A-Za-z_]\w*(?:(?:\.|##?)[A-Za-z_]\w*)*$/.test(word))) {
@@ -267,7 +403,7 @@ function resultTerms(command) {
     }
   }
   let summaries = [];
-  if (/^(?:gen|replace|egen)$/.test(kind)) {
+  if (/^(?:gen|replace|egen|clonevar|xtile|pctile)$/.test(kind)) {
     const equals = body.findIndex(p => p.text === "=");
     if (equals > 0) {
       identity = kind + " " + body[equals - 1].text;
@@ -285,7 +421,18 @@ function resultTerms(command) {
     }
   }
   if (group) terms["by group/order"] = [group];
-  if (kind === "sort" || kind === "gsort") terms["sort order"] = [show(pieces)];
+  if (kind === "sort" || kind === "gsort") terms["sort order"] = [
+    kind === "gsort" ? show(pieces.filter((p, i) => p.text !== "+" || i > argumentsEnd)) : show(pieces)];
+  if (coding && body.length) terms["variable options"] = [kind + " " + show(body)];
+  if (splitting && body.length) terms["variable options"] = [kind + " " + show(body)];
+  if (kind === "levelsof" && body.length) pairedTerms["level list"] = [show(body)];
+  if (kind === "fillin" && body.length) (terms.sample ??= []).unshift("fillin " + show(body));
+  if (quantile && body.length) terms["quantile calculation"] = [kind + " " + show(body)];
+  if (kind === "contract" && body.length) terms["contract"] = [show(body)];
+  if (kind === "tsfill") terms["panel/time settings"] = [kind];
+  if (kind === "while" && args.at(-1)?.text === "{") pairedTerms["loop condition"] = [show(unwrapped(args, 1, args.length - 1, ends))];
+  if (kind === "order" && body.length) pairedTerms["column order"] = [show(body)];
+  if (/^(?:tabstat|tabulate|table)$/.test(kind) && body.length) pairedTerms["reported results"] = [show(body)];
   if (kind === "recode") terms.recode = [show(body)];
   if (kind === "rename") terms.rename = [show(body)];
   if (kind === "set" && body.length > 1) {
@@ -318,10 +465,12 @@ function resultTerms(command) {
     terms["reported results"] = [show(using < 0 ? body : body.slice(0, using - 1))];
   }
 
-  if (keepDrop && comma < 0 && args.length > 1 && args.slice(1).every(({ text }) =>
-    literalName.test(text) && !/^(?:_all|if|in)$/i.test(text))) {
-    terms[dataProjection] = [show(args)];
-  }
+  const projection = keepDrop && comma < 0 && args.length > 1 && args.slice(1).every(({ text }) =>
+    !/^(?:if|in)$/i.test(text))
+    ? projectionFields(args.slice(1)) : null;
+  const projectionKey = projection ? kind + " " + (projection.some(x => /[`$]/.test(x)) ? projection :
+    projection.map(x => x === "_all" ? "*" : x).sort()).join(" ") : undefined;
+  if (projection) terms[dataProjection] = [kind + " " + projection.join(" ")];
 
   // Compare explicit reshape commands without inferring stored reshape settings.
   const reshape = kind === "reshape" && /^(?:long|wide)$/.test(body[0]?.text);
@@ -345,7 +494,7 @@ function resultTerms(command) {
           i += 2;
         }
         variables.push(args[i]);
-        outcomes.push(`(${statistic}) ${target.join("")}`);
+        outcomes.push(`(${statistic}) ${target.length === 3 && target[1] === "=" && target[0] === target[2] ? target[0] : target.join("")}`);
       }
     }
     if (outcomes.length) terms["collapse statistic"] = outcomes;
@@ -360,7 +509,8 @@ function resultTerms(command) {
   }
 
   const excel = kind === "putexcel" && !condition && !pieces.some(p => /^matrix$|[`$]/.test(p.text));
-  let cells;
+  let cells, matrixWrite = false;
+  const matrixAnchors = [];
   if (assignment) {
     // Independent cells commute. For a repeated cell, putexcel writes the last value.
     const assigned = new Map();
@@ -378,9 +528,13 @@ function resultTerms(command) {
       const code = value.replace(/"[^"]*"/g, "");
       const returned = [...code.matchAll(/\br\((\w+)\)/g)];
       const summary = returned.some(m => summaryName.test(m[1]));
-      const result = summary || estimateReference.test(code) || returned.some(m => postestimationName.test(m[1]));
+      const matrixOutput = kind === "putexcel" && rhs[0]?.text === "matrix" && rhs[1]?.text === "(" &&
+        syntax(rhs).ends.get(1) === rhs.length - 1;
+      matrixWrite ||= matrixOutput;
+      if (matrixOutput && /^[A-Z]{1,3}[1-9]\d*$/.test(name)) matrixAnchors.push(name);
+      const result = matrixOutput || summary || estimateReference.test(code) || returned.some(m => postestimationName.test(m[1]));
       // Bare _b[x] works. A function or a space can split a putexcel expression and leave a stale cell.
-      if (result && kind === "putexcel" && rhs.length === to - from &&
+      if (result && !matrixOutput && kind === "putexcel" && rhs.length === to - from &&
           (rhs.some(p => p.text === "(") || words(rhs).length > 1)) value += " (unparenthesized)";
       assigned.set(name, cells && { text: value, result });
       if (summary) {
@@ -435,12 +589,29 @@ function resultTerms(command) {
 
   const duplicatesDrop = kind === "duplicates" && body[0]?.text === "drop";
   if (duplicatesDrop) (terms.sample ??= []).unshift(show(body));
+  const duplicatesTag = kind === "duplicates" && body[0]?.text === "tag";
+  if (duplicatesTag) terms["variable options"] = [show(body)];
   const draw = kind === "sample" || kind === "bsample";
   if (draw || kind === "expand") {
     const size = show(args.slice(0, body.length + 1));
     (terms.sample ??= []).unshift(size === "bsample _N" && pieces.length === 2 ? kind : size);
   }
   const missing = [];
+  // A dot introducing a time-series reference is not a missing-value literal.
+  const missingAt = (parts, i) => {
+    const token = parts[i]?.text;
+    if (!missingValue.test(token)) return false;
+    if (token === "." && /^(?:[LFDS]\d*)+$/.test(parts[i - 1]?.text) &&
+        literalName.test(parts[i + 1]?.text)) return false;
+    // The lexer can keep ".y" together following L(1/3).y.
+    if (parts[i - 1]?.text === ")" && /^\.[a-z]$/.test(token)) {
+      for (const [from, to] of ends) {
+        if (to === i - 1 && /^(?:[LFDS]\d*)+$/.test(parts[from - 1]?.text) &&
+            parts[to].offset + 1 === parts[i].offset) return false;
+      }
+    }
+    return true;
+  };
   if (kind === "mvdecode" || kind === "mvencode") {
     missing.push(show(pieces));
   } else {
@@ -450,16 +621,17 @@ function resultTerms(command) {
         const negated = /^(?:!|~)$/.test(pieces[i - 1]?.text);
         missing.push(`${negated ? "!" : ""}missing ${show(pieces.slice(i + 1, ends.get(i + 1) + 1))}`);
       }
-      if (missingValue.test(piece)) {
+      if (missingAt(pieces, i)) {
         if (comparator.test(pieces[i - 1]?.text)) missing.push(show(pieces.slice(Math.max(0, i - 2), i + 1)));
         if (comparator.test(pieces[i + 1]?.text)) missing.push(show(pieces.slice(i, i + 3)));
       }
     }
-    if (rewrite.test(kind) && args.some(({ text }) => missingValue.test(text))) missing.push(show(unwrappedArgs ?? args));
+    if (rewrite.test(kind) && args.some((_, i) => missingAt(args, i))) missing.push(show(unwrappedArgs ?? args));
   }
   const weights = [];
   const vce = [];
   if (estimator || keepDrop && terms.sample || /^(?:xtset|tsset|summarize|sort|gsort)$/.test(kind)) variables = args.slice(1);
+  if (exporting && columns) variables = body.slice(1, using - 1);
   if (variables && group) for (const text of group.split(" ").slice(1)) variables.push({ text });
   let legacyVce, cutCodes;
   for (let i = 1; i < pieces.length; i += 1) {
@@ -471,12 +643,14 @@ function resultTerms(command) {
     const call = pieces[i + 1]?.text === "(" && ends.has(i + 1);
     let option = optionNames.get((tabular ? format : kind) + " " + text + (call ? "(" : "")) ?? text;
     if (importing && option === "delimiters") option = "delimiter";
+    if (importing && option === "bindquotes") option = "bindquote";
     if (reshape && call && /^(?:i|j)$/.test(option)) {
       terms["reshape " + option] = [show(pieces.slice(i + 2, ends.get(i + 1)))];
     }
     if (reshape && !call && option === "string") terms["reshape suffix type"] = ["string"];
     if (kind === "tabstat" && option === "statistics" && call) {
-      summaries.push(show(pieces.slice(i + 2, ends.get(i + 1))));
+      const stats = show(pieces.slice(i + 2, ends.get(i + 1)));
+      summaries.push(stats);
     }
     if (kind === "tabstat" && option === "casewise" && !call) missing.push("casewise");
     if (kind === "collapse" && option === "cw") missing.push("cw");
@@ -510,6 +684,43 @@ function resultTerms(command) {
         pieces.some((p, j) => j > argumentsEnd && !level[j] && p.text === "pa")) option = "or";
     if (option !== text) pieces[i] = { ...pieces[i], text: option };
     const optionText = call ? show(pieces.slice(i, ends.get(i + 1) + 1)) : option;
+    if (duplicatesDrop && !call && option === "force") (terms.sample ??= []).push("force");
+    if (duplicatesTag && call && option === "generate") terms["variable options"].push(optionText);
+    if (coding && (call ? /^(?:generate|label|maxlength)$/.test(option) : option === "noextend")) {
+      (terms["variable options"] ??= []).push(optionText);
+    }
+    if (kind === "expand" && call && option === "generate") terms["variable options"] = [optionText];
+    if (splitting && (kind === "split" ?
+        (call ? /^(?:generate|parse|limit|ignore)$/.test(option) : /^(?:notrim|destring|force|float|percent)$/.test(option)) :
+        (call ? /^(?:by|generate)$/.test(option) : /^(?:sequential|missing|shortlabel)$/.test(option)))) {
+      if (!(option === "generate" && body.length === 1 && literalName.test(body[0].text) &&
+          optionText === "generate ( " + body[0].text + " )")) {
+        (terms["variable options"] ??= []).push(optionText);
+      }
+    }
+    if (kind === "levelsof" && (call ? /^(?:local|separate|matcell|matrow)$/.test(option) :
+        /^(?:clean|missing|hexadecimal)$/.test(option))) {
+      if (optionText !== 'separate ( " " )') (pairedTerms["level list"] ??= []).push(optionText);
+      if (call && option === "local" && ends.get(i + 1) === i + 3 && literalName.test(pieces[i + 2]?.text)) {
+        levelLocal = "local " + pieces[i + 2].text;
+      }
+    }
+    if (quantile && (call ? /^(?:nquantiles|percentiles|cutpoints|genp)$/.test(option) : option === "altdef")) {
+      if (optionText !== "nquantiles ( 2 )") (terms["quantile calculation"] ??= []).push(optionText);
+    }
+    if (kind === "contract" && (call ? /^(?:freq|cfreq|percent|cpercent)$/.test(option) : /^(?:nomiss|zero)$/.test(option))) {
+      if (optionText !== "freq ( _freq )") (terms["contract"] ??= []).push(optionText);
+    }
+    if (kind === "tsfill" && !call && option === "full") terms["panel/time settings"].push(option);
+    if (kind === "order" && (call ? /^(?:before|after)$/.test(option) : /^(?:last|alphabetic|sequential)$/.test(option))) {
+      (pairedTerms["column order"] ??= []).push(optionText);
+    }
+    if (kind === "tabstat" && call && option === "by" ||
+        kind === "tabulate" && (call ? /^(?:generate|matcell|matrow|matcol)$/.test(option) :
+          /^(?:row|column|cell|chi2|missing|nofreq|expected|exact|lrchi2)$/.test(option)) ||
+        kind === "table" && (call ? /^(?:statistic|command|totals|across)$/.test(option) : /^(?:missing|nototals|listwise)$/.test(option))) {
+      (pairedTerms["reported results"] ??= []).push(optionText);
+    }
     if (kind === "sample" && option === "count" && !call ||
         kind === "bsample" && call && /^(?:strata|cluster|idcluster|weight)$/.test(option)) {
       terms.sample.push(optionText);
@@ -562,6 +773,9 @@ function resultTerms(command) {
     if (kind === "etable" && call && /^(?:cstat|mstat)$/.test(option)) {
       (terms["reported results"] ??= []).push(option + " " + pieces[i + 2].text);
     }
+    if (matrixWrite && !call && /^(?:names|rownames|colnames)$/.test(option)) {
+      (terms["reported results"] ??= []).push(option);
+    }
     if (kind === "egen") {
       const fn = expression?.split(" ", 1)[0];
       if (option === "p" && call && summaries[0]?.startsWith("pctile ") && optionText !== "p ( 50 )") summaries.push(optionText);
@@ -578,6 +792,37 @@ function resultTerms(command) {
         if (!call && "label".startsWith(option)) value = "label";
         if (!call && option.length >= 2 && "icodes".startsWith(option)) cutCodes = true;
       }
+      if (fn === "rank" && !call) {
+        for (const name of ["field", "track", "unique"]) if (name.startsWith(option)) value = name;
+      }
+      if (fn === "group" && "label".startsWith(option)) value = "label" + (call ? optionText.slice(option.length) : "");
+      if (/^(?:anycount|anymatch|anyvalue)$/.test(fn) && call && "values".startsWith(option)) value = "values" + optionText.slice(option.length);
+      if (fn === "concat") {
+        const full = (call ? [["punct",1], ["format",1], ["maxlength",4]] : [["decode",1]]).find(
+          ([name,min]) => option.length >= min && name.startsWith(option))?.[0];
+        if (full) value = full + optionText.slice(option.length);
+      }
+      if (!call && /^(?:min|max|mode)$/.test(fn) && option.length >= 4 && "missing".startsWith(option)) missing.push("missing");
+      if (fn === "mode") {
+        const full = (call ? ["nummode"] : ["minmode","maxmode"]).find(word => option.length >= (call ? 2 : 3) && word.startsWith(option));
+        if (full) value = full + optionText.slice(option.length);
+      }
+      if (fn === "pc" && option === "prop" && !call) value = option;
+      if (fn === "rownonmiss" && !call && "strok".startsWith(option)) value = "strok";
+      if (fn === "seq" && call) {
+        const full = ["from","to","block"].find(word => word.startsWith(option));
+        if (full) {
+          value = full + optionText.slice(option.length);
+          if (value === "from ( 1 )" || value === "block ( 1 )") value = undefined;
+        }
+      }
+      if (fn === "ends") {
+        const full = (call ? [["punct",1]] : [["trim",2],["head",1],["last",1],["tail",1]]).find(
+          ([name,min]) => option.length >= min && name.startsWith(option))?.[0];
+        if (full) value = full + optionText.slice(option.length);
+        if (value === "head" && !pieces.some((p,j) => j > argumentsEnd && !level[j] &&
+            /^(?:l|la|las|last|t|ta|tai|tail)$/.test(p.text))) value = undefined;
+      }
       if (value) (terms["variable options"] ??= []).push(value);
     }
     if (!call && kind === "replace" && option === "nopromote") terms["variable options"] = [option];
@@ -590,9 +835,14 @@ function resultTerms(command) {
         (terms["variable options"] ??= []).push(call ? option + "(" + value + ")" : option);
       }
     }
-    if (kind === "recode" && option === "generate" && call) terms.recode.push(optionText);
-    if (kind === "merge" && (call ? option === "keepusing" : /^(?:update|replace|force)$/.test(option))) {
+    if (kind === "recode" && (call ? /^(?:generate|prefix|label)$/.test(option) : option === "copyrest")) terms.recode.push(optionText);
+    if (kind === "merge" && (call ? /^(?:keepusing|generate)$/.test(option) : /^(?:update|replace|force|nogenerate|nolabel|nonotes|sorted)$/.test(option))) {
+      if (optionText === "generate ( _merge )") continue;
       (terms["merge options"] ??= []).push(optionText);
+    }
+    if (kind === "append" && (call ? /^(?:keep|generate)$/.test(option) : /^(?:force|nolabel|nonotes)$/.test(option)) ||
+        kind === "joinby" && (call ? option === "_merge" : /^(?:update|replace|nolabel)$/.test(option))) {
+      (terms[kind + " options"] ??= []).push(optionText);
     }
     if (importing && call && option === "case") {
       const arg = pieces[i + 2].text;
@@ -600,11 +850,21 @@ function resultTerms(command) {
       if (full !== (format === "excel" ? "preserve" : "lower")) (terms["input data"] ??= []).push(full ? "case ( " + full + " )" : optionText);
     }
     if (importing && (format === "excel" ? /^(?:sheet|cellrange|firstrow|allstring)$/.test(option)
-        : call && /^(?:varnames|rowrange|colrange|stringcols|numericcols|delimiter)$/.test(option))) {
-      (terms["input data"] ??= []).push(optionText);
+        : call ? /^(?:varnames|rowrange|colrange|stringcols|numericcols|delimiter|encoding|bindquote|stripquotes|parselocale|decimalseparator|groupseparator|emptylines|maxquotedrows)$/.test(option)
+          : /^(?:asfloat|asdouble)$/.test(option))) {
+      if (optionText === "emptylines ( skip )" || optionText === "bindquote ( loose )" || optionText === "maxquotedrows ( 20 )") continue;
+      let value = optionText;
+      if (/^(?:sheet|encoding)$/.test(option) && call) {
+        const fields = words(pieces.slice(i + 2, ends.get(i + 1)));
+        const literal = fields.length === 1 && fields[0].replace(/^"([\w.-]+)"$/, "$1");
+        if (literal && /^[\w.-]+$/.test(literal)) value = option + " ( " + literal + " )";
+      }
+      if (optionText === "maxquotedrows ( 0 )") value = "maxquotedrows ( unlimited )";
+      (terms["input data"] ??= []).push(value);
     }
     if (terms["output file"] && (call ? /^(?:sheet|firstrow|cell|version|delimiter)$/.test(option) :
-        /^(?:replace|append|nolabel|novarnames|datafmt)$/.test(option) || kind === "putexcel" && option === "modify")) {
+        /^(?:replace|append|nolabel|novarnames|datafmt)$/.test(option) || kind === "putexcel" && option === "modify" ||
+          exporting && format === "excel" && /^(?:sheetreplace|sheetmodify)$/.test(option))) {
       if (optionText === 'delimiter ( "," )') continue;
       let value = optionText;
       if (option === "sheet") value = value.replace(/^sheet \( "(\w+)"/, "sheet ( $1");
@@ -633,11 +893,21 @@ function resultTerms(command) {
         vce.push("vce ( cluster " + show(pieces.slice(i + 2, ends.get(i + 1))) + " )");
       } else vce.push(optionText);
     }
-    if (/^(?:merge|joinby)$/.test(kind) && /^(?:keep|unmatched)$/.test(option) && call) {
+    if (/^(?:merge|joinby)$/.test(kind) && /^(?:keep|assert|unmatched)$/.test(option) && call) {
       let selection = optionText;
-      if (kind === "merge" && option === "keep") {
+      if (kind === "joinby" && option === "unmatched" && ends.get(i + 1) === i + 3) {
+        const arg = pieces[i + 2].text;
+        const full = ["none", "both", "master", "using"].find(word => word.startsWith(arg));
+        if (full === "none") continue;
+        if (full) selection = "unmatched ( " + full + " )";
+      }
+      if (kind === "merge" && /^(?:keep|assert)$/.test(option)) {
         const codes = pieces.slice(i + 2, ends.get(i + 1)).map(p => /^[1-5]$/.test(p.text) ? mergeCodes[p.text] : p.text);
-        if (codes.every(code => mergeCodes.includes(code))) selection = "keep ( " + codes.sort().join(" ") + " )";
+        if (codes.every(code => mergeCodes.includes(code))) selection = option + " ( " + codes.sort().join(" ") + " )";
+      }
+      if (kind === "merge" && option === "assert") {
+        (terms["merge options"] ??= []).push(selection);
+        continue;
       }
       (terms.sample ??= []).push(selection);
     }
@@ -649,11 +919,61 @@ function resultTerms(command) {
   terms["variable options"]?.sort();
   if (conversion) terms["variable options"]?.unshift(body.length ? show(args) : kind + " _all");
   terms["model options"]?.sort();
+  if (kind === "recode" && terms.recode?.length > 2) terms.recode = [terms.recode[0], ...terms.recode.slice(1).sort()];
+  if (kind === "gsort") terms["sort order"] = [show(pieces.filter((p,i) => p.text !== "+" || i > argumentsEnd))];
   terms["merge options"]?.sort();
+  terms["append options"]?.sort();
+  // With unmatched(none), _merge() explicitly requests a new marker.
+  if (kind === "joinby" && terms.sample?.some(value => /^unmatched \( (?:both|master|using) \)$/.test(value))) {
+    if (terms["joinby options"]) {
+      terms["joinby options"] = terms["joinby options"].filter(value => value !== "_merge ( _merge )");
+      if (!terms["joinby options"].length) delete terms["joinby options"];
+    }
+  }
+  terms["joinby options"]?.sort();
+  for (const name of ["quantile calculation", "contract"]) if (terms[name]?.length > 2) {
+    terms[name] = [terms[name][0], ...terms[name].slice(1).sort()];
+  }
   if (kind === "bsample") terms.sample.sort();
   const output = terms["output file"];
+  // Stata 18 also accepts the legacy sheetreplace/sheetmodify spelling.
+  if (exporting && format === "excel" && output) {
+    const modes = output.filter(value => /^(?:sheetreplace|sheetmodify)$/.test(value));
+    const sheet = output.findIndex(value => value.startsWith("sheet ( ") && !value.includes(" , "));
+    if (modes.length === 1 && sheet > 0) {
+      output[sheet] = output[sheet].slice(0, -2) + " , " + modes[0].slice(5) + " )";
+      output.splice(output.indexOf(modes[0]), 1);
+    }
+  }
   if (output?.length > 2) terms["output file"] = [output[0], ...output.slice(1).sort()];
+  const literalTarget = fileTarget && !/[`$]/.test(fileTarget);
+  const savedAll = literalTarget && (/^save(?:old)?$/.test(kind) || exporting && (!columns || /^(?:_all|\*)$/.test(columns)))
+    ? (exporting ? format : "dta") + " " + fileTarget : undefined;
+  let exportWrite, excelTarget;
+  if ((exporting || kind === "putexcel" && body[0]?.text === "set") && literalTarget) {
+    const sheet = output.find(value => value.startsWith("sheet ( "));
+    const match = /^sheet \( (.+?)(?: , (modify|replace))? \)$/.exec(sheet ?? "");
+    const name = match?.[1].replace(/^"([^"]*)"$/, "$1");
+    const sheetMode = match?.[2] ?? (output.includes("sheetreplace") ? "replace" : output.includes("sheetmodify") ? "modify" : "");
+    const workbookReplace = output.includes("replace");
+    const target = {
+      path: fileTarget, format, sheet: name ?? "(default sheet)", sheetMode, workbookReplace,
+      anchor: output.find(value => value.startsWith("cell ( ")) ?? "cell ( A1 )",
+    };
+    if (exporting) exportWrite = target;
+    else if (!/[`$]/.test(target.sheet)) excelTarget = {path:fileTarget,sheet:target.sheet};
+  }
   terms["input data"]?.sort();
+  if (pairedTerms["level list"]?.length > 2) {
+    pairedTerms["level list"] = [pairedTerms["level list"][0], ...pairedTerms["level list"].slice(1).sort()];
+  }
+  // Table statistic order is itself visible in the output; row/column flags commute.
+  if (kind === "tabulate" && pairedTerms["reported results"]?.length > 2) {
+    pairedTerms["reported results"] = [pairedTerms["reported results"][0], ...pairedTerms["reported results"].slice(1).sort()];
+  }
+  if (kind === "table" && pairedTerms["reported results"]?.filter(value => /^(?:statistic|command) \(/.test(value)).length === 1) {
+    pairedTerms["reported results"] = pairedTerms["reported results"].filter(value => value !== "statistic ( frequency )");
+  }
   // etable prints repeated cstat and mstat entries in the order requested.
   if (kind === "etable") terms["reported results"]?.sort((a,b) => a.split(" ")[0].localeCompare(b.split(" ")[0]));
   else if (kind !== "margins") terms["reported results"]?.sort();
@@ -664,18 +984,29 @@ function resultTerms(command) {
   if (vce.length && !(kind === "regress" && !weights.length && !design.length &&
       vce.length === 1 && vce[0] === "vce ( ols )")) terms.VCE = vce;
   if ((kind === "xtset" || kind === "tsset") && pieces.length > 1) {
-    terms["panel/time settings"] = [show(pieces).replace(/ , delta \( 1 \)$/, "")];
+    const options = [];
+    for (let i = argumentsEnd + 1; i < pieces.length; i++) {
+      const end = ends.get(i + 1) ?? i;
+      const value = show(pieces.slice(i, end + 1));
+      if (value !== "delta ( 1 )") options.push(value);
+      i = end;
+    }
+    terms["panel/time settings"] = [show(args) + (options.length ? " , " + options.sort().join(" ") : "")];
   }
-  if (condition && (terms.model || terms.sample || expression || reshape)) terms["execution condition"] = [condition];
+  const guarded = Boolean(terms.model || terms.sample || expression || reshape || coding || splitting || quantile ||
+    input || terms["output file"] || terms.contract);
+  if (condition && guarded) terms["execution condition"] = [condition];
   const openFile = kind === "file" && args[1]?.text === "open" && args[3]?.text === "using" && args.length > 4
     ? { handle: args[2].text, destination: args.slice(4).map(({ text }) => text).join("").replace(/^"|"$/g, ""), code: show(pieces) }
     : undefined;
   let loop;
   if (kind === "foreach" && args[2]?.text === "in" && args.at(-1)?.text === "{") {
     const items = words(args.slice(3, -1));
-    loop = { macro: args[1].text, list: items.join(" "), values: items.map(word => word.replace(/^"|"$/g, "")) };
+    loop = { macro: args[1].text, list: items.join(" "), values: items.map(word => word.replace(/^(?:`)?"([^"]*)"'?$/, "$1")) };
   }
-  const script = (kind === "do" || kind === "include") && args[1] ? filename(words(args.slice(1))[0]) : undefined;
+  const callArguments = (kind === "do" || kind === "include") && args[1] ? words(args.slice(1)) : [];
+  const script = callArguments.length ? filename(callArguments[0]) : undefined;
+  const scriptArguments = callArguments.slice(1).map(word => word.replace(/^"([^"]*)"$/, "$1"));
   const profile = kind === "do" && /(?:^|[\\/])profile\.do$/i.test(script);
   const loadClear = kind === "use" && args.length > 1 && pieces.some(({ text }, i) =>
     i > argumentsEnd && level[i] === 0 && /^clear$/i.test(text) && pieces[i + 1]?.text !== "(");
@@ -698,12 +1029,16 @@ function resultTerms(command) {
   }
   const randomDraw = draw && (kind === "bsample" || Number(body[0]?.text) !== 100 || terms.sample.includes("count"));
   const comparable = unwrappedArgs ? unwrappedArgs.concat(pieces.slice(argumentsEnd)) : pieces;
+  const blockStart = command[0]?.text === "}" ? 1 : 0;
+  const blockKind = command[blockStart]?.text;
+  const blockGuard = command.at(-1)?.text === "{" && /^(?:if|else)$/.test(blockKind)
+    ? guardText(command, blockStart, command.length - 1) : undefined;
   const usesSeed = randomDraw || (expression || terms.sample) && args.some(({ text }, i) =>
     /^(?:runiform|rnormal|rbinomial)$/.test(text) && args[i + 1]?.text === "(");
   const boundary = reshape || input || terms["sort order"] || terms.prediction || expression?.includes("e ( sample )") ||
     keepDrop && !terms[dataProjection] || duplicatesDrop || kind === "recode" && comma < 0 ||
     randomDraw && !drawWeight || kind === "recast" && terms["variable options"] ||
-    /^(?:restore|replace|collapse|expand)$/.test(kind);
+    /^(?:restore|replace|collapse|expand|contract|tsfill|fillin)$/.test(kind);
   // Row indices and running sums depend on the preceding sort. Matrix entries and weights do not.
   const positional = usesSeed || (terms.model || terms.sample || expression) && args.some(({ text }, i) =>
     text === "in" || text === "_n" || text === "sum" && args[i + 1]?.text === "(" && /^(?:gen|replace)$/.test(kind) ||
@@ -711,20 +1046,28 @@ function resultTerms(command) {
       !/^_(?:b|se)$/.test(args[i - 1].text) && !args.slice(i, ends.get(i)).some(p => p.text === ","));
   return {
     boundary, positional, drawWeight, usesSeed, setting, cells, excelSet: excel && !!terms["output file"],
+    guarded, semanticMatch: keepDrop || coding || exporting, savedAll, exportWrite, excelTarget, matrixAnchors,
+    excelClear: kind === "putexcel" && body[0]?.text === "clear",
+    foreignFrame: design.some(value => value.startsWith("frame ")),
     kind: keepDrop || draw ? (terms[dataProjection] ? dataProjection : "sample edit") : kind,
     summaryVars: kind === "summarize" && body.length ? show(body) : undefined,
+    summaryMode: kind === "summarize" && pieces.slice(argumentsEnd + 1).some(p => "detail".startsWith(p.text)) ? "detail" :
+      kind === "summarize" && pieces.slice(argumentsEnd + 1).some(p => p.text.length >= 4 && "meanonly".startsWith(p.text)) ? "meanonly" : "",
     range: kind === "forvalues" && args.at(-1)?.text === "{" ? show(args.slice(2, -1)) : undefined,
     collection: kind === "foreach" && args[2]?.text === "of" && args.at(-1)?.text === "{"
       ? show(args.slice(3, -1)) : undefined,
-    identity, expression, macroList, input, script, variables,
+    identity, expression, macroList, macroSource, input, script, scriptArguments, variables, projectionKey, projection,
+    projectionVerb: keepDrop ? kind : undefined,
+    renamePair: kind === "rename" && body.length === 2 && body.every(p => literalName.test(p.text)) ? body.map(p=>p.text) : undefined,
+    blockGuard, levelLocal,
     columns: tabular && (columns || (exporting ? "_all" : "(file defaults)")),
     defaultVce: kind === "regress" && !design.length
       ? (weights[0]?.startsWith("[ pw ") ? "vce ( robust )" : "vce ( ols )")
       : kind === "xtreg" && !design.length && terms["panel model"]?.[0] !== "mle" ? "vce ( conventional )" : undefined,
     // Identical tokens can hide spaces that split an unparenthesized putexcel expression.
-    normalized: terms.model ? null : JSON.stringify([condition, group, store, design, input, loop?.list,
+    normalized: terms.model ? null : JSON.stringify([condition, group, store, design, input, loop?.list, projectionKey,
       kind === "putexcel" ? [show(pieces), terms] : show(comparable)]),
-    terms, openFile, loop, profile, loadClear, directory, logClose, storageType, storageTarget,
+    terms, pairedTerms, openFile, loop, profile, loadClear, directory, logClose, storageType, storageTarget,
   };
 }
 
@@ -813,10 +1156,11 @@ function fileHandleChanges(oldCommands, newCommands) {
 // A formerly self-contained stage can now exit successfully without running its loop.
 function callerLists(commands, removed) {
   const defined = new Set(), inputs = new Set(), lists = new Map();
-  for (const { code, line, collection } of commands) {
+  for (const { code, line, collection, levelLocal } of commands) {
     if (code.startsWith("args ")) for (const name of code.split(" ").slice(1)) inputs.add(name);
     const assignment = code.replace(/^\w+/, commandName).match(/^(?:if .+ )?((?:local|global) \w+) .+$/);
     if (assignment) defined.add(assignment[1]);
+    if (levelLocal) defined.add(levelLocal);
     const loop = collection?.match(/^((local|global) (\w+))$/);
     if (!loop || defined.has(loop[1]) || lists.has(loop[1])) continue;
     if (loop[2] === "global" || inputs.has(loop[3]) || removed?.has(loop[1])) lists.set(loop[1], line);
@@ -838,21 +1182,26 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
   const newCommands = read(after, newLine);
   const oldFits = new Map(), newFits = new Map(), exportBlocks = [];
   for (const [commands, storedFits] of [[oldCommands, oldFits], [newCommands, newFits]]) {
-    const definitions = new Map(), generated = new Map(), blocks = [];
+    const definitions = new Map(), generated = new Map(), savedGenerated = new Map(), blocks = [];
     let settings = [];
     // Only the final, uninterrupted putexcel block. Later writes could mask an earlier change.
     let excelStart = commands.findLastIndex(c => c.kind === "putexcel");
     while (commands[excelStart]?.cells) excelStart--;
-    let adjacentFit, adjacentDraw;
+    let adjacentFit, adjacentDraw, activeExcel;
     for (let i = 0; i < commands.length; i++) {
       const header = commands[i], previous = commands[i - 1], fit = adjacentFit;
       const stored = header.terms["estimate storage"]?.[0];
       // Only a literal progress message and estimates store preserve this direct link.
       const message = header.kind === "display" && /^\w+(?: as (?:text|txt))? "[^"`$]*"$/.test(header.code);
-      if (!message && !/^store /.test(stored)) {
+      if (!message && !/^store /.test(stored) && !header.excelSet) {
         adjacentFit = header.terms.model || header.terms["estimate source"] ? header : undefined;
       }
       header.position = i;
+      if (header.kind === "putexcel" && header.terms["output file"] || header.excelClear) activeExcel = header.excelTarget;
+      if (header.kind === "putexcel" && activeExcel && header.matrixAnchors?.length === 1) {
+        header.exportWrite = {...activeExcel,format:"excel",sheetMode:"modify",workbookReplace:false,
+          anchor:"cell ( " + header.matrixAnchors[0] + " )"};
+      }
       if (i === excelStart && !blocks.length && header.excelSet && commands[i + 2]?.cells) {
         for (let j = i + 1; commands[j]?.cells; j++) {
           const write = commands[j];
@@ -870,6 +1219,32 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       // A removed name may still resolve as an abbreviation, even in if, weights or VCE.
       if (/^(?:use|import|clear)$/.test(header.kind)) generated.clear();
       if (header.identity && /^(?:gen|egen)$/.test(header.kind)) generated.set(header.identity.split(" ")[1], header);
+      // Only trace literal newly created columns into a maintained all-column
+      // save/export. Unknown projections or data resets discard this local proof.
+      const foreignFrame = header.foreignFrame || blocks.some(g => g?.kind === "frame");
+      if (!foreignFrame && /^(?:use|import|clear|restore|collapse|contract|reshape|frame)$/.test(header.kind)) savedGenerated.clear();
+      if (!foreignFrame && header.projection) {
+        const names = header.projection;
+        if (names.every(name => literalName.test(name)) && !names.includes("_all")) {
+          for (const name of savedGenerated.keys()) {
+            if (header.projectionVerb === "keep" ? !names.includes(name) : names.includes(name)) savedGenerated.delete(name);
+          }
+        } else if (names.length === 1 && /^(?:_all|\*)$/.test(names[0])) {
+          if (header.projectionVerb === "drop") savedGenerated.clear();
+        } else savedGenerated.clear();
+      }
+      if (!foreignFrame && header.kind === "rename") {
+        if (header.renamePair) {
+          const [from,to] = header.renamePair, def = savedGenerated.get(from);
+          savedGenerated.delete(from);
+          if (def) savedGenerated.set(to,def);
+        } else savedGenerated.clear();
+      }
+      if (!foreignFrame && header.identity && /^(?:gen|egen|clonevar|xtile|pctile)$/.test(header.kind)) {
+        const name = header.identity.split(" ")[1];
+        if (literalName.test(name)) savedGenerated.set(name,header);
+      }
+      if (!foreignFrame && header.savedAll) header.savedGenerated = new Map(savedGenerated);
       // A single name just assigned to a local is visible here. Keep its generated source too.
       const direct = header.terms.model && previous?.kind === "local" &&
         /^local ([A-Za-z_]\w*) ("?)([A-Za-z_]\w*)\2$/.exec(previous.code.replace(/^\w+/, commandName));
@@ -903,13 +1278,18 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
         adjacentDraw = header.drawWeight || header.terms["random seed"] ? header : undefined;
       }
       if (header.code.startsWith("}")) blocks.pop();
-      if (header.code.endsWith("{")) blocks.push(/^(?:if|frame)$/.test(header.kind) ? header : null);
+      if (header.code.endsWith("{")) blocks.push(header.blockGuard || header.kind === "frame" ? header : null);
       if (header.identity && /^(?:local|global)$/.test(header.kind)) definitions.set(header.identity, header);
-      if (header.terms.model || header.terms.sample || header.expression) {
+      if (header.levelLocal) {
+        definitions.set(header.levelLocal, header);
+        header.macroList = header.pairedTerms["level list"].join(" / ");
+      }
+      if (header.guarded) {
         for (const guard of blocks) {
           if (!guard) continue;
-          (header.terms[guard.kind === "frame" ? "data frame" : "execution condition"] ??= []).unshift(guard.code);
-          if (!header.terms.model) header.normalized += guard.code;
+          const text = guard.blockGuard ?? guard.code;
+          (header.terms[guard.kind === "frame" ? "data frame" : "execution condition"] ??= []).unshift(text);
+          if (!header.terms.model) header.normalized += text;
         }
       }
       // Keep the definition visible at the use site. An undefined local expands to nothing.
@@ -917,6 +1297,7 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
         header.references = new Map([[header.collection, definitions.get(header.collection)]]);
       }
       if (header.terms.model || header.terms.sample || header.expression || header.range || header.input || header.loop ||
+          header.terms[dataProjection] || header.terms["variable options"] ||
           header.script || header.terms["output file"] || postestimation.test(header.kind) || header.terms.prediction) {
         for (const ref of header.code.matchAll(/`(\w+)'|\$\{?(\w+)\}?/g)) {
           const key = ref[1] ? "local " + ref[1] : "global " + ref[2];
@@ -925,10 +1306,10 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
           if (!definition) continue;
           // Spaces in a quoted sample value or path survive macro expansion.
           if (header.code.includes('"') && header.code.slice(0, ref.index).split('"').length % 2 === 0) {
-            const literal = /^\w+ \w+ "([^"]*)"$/.exec(definition.code);
+            const literal = /^\w+ \w+ (?:`)?"([^"]*)"'?$/.exec(definition.code);
             if (literal) definition.macroList = literal[1];
           }
-          definition.macroList ??= definition.code;
+          definition.macroList ??= definition.macroSource ?? definition.code;
         }
       }
       // Only an unambiguous store name can identify a relocated fit.
@@ -945,9 +1326,16 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       if (header.collection && previous.identity === header.collection) header.literal = previous.macroList;
       if (fit && (prediction || stored || postestimation.test(header.kind) ||
            header.kind === "etable" && !header.terms["reported results"]?.some(term => term.startsWith("estimates ")) ||
+           header.kind === "putexcel" && /\bmatrix \( r \( table \) \)/.test(header.code) ||
            estimateReference.test(header.code.replace(/"[^"]*"/g, "")))) header.fit = fit;
       if (previous.summaryVars && header.terms["summary statistic"]?.some(value => /\br\(\w+\)/.test(value))) {
         previous.terms["summary variables"] = [previous.summaryVars];
+        // Percentile and higher-moment returns require detail; meanonly suppresses variance/SD.
+        if (previous.summaryMode && header.terms["summary statistic"].some(value =>
+            previous.summaryMode === "detail" && /\br\((?:p\d+|skewness|kurtosis)\)/.test(value) ||
+            previous.summaryMode === "meanonly" && /\br\((?:sd|Var)\)/.test(value))) {
+          previous.terms["summary options"] = [previous.summaryMode];
+        }
         header.summary = previous;
       }
     }
@@ -958,9 +1346,21 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
   }
   // Match unchanged or relocated commands first, then the remaining commands of the same kind.
   // The profile flag distinguishes a filename from the same tokens passed as separate arguments.
-  const matchKey = (command) => command.terms.model
-    ? JSON.stringify([command.identity, command.terms], Object.keys(command.terms).sort())
-    : command.profile ? `profile: ${command.code}` : command.normalized ?? command.code;
+  function matchKey(command) {
+    // Pair verified equivalent spellings before the ambiguous-outcome fallback.
+    // This avoids attributing the second of two otherwise similar edits to the first line.
+    if (command.terms.model || command.semanticMatch) {
+      const terms = { ...command.terms };
+      if (command.terms.model && !terms.VCE && command.defaultVce) terms.VCE = [command.defaultVce];
+      if (command.projectionKey) terms[dataProjection] = [command.projectionKey];
+      for (const category of ["sample","weights","missing-value handling","execution condition"]) {
+        if (terms[category]) terms[category] = terms[category].map(numberKey);
+      }
+      return "semantic:" + JSON.stringify([command.kind, command.identity, command.columns,
+        Object.keys(terms).sort().map(category => [category,terms[category]])]);
+    }
+    return command.profile ? `profile: ${command.code}` : command.normalized ?? command.code;
+  }
   const byCode = new Map(), matched = new Map();
   // Match an unchanged suffix first so a later duplicate cannot displace an edited line.
   let sameTail = oldCommands.length === newCommands.length;
@@ -1016,13 +1416,20 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
     // Only compare paired headers. A new loop alone can be a harmless refactor.
     if (old?.kind === "foreach" && current?.kind === "foreach" && (old.loop || current.loop)) {
       const before = old.loop?.list ?? old.code, after = current.loop?.list ?? current.code;
-      if (before !== after) differences.push({ category: "foreach list", before, after });
+      if (before !== after && !(old.loop && current.loop && JSON.stringify(old.loop.values) === JSON.stringify(current.loop.values))) {
+        differences.push({ category: "foreach list", before, after });
+      }
     }
     for (const category of categories) {
       const before = old?.terms[category]?.join(" / ") ?? "";
       const after = current?.terms[category]?.join(" / ") ?? "";
       if (category === "model" && old && current && (old.literalModel ?? before) === (current.literalModel ?? after)) continue;
       if (category === "VCE" && old && current && (before || old.defaultVce) === (after || current.defaultVce)) continue;
+      if (category === "summary statistic" && old?.kind === "tabstat" && current?.kind === "tabstat" &&
+          (before || "mean") === (after || "mean")) continue;
+      if (category === dataProjection && old?.projectionKey && old.projectionKey === current?.projectionKey) continue;
+      if (/^(?:sample|weights|missing-value handling|execution condition)$/.test(category) && old && current &&
+          before !== after && numberKey(before) === numberKey(after)) continue;
       if (before !== after) differences.push({ category, before, after });
     }
     if (old?.input !== current?.input && (old || (oldCommands.length && !current.loadClear))) {
@@ -1034,17 +1441,28 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
     if (old?.script && current?.script && filename(old.script, ".do") !== filename(current.script, ".do")) {
       differences.push({ category: "input data", before: old.script, after: current.script });
     }
-    if (old?.range && current?.range && old.range !== current.range) {
+    if (old?.script && current?.script && filename(old.script, ".do") === filename(current.script, ".do") &&
+        old.scriptArguments.length && current.scriptArguments.length &&
+        JSON.stringify(old.scriptArguments) !== JSON.stringify(current.scriptArguments)) {
+      differences.push({ category: "script arguments", before: old.code, after: current.code });
+    }
+    if (old && current) for (const category of new Set([...Object.keys(old.pairedTerms ?? {}), ...Object.keys(current.pairedTerms ?? {})])) {
+      const before = old.pairedTerms?.[category]?.join(" / ") ?? "", after = current.pairedTerms?.[category]?.join(" / ") ?? "";
+      if (before !== after) differences.push({ category, before, after });
+    }
+    if (old?.range && current?.range && rangeKey(old.range) !== rangeKey(current.range)) {
       differences.push({ category: "forvalues range", before: old.range, after: current.range });
     }
     if (old?.collection && current?.collection && old.collection !== current.collection
         && !(old.literal !== undefined && old.literal === current.literal)) {
       differences.push({ category: "foreach list", before: old.collection, after: current.collection });
     }
-    if (old?.macroList !== undefined && current?.macroList !== undefined && old.macroList !== current.macroList) {
-      differences.push({ category: old.kind + " list", before: old.code, after: current.code });
+    if (old?.macroList !== undefined && current?.macroList !== undefined && old.macroList !== current.macroList &&
+        !(old.levelLocal || current.levelLocal)) {
+      differences.push({ category: old.kind + " list", before: old.macroSource ?? old.code, after: current.macroSource ?? current.code });
     }
-    if (old?.expression && current?.expression && old.expression !== current.expression
+    if (old?.expression && current?.expression && old.expression !== current.expression &&
+        numberKey(old.expression) !== numberKey(current.expression)
         && !differences.some(d => d.before.includes(old.expression) && d.after.includes(current.expression))) {
       differences.push({ category: "expression", before: old.expression, after: current.expression });
     }
@@ -1084,10 +1502,11 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       if (!current.references.has(key) || (generated ? Boolean(a) === Boolean(b) : a?.macroList === b?.macroList)) continue;
       if (!b && key === current.collection && changes.some(c => c.newLine === current.line &&
           c.differences.some(d => d.category === callerContract))) continue;
-      const before = a?.code ?? "", after = b?.code ?? "";
+      const before = a?.macroSource ?? a?.code ?? "", after = b?.macroSource ?? b?.code ?? "";
       if (changes.some(c => c.oldLine === a?.line && c.newLine === b?.line &&
-          c.differences.some(d => d.before === before && d.after === after))) continue;
-      const category = generated ? "expression" : (a ?? b).kind + " list";
+          c.differences.some(d => d.before === before && d.after === after ||
+            (a?.levelLocal || b?.levelLocal) && d.category === "level list"))) continue;
+      const category = generated ? "expression" : key.split(" ", 1)[0] + " list";
       changes.push({ oldLine: a?.line, newLine: b?.line, differences: [{ category, before, after }] });
     }
   }
@@ -1122,7 +1541,7 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       if (command.boundary && command.terms["sort order"]) {
         if (!sort || other.position > sort.other.position) sort = { command, other };
       } else if (command.boundary && (!data || other.position > data.other.position)) data = { command, other };
-      if (command.boundary && /^(?:sample edit|duplicates|expand)$/.test(command.kind) &&
+      if (command.boundary && /^(?:sample edit|duplicates|expand|fillin)$/.test(command.kind) &&
           (!filter || other.position > filter.other.position)) filter = { command, other };
       let boundary = command.terms.model && data && other.position < data.other.position ? data : command.positional && sort;
       const source = command.drawSource, peer = source && matched.get(source);
@@ -1167,6 +1586,34 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
   for (const old of oldCommands) {
     const current = matched.get(old);
     checkReferences(old, current);
+    if (old.savedAll && current?.savedAll === old.savedAll && old.savedGenerated && current.savedGenerated) {
+      const lost = [...old.savedGenerated].filter(([name,def]) => !current.savedGenerated.has(name) &&
+        (!matched.has(def) || matched.get(def).position > current.position) &&
+        !changes.some(row => row.oldLine === def.line));
+      const gained = [...current.savedGenerated].filter(([name,def]) => !old.savedGenerated.has(name) &&
+        (!matched.has(def) || matched.get(def).position > old.position) &&
+        !changes.some(row => row.newLine === def.line));
+      const pair = lost.length === 1 && gained.length === 1 && !matched.has(lost[0][1]) && !matched.has(gained[0][1]);
+      const note = (a,b) => {
+        const prior = a?.[1] ?? matched.get(b?.[1]), next = b?.[1] ?? matched.get(a?.[1]);
+        let before = a ? a[1].code : "", after = b ? b[1].code : "";
+        if (!a && prior) {
+          before = old.code + " then " + prior.code;
+          after += " then " + current.code;
+        } else if (!b && next) {
+          before += " then " + old.code;
+          after = current.code + " then " + next.code;
+        }
+        changes.push({ oldLine: prior?.line, newLine: next?.line, differences: [{
+          category: dataProjection, before, after,
+        }] });
+      };
+      if (pair) note(lost[0],gained[0]);
+      else {
+        for (const a of lost) note(a,undefined);
+        for (const b of gained) note(undefined,b);
+      }
+    }
     // Two unchanged summaries may trade places before the same r() consumer.
     const a = old.summary, b = current?.summary;
     if (a && b && matched.has(a) && matched.has(b) && matched.get(a) !== b) {
@@ -1174,6 +1621,11 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       const before = input(a), after = input(b);
       if (before !== after) changes.push({ oldLine: a.line, newLine: b.line,
         differences: [{ category: "summary variables", before, after }] });
+      else {
+        const aMode = a.terms["summary options"]?.join(" ") ?? "", bMode = b.terms["summary options"]?.join(" ") ?? "";
+        if (aMode !== bMode) changes.push({ oldLine: a.line, newLine: b.line,
+          differences: [{ category: "summary options", before: aMode, after: bMode }] });
+      }
     }
     if (!current || !(old.settings || current.settings)) continue;
     for (const key of new Set([...(old.settings?.keys() ?? []), ...(current.settings?.keys() ?? [])])) {
@@ -1195,6 +1647,36 @@ function findResultChanges(before, after, { oldLine = 1, newLine = 1 } = {}) {
       const before = a?.text ? a.name + " " + a.text : "", after = b?.text ? b.name + " " + b.text : "";
       changes.push({ oldLine: a?.line, newLine: b?.line, differences: [{ category, before, after }] });
     }
+  }
+  // Two otherwise equivalent exports can overwrite different results in the
+  // opposite order. Literal workbooks and sheets only; unknown ranges stay unknown.
+  const earlier = new Map();
+  for (const command of oldCommands) {
+    const write = command.exportWrite, other = matched.get(command);
+    if (!write || !other?.exportWrite || matchKey(command) !== matchKey(other) ||
+        JSON.stringify(write) !== JSON.stringify(other.exportWrite)) continue;
+    const key = write.path, content = matchKey(command);
+    const group = earlier.get(key) ?? { max: -1, candidates: [] };
+    for (const first of group.max > other.position ? group.candidates : []) {
+      const a = first.command.exportWrite;
+      if (first.other.position <= other.position || first.content === content) continue;
+      const overlap = a.format === "delimited" || write.format === "delimited" ? a.workbookReplace || write.workbookReplace :
+        a.workbookReplace || write.workbookReplace || !/[`$]/.test(a.sheet + write.sheet) && a.sheet === write.sheet &&
+          (a.sheetMode === "replace" || write.sheetMode === "replace" ||
+            a.sheetMode === "modify" && write.sheetMode === "modify" && a.anchor === write.anchor);
+      if (!overlap) continue;
+      if (!changes.some(row => row.differences.some(d => d.category === "output order" &&
+          d.before.includes(first.command.code) && d.before.includes(command.code)))) {
+        changes.push({ oldLine: command.line, newLine: other.line, differences: [{
+          category: "output order", before: first.command.code + " then " + command.code,
+          after: other.code + " then " + first.other.code,
+        }] });
+      }
+      break;
+    }
+    group.candidates.push({command,other,content});
+    group.max = Math.max(group.max,other.position);
+    earlier.set(key,group);
   }
   if (oldLine === 1 && newLine === 1 && before.startsWith("\uFEFF") !== after.startsWith("\uFEFF")) {
     const bom = text => text.startsWith("\uFEFF") ? "UTF-8 BOM" : "no BOM";
@@ -1261,7 +1743,8 @@ function usesDropCount({ before, after }) {
 
 const primary = new Set(["sample", "model", "VCE", "weights", "fixed effects", "model options",
   "merge keys", "join keys", "collapse groups", "collapse statistic", "panel model", "estimation prefix",
-  "reshape direction", "reshape stubs", "reshape i", "reshape j", "reshape suffix type"]);
+  "reshape direction", "reshape stubs", "reshape i", "reshape j", "reshape suffix type",
+  "quantile calculation", "contract", "append options", "joinby options"]);
 
 function formatResultSummary(entries) {
   const moves = possibleMoves(entries);

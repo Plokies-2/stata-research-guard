@@ -118,4 +118,25 @@ These checks used a synthetic panel and separate input, workbook and estimation 
 | lincom, esttab, etable | eform transformed both the linear combination and its standard error. esttab se(3) reported standard errors and t(3) reported t statistics. etable accepted cstat(_r_se), cstat(_r_p), mstat(N) and mstat(r2). |
 | estimates use, etable | num() through number() worked. n() and nu() failed. The default slot was 1. etable accepted est() through estimates() and required the full keep(). |
 
+Additional Stata 18 synthetic comparisons:
+
+| Forms | Observed behavior |
+| --- | --- |
+| keep, drop | Reordering literal variable selections did not change the data; spaces around a range were immaterial. `keep x*` selected a different set of columns from `keep x *`. |
+| Numeric expressions and time operators | `1.0` matched `1`, `1e3` matched `1000`, and `.5` matched `0.5`. `L1.x`, `L.x`, and `l.x` matched; first-order F, D, and S had the same explicit and implicit order. Do not infer equal values from rounded floating-point literals or expand macros. |
+| encode, decode, recode | encode accepted l() for label() and noext through noextend; noe and noex returned 198. decode accepted maxl() through maxlength() but not max(). recode accepted pre() and copy, but pr() and cop failed. |
+| egen | rank() accepted field/track/unique. anycount() accepted v() for values(); concat() accepted f(), d, p(), and maxl(), but max() failed. mode() accepted min and nu(); max() accepted miss but rejected m and mis. |
+| pctile, xtile, _pctile | n() for nquantiles(), c() for cutpoints(), g() for genp(), p() for percentiles(), and alt for altdef were accepted in the respective commands; al failed. |
+| merge, append, joinby | merge and append required gen() through generate(), and nol through nolabel; merge accepted nogen through nogenerate. joinby without unmatched() and with unmatched(none) generated no marker; explicitly requesting _merge(_merge) generated a marker. unmatched(both) generated _merge even without naming it. |
+| sort, order, reshape, contract | gsort accepted +id and + id as ascending id; g() and m were accepted. order accepted seq and alpha, but se and alph failed. reshape accepted s for string. contract accepted f(), cf(), p(), cp(), and z. |
+| table, tabulate | table accepted stat() and mis, but sta() failed. tabulate accepted co, m, nof, g(); c and no failed. |
+| import delimited | enc(), bindq(), bindquotes(), emptyl(), maxquotedr(), asflo and asdoub worked. The corresponding one-character-shorter forms failed. |
+| export excel | Stata 18 accepted sheetreplace/sheetmodify and sheetrep/sheetmod as well as sheet(S, replace/modify). A one-cell export after a 3-row, 2-column export cleared the old sheet with replace and preserved the remaining cells with modify. |
+| by and loops | by id, s: accepted the same sorting option as by id, sort:. forvalues 1/4, 1(1)4 and 1 2 to 4 produced the same sequence. Quoted literal foreach items and simple compound quotes produced the same list as the unquoted one-word inputs. |
+| Verified defaults | split s and split s, gen(s) created identical variables and values; explicit parse(" ") was not the same as the default on consecutive spaces. separate y, by(id) matched explicit gen(y). egen ends() defaulted to head. levelsof with separate(" ") returned the same compound-quoted string list as the default. tabstat defaulted to mean; table's default statistic is frequency. |
+| Factor groups | With x having three levels, changing i.g##(c.x c.z) to i.g##(x c.z) changed model rank from 6 to 8. i.g##(c.x) matched i.g##c.x, and i.g##(c.x c.z) matched i.g##c.(x z). |
+| Macro adjacency | When local a was firm, a literal suffix joined to the reference produced firmz; a space produced two variables, firm and z. This changed the merge values, kept/exported columns, and model rank when the joined input appeared inside a local RHS definition. |
+| Matrix and saved outputs | putexcel matrix(V) wrote multiple cells; changing its anchor or matrix name changed the workbook, and names/rownames/colnames changed the region. r(table) survived putexcel set. Reversing overlapping writes to the same literal file/sheet changed the final workbook; distinct files or sheet-only replacements on different sheets preserved their values. Moving a freshly generated lag past save removed that column. |
+| Summary returns | After summarize x, r(Var) was present but r(var) was not. meanonly removed r(Var); neither the default nor meanonly supplied r(p50). detail was required for the percentile. |
+
 The hook compares visible definitions, spellings and order. It does not expand arbitrary macros or establish which branch ran. A unique direct store on each side ties the name to the fit. Reused names follow ordinary model matching. Label and format checks cover literal settings next to matching exports with the same column lists. Reading a saved fit with estimates use reset e(sample) to zero even when the active sample had 192 members before saving.

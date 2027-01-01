@@ -1113,3 +1113,56 @@ test("Antigravity agy-fast reports a changed reshape identifier without flagging
     else assert.deepEqual(response, {});
   }
 });
+
+test("Antigravity compares everyday variants at the changed line without reporting spelling edits", t => {
+  const { dir, run } = antigravityFixture(t);
+  const cases = [
+    ["xtile a=x, nq(4)\nxtile b=y, nq(5)", "xtile a=x, nquantiles(4)\nxtile b=y, nq(6)", "quantile calculation"],
+    ["merge m:1 id using x, keep(3)\nappend using y, gen(a)", "merge m:1 id using x.dta, keep(match)\nappend using y, gen(b)", "append options"],
+    ["gen x=L1.y\ngen z=F1.y", "gen x=L.y\ngen z=F2.y", "expression"],
+    ["keep id x1-x3\nkeep if age>18", "keep id x1 - x3\nkeep if age>=18", "sample"],
+    ["reg y x, r\nreg z x, r", "regress y x, vce(robust)\nreg z x, vce(cluster id)", "VCE"],
+    ["recode x (1=0), gen(q) label(l)\negen a=rank(y), field", "recode x (1=0), label(l) gen(q)\negen a=rank(y), track", "variable options"],
+  ];
+  for (const [target,replacement,category] of cases) {
+    const file = path.join(dir, "model.do");
+    fs.writeFileSync(file, replacement+"\n");
+    const response = run({ hookEventName: "PostToolUse", toolCall: {
+      name: "mcp_agy-fast_fast_apply_edits", args: {
+        edits: [{ path: "model.do", hunks: [{ target, replacement }] }],
+      },
+    } });
+    assert.match(response.overwriteResult, new RegExp(category), target);
+    assert.match(response.overwriteResult, /before 2, after 2/, target);
+    assert.doesNotMatch(response.overwriteResult, /before 1, after 1/, target);
+  }
+});
+
+test("Antigravity reports independently verified factor, macro, matrix and overwrite edits", t => {
+  const { dir, run } = antigravityFixture(t);
+  const cases = [
+    ["reg y i.g##(c.x c.z)", "reg y i.g##(x c.z)", "model", "before 1, after 1"],
+    ["local a firm\nmerge 1:1 x `a'z using raw", "local a firm\nmerge 1:1 x `a' z using raw", "merge keys", "before 2, after 2"],
+    ["local a firm\nlocal rhs `a'z\nreg y `rhs'", "local a firm\nlocal rhs `a' z\nreg y `rhs'", "local list", "before 2, after 2"],
+    ["putexcel set probe.xlsx, replace\nputexcel A1=matrix(V)", "putexcel set probe.xlsx, replace\nputexcel A2=matrix(V)", "reported results", "before 2, after 2"],
+    ["tsset t\ngen lag=L.x\nsave out, replace", "tsset t\ngen lag2=L2.x\nsave out, replace", "data projection", "before 2, after 2"],
+    ["export excel x if h==1 using out.xlsx, replace\nexport excel x if h==2 using out.xlsx, replace",
+      "export excel x if h==2 using out.xlsx, replace\nexport excel x if h==1.0 using out.xlsx, replace", "output order", "before 2, after 1"],
+    ["sum x\nscalar v=r(Var)", "sum x, meanonly\nscalar v=r(Var)", "summary options", "before 1, after 1"],
+    ["reg y i.g##(c.x c.z)", "reg y i.g##c.(x z)", null, null],
+    ["export excel x if h==1 using out.xlsx, sheet(S, replace)\nexport excel x if h==2 using out.xlsx, sheet(T, replace)",
+      "export excel x if h==2 using out.xlsx, sheet(T, replace)\nexport excel x if h==1.0 using out.xlsx, sheet(S, replace)", null, null],
+  ];
+  for (const [target,replacement,category,line] of cases) {
+    fs.writeFileSync(path.join(dir, "model.do"), replacement+"\n");
+    const response = run({ hookEventName: "PostToolUse", toolCall: {
+      name: "mcp_agy-fast_fast_apply_edits", args: {
+        edits: [{ path: "model.do", hunks: [{ target, replacement }] }],
+      },
+    } });
+    if (category) {
+      assert.ok(response.overwriteResult?.includes(category), target);
+      assert.ok(response.overwriteResult.includes(line), target);
+    } else assert.deepEqual(response, {}, target);
+  }
+});

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.3 (2027-01-01)
+
+Build `0.7.3+2027010101`.
+
+- Expand result-change comparisons for routine data selection, transformations, quantile commands, joins, and returned statistics.
+- Preserve grouped factor-variable context and macro word boundaries. Normalize verified equivalent literal spellings without treating ordered model, sort, or output selections as interchangeable.
+- Track direct matrix outputs, generated columns in explicit saves, and overlapping writes to known files or worksheets. Keep independent writes and unsupported inference outside automatic comparisons.
+- Add paired regression tests and host callback checks, including independently verified Stata and workbook cases.
+
+Windows/Stata 18: all 498 Node.js tests passed. Bundle verification covers 143 listed files and the manifest.
+
 ## 0.7.2 (2027-01-01)
 
 Build `0.7.2+2027010100`.
